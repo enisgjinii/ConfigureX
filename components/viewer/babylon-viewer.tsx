@@ -9,6 +9,7 @@ interface BabylonViewerProps {
   modelUrl?: string
   className?: string
   autoRotate?: boolean
+  color?: string // Hex color string
 }
 
 const COLOR_MAP: Record<string, string> = {
@@ -21,15 +22,15 @@ const COLOR_MAP: Record<string, string> = {
 }
 
 const CAMERA_PRESETS = {
-  front: { alpha: Math.PI / 2, beta: Math.PI / 2, radius: 5 },
-  back: { alpha: -Math.PI / 2, beta: Math.PI / 2, radius: 5 },
-  left: { alpha: 0, beta: Math.PI / 2, radius: 5 },
-  right: { alpha: Math.PI, beta: Math.PI / 2, radius: 5 },
-  top: { alpha: Math.PI / 2, beta: 0.1, radius: 5 },
-  reset: { alpha: Math.PI / 2, beta: Math.PI / 3, radius: 5 },
+  front: { alpha: Math.PI / 2, beta: Math.PI / 2, radius: 4 },
+  back: { alpha: -Math.PI / 2, beta: Math.PI / 2, radius: 4 },
+  left: { alpha: 0, beta: Math.PI / 2, radius: 4 },
+  right: { alpha: Math.PI, beta: Math.PI / 2, radius: 4 },
+  top: { alpha: Math.PI / 2, beta: 0.1, radius: 4 },
+  reset: { alpha: Math.PI / 2, beta: Math.PI / 2.5, radius: 4 },
 }
 
-export function BabylonViewer({ modelUrl, className = "", autoRotate = false }: BabylonViewerProps) {
+export function BabylonViewer({ modelUrl, className = "", autoRotate = false, color }: BabylonViewerProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const engineRef = useRef<any>(null)
   const sceneRef = useRef<any>(null)
@@ -40,24 +41,39 @@ export function BabylonViewer({ modelUrl, className = "", autoRotate = false }: 
   const [error, setError] = useState<string | null>(null)
   const { selectedMaterials, engravingText } = useConfiguratorStore()
 
-  const updateMeshColor = useCallback((colorId: string) => {
+  const updateMeshColor = useCallback((colorInput: string) => {
     if (!mainMeshRef.current || !babylonRef.current) return
 
-    const hex = COLOR_MAP[colorId]
-    if (!hex) return
+    let hex = colorInput
+    // Check if it's a mapped name, otherwise assume it's a hex if it starts with #
+    if (COLOR_MAP[colorInput]) {
+      hex = COLOR_MAP[colorInput]
+    } else if (!colorInput.startsWith("#")) {
+      // Fallback or ignore if not a valid color input
+      return
+    }
 
     const BABYLON = babylonRef.current
     const r = Number.parseInt(hex.slice(1, 3), 16) / 255
     const g = Number.parseInt(hex.slice(3, 5), 16) / 255
     const b = Number.parseInt(hex.slice(5, 7), 16) / 255
 
-    if (mainMeshRef.current.material) {
-      if (mainMeshRef.current.material.albedoColor) {
-        mainMeshRef.current.material.albedoColor = new BABYLON.Color3(r, g, b)
-      } else if (mainMeshRef.current.material.diffuseColor) {
-        mainMeshRef.current.material.diffuseColor = new BABYLON.Color3(r, g, b)
+    // Recursively update material colors for all child meshes if they have materials
+    const updateMaterial = (mesh: any) => {
+      if (mesh.material) {
+        // Check if it's a PBR material or standard
+        if (mesh.material.albedoColor) {
+          mesh.material.albedoColor = new BABYLON.Color3(r, g, b)
+        } else if (mesh.material.diffuseColor) {
+          mesh.material.diffuseColor = new BABYLON.Color3(r, g, b)
+        }
+      }
+      if (mesh.getChildren) {
+        mesh.getChildren().forEach((child: any) => updateMaterial(child))
       }
     }
+
+    updateMaterial(mainMeshRef.current)
   }, [])
 
   const animateCameraTo = useCallback((preset: keyof typeof CAMERA_PRESETS) => {
@@ -132,53 +148,91 @@ export function BabylonViewer({ modelUrl, className = "", autoRotate = false }: 
         const engine = new BABYLON.Engine(canvasRef.current, true, {
           preserveDrawingBuffer: true,
           stencil: true,
+          antialias: true
         })
         engineRef.current = engine
 
         const scene = new BABYLON.Scene(engine)
         scene.clearColor = new BABYLON.Color4(0, 0, 0, 0) // Transparent background
+        scene.ambientColor = new BABYLON.Color3(1, 1, 1)
         sceneRef.current = scene
 
-        const camera = new BABYLON.ArcRotateCamera("camera", Math.PI / 2, Math.PI / 3, 5, BABYLON.Vector3.Zero(), scene)
+        // Initial camera setup
+        const camera = new BABYLON.ArcRotateCamera("camera", Math.PI / 2, Math.PI / 2.5, 4, BABYLON.Vector3.Zero(), scene)
         camera.attachControl(canvasRef.current, true)
         camera.lowerRadiusLimit = 2
-        camera.upperRadiusLimit = 15
+        camera.upperRadiusLimit = 20
         camera.wheelPrecision = 50
-        camera.panningSensibility = 500
+        camera.panningSensibility = 1000
         if (autoRotate) {
           camera.useAutoRotationBehavior = true;
           camera.autoRotationBehavior.idleRotationSpeed = 0.5;
         }
         cameraRef.current = camera
 
-        const hemiLight = new BABYLON.HemisphericLight("hemiLight", new BABYLON.Vector3(0, 1, 0), scene)
-        hemiLight.intensity = 0.7
-
+        // Key light (warm)
         const dirLight = new BABYLON.DirectionalLight("dirLight", new BABYLON.Vector3(-1, -2, -1), scene)
-        dirLight.intensity = 0.8
+        dirLight.intensity = 1.2
         dirLight.position = new BABYLON.Vector3(5, 10, 5)
 
+        // Fill light (cool)
         const fillLight = new BABYLON.DirectionalLight("fillLight", new BABYLON.Vector3(1, 0, 1), scene)
-        fillLight.intensity = 0.3
+        fillLight.intensity = 0.8
 
-        scene.environmentTexture = BABYLON.CubeTexture.CreateFromPrefilteredData(
-          "https://playground.babylonjs.com/textures/environment.dds",
-          scene,
-        )
+        // Back light for rim effect
+        const backLight = new BABYLON.DirectionalLight("backLight", new BABYLON.Vector3(0, 0, -1), scene)
+        backLight.intensity = 0.6
+
+        // Hemispheric light for base illumination
+        const hemiLight = new BABYLON.HemisphericLight("hemiLight", new BABYLON.Vector3(0, 1, 0), scene)
+        hemiLight.intensity = 0.6
+
+        try {
+          scene.environmentTexture = BABYLON.CubeTexture.CreateFromPrefilteredData(
+            "https://playground.babylonjs.com/textures/environment.dds",
+            scene,
+          )
+          scene.environmentIntensity = 1.0
+        } catch (e) {
+          console.warn("Env texture failed to load", e)
+        }
 
         if (modelUrl) {
           try {
             const result = await BABYLON.SceneLoader.ImportMeshAsync("", "", modelUrl, scene)
-            const boundingInfo = result.meshes[0].getHierarchyBoundingVectors()
-            const size = boundingInfo.max.subtract(boundingInfo.min)
+            const rootMesh = result.meshes[0]
+
+            // Normalize transformations
+            rootMesh.rotation = BABYLON.Vector3.Zero()
+            rootMesh.position = BABYLON.Vector3.Zero()
+            rootMesh.scaling = BABYLON.Vector3.One()
+
+            // Get hierarchy bounds in world space
+            const hierarchy = rootMesh.getHierarchyBoundingVectors(true)
+            const min = hierarchy.min
+            const max = hierarchy.max
+
+            const size = max.subtract(min)
+            const center = min.add(max).scale(0.5)
             const maxDim = Math.max(size.x, size.y, size.z)
-            const scale = 2 / maxDim
-            result.meshes.forEach((mesh) => {
-              mesh.scaling = new BABYLON.Vector3(scale, scale, scale)
-            })
-            const center = boundingInfo.min.add(boundingInfo.max).scale(0.5 * scale)
-            result.meshes[0].position = center.negate()
-            mainMeshRef.current = result.meshes[1] || result.meshes[0]
+
+            // Target size in scene units
+            const targetSize = 3;
+            const scale = targetSize / maxDim
+
+            // Apply scale
+            rootMesh.scaling = new BABYLON.Vector3(scale, scale, scale)
+
+            // Center the model at 0,0,0
+            rootMesh.position = center.scale(-scale)
+
+            mainMeshRef.current = rootMesh
+
+            // Apply initial color if provided (must do this after model load)
+            if (color) {
+              updateMeshColor(color)
+            }
+
           } catch (loadError) {
             console.error("Failed to load model:", loadError)
             createPlaceholderModel(BABYLON, scene)
@@ -239,7 +293,14 @@ export function BabylonViewer({ modelUrl, className = "", autoRotate = false }: 
         engineRef.current.dispose()
       }
     }
-  }, [modelUrl, autoRotate])
+  }, [modelUrl, autoRotate]) // Removed updateMeshColor from deps
+
+  // Keep color updated if prop changes
+  useEffect(() => {
+    if (color && mainMeshRef.current) {
+      updateMeshColor(color)
+    }
+  }, [color, updateMeshColor])
 
   useEffect(() => {
     const unsubColor = viewerEvents.on(VIEWER_EVENTS.SET_COLOR, (colorId: string) => {

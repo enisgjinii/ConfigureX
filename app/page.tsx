@@ -11,7 +11,7 @@ import { MagneticButton } from "@/components/ui/magnetic-button"
 import { useGSAP } from "@gsap/react"
 import gsap from "gsap"
 import { ScrollTrigger } from "gsap/ScrollTrigger"
-import { useRef } from "react"
+import { useRef, useState, useEffect } from "react"
 import { cn } from "@/lib/utils"
 import { LogoMarquee } from "@/components/ui/logo-marquee"
 import { Testimonials } from "@/components/testimonials"
@@ -24,12 +24,27 @@ import {
 import { CountUp } from "@/components/ui/gsap-wrappers"
 import { BabylonViewer } from "@/components/viewer/babylon-viewer"
 import { MODELS } from "@/lib/model-registry"
+import { useTheme } from "next-themes"
 
 gsap.registerPlugin(ScrollTrigger)
 
 export default function HomePage() {
   const heroRef = useRef<HTMLDivElement>(null)
   const heroTextRef = useRef<HTMLDivElement>(null)
+  const { theme, resolvedTheme } = useTheme()
+  const [modelColor, setModelColor] = useState<string | undefined>(undefined)
+
+  useEffect(() => {
+    // Light mode -> Green (#10b981), Dark mode -> White (#ffffff)
+    // Adjust colors to be "very good":
+    // Light mode: Use the Primary Green (#10b981) for a vibrant look
+    // Dark mode: Use White (#ffffff) for high contrast against dark background
+    if (resolvedTheme === "dark") {
+      setModelColor("#ffffff")
+    } else {
+      setModelColor("#10b981")
+    }
+  }, [resolvedTheme])
 
   useGSAP(() => {
     const timeLine = gsap.timeline()
@@ -140,11 +155,14 @@ export default function HomePage() {
         {/* Hero 3D Model */}
         <div className="flex-1 w-full max-w-[600px] h-[500px] relative z-10">
           <div className="absolute inset-0 bg-gradient-to-tr from-primary/20 to-transparent rounded-3xl blur-2xl -z-10 animate-pulse" />
-          <BabylonViewer
-            modelUrl={MODELS[5].path} // Sofa-MODEL.glb
-            className="w-full h-full"
-            autoRotate
-          />
+          {modelColor && (
+            <BabylonViewer
+              modelUrl={MODELS[7].path} // Sofa-MODEL.glb
+              className="w-full h-full"
+              autoRotate
+              color={modelColor}
+            />
+          )}
         </div>
       </section>
 
@@ -227,9 +245,9 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Industry Solutions (New) */}
+      {/* Industry Solutions (Expanded) */}
       <section className="py-24 px-4 bg-secondary/5 border-y border-primary/5">
-        <div className="max-w-6xl mx-auto">
+        <div className="max-w-7xl mx-auto">
           <FadeIn>
             <h2 className="text-3xl md:text-5xl font-bold text-center mb-6">Built for Every Industry</h2>
             <p className="text-muted-foreground text-center mb-16 max-w-2xl mx-auto">
@@ -238,9 +256,10 @@ export default function HomePage() {
           </FadeIn>
 
           <div className="grid md:grid-cols-3 gap-8">
+            {/* Furniture - Sofa */}
             <div className="group relative overflow-hidden rounded-xl aspect-[4/3] bg-card border border-primary/10 hover:border-primary/50 transition-all h-full hover:scale-[1.02] duration-300">
               <div className="absolute inset-0 z-0 opacity-50">
-                <BabylonViewer modelUrl={MODELS[5].path} className="w-full h-full pointer-events-none" autoRotate />
+                {modelColor && <BabylonViewer modelUrl={MODELS[7].path} className="w-full h-full pointer-events-none" autoRotate color={modelColor} />}
               </div>
               <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent z-10" />
               <div className="absolute bottom-0 left-0 p-6 z-20 translate-y-2 group-hover:translate-y-0 transition-transform">
@@ -249,9 +268,10 @@ export default function HomePage() {
               </div>
             </div>
 
+            {/* Accessories - Backpack */}
             <div className="group relative overflow-hidden rounded-xl aspect-[4/3] bg-card border border-primary/10 hover:border-primary/50 transition-all h-full hover:scale-[1.02] duration-300">
               <div className="absolute inset-0 z-0 opacity-50">
-                <BabylonViewer modelUrl={MODELS[1].path} className="w-full h-full pointer-events-none" autoRotate />
+                {modelColor && <BabylonViewer modelUrl={MODELS[1].path} className="w-full h-full pointer-events-none" autoRotate color={modelColor} />}
               </div>
               <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent z-10" />
               <div className="absolute bottom-0 left-0 p-6 z-20 translate-y-2 group-hover:translate-y-0 transition-transform">
@@ -260,9 +280,10 @@ export default function HomePage() {
               </div>
             </div>
 
+            {/* Fashion - Skirt */}
             <div className="group relative overflow-hidden rounded-xl aspect-[4/3] bg-card border border-primary/10 hover:border-primary/50 transition-all h-full hover:scale-[1.02] duration-300">
               <div className="absolute inset-0 z-0 opacity-50">
-                <BabylonViewer modelUrl={MODELS[0].path} className="w-full h-full pointer-events-none" autoRotate />
+                {modelColor && <BabylonViewer modelUrl={MODELS[0].path} className="w-full h-full pointer-events-none" autoRotate color={modelColor} />}
               </div>
               <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent z-10" />
               <div className="absolute bottom-0 left-0 p-6 z-20 translate-y-2 group-hover:translate-y-0 transition-transform">
@@ -270,6 +291,43 @@ export default function HomePage() {
                 <p className="text-muted-foreground text-sm group-hover:text-white/80 transition-colors">Custom apparel, jewelry visualization, and accessories.</p>
               </div>
             </div>
+
+            {/* Packaging - Box */}
+            <div className="group relative overflow-hidden rounded-xl aspect-[4/3] bg-card border border-primary/10 hover:border-primary/50 transition-all h-full hover:scale-[1.02] duration-300">
+              <div className="absolute inset-0 z-0 opacity-50">
+                {modelColor && <BabylonViewer modelUrl={MODELS[5].path} className="w-full h-full pointer-events-none" autoRotate color={modelColor} />}
+              </div>
+              <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent z-10" />
+              <div className="absolute bottom-0 left-0 p-6 z-20 translate-y-2 group-hover:translate-y-0 transition-transform">
+                <h3 className="text-2xl font-bold mb-2 text-primary group-hover:text-white transition-colors">Packaging</h3>
+                <p className="text-muted-foreground text-sm group-hover:text-white/80 transition-colors">Luxury boxes, bottles, and custom containers.</p>
+              </div>
+            </div>
+
+            {/* Jewelry - Chain */}
+            <div className="group relative overflow-hidden rounded-xl aspect-[4/3] bg-card border border-primary/10 hover:border-primary/50 transition-all h-full hover:scale-[1.02] duration-300">
+              <div className="absolute inset-0 z-0 opacity-50">
+                {modelColor && <BabylonViewer modelUrl={MODELS[2].path} className="w-full h-full pointer-events-none" autoRotate color={modelColor} />}
+              </div>
+              <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent z-10" />
+              <div className="absolute bottom-0 left-0 p-6 z-20 translate-y-2 group-hover:translate-y-0 transition-transform">
+                <h3 className="text-2xl font-bold mb-2 text-primary group-hover:text-white transition-colors">Jewelry</h3>
+                <p className="text-muted-foreground text-sm group-hover:text-white/80 transition-colors">Rings, chains, and precious metals visualization.</p>
+              </div>
+            </div>
+
+            {/* Home Decor - Glass */}
+            <div className="group relative overflow-hidden rounded-xl aspect-[4/3] bg-card border border-primary/10 hover:border-primary/50 transition-all h-full hover:scale-[1.02] duration-300">
+              <div className="absolute inset-0 z-0 opacity-50">
+                {modelColor && <BabylonViewer modelUrl={MODELS[3].path} className="w-full h-full pointer-events-none" autoRotate color={modelColor} />}
+              </div>
+              <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent z-10" />
+              <div className="absolute bottom-0 left-0 p-6 z-20 translate-y-2 group-hover:translate-y-0 transition-transform">
+                <h3 className="text-2xl font-bold mb-2 text-primary group-hover:text-white transition-colors">Home Decor</h3>
+                <p className="text-muted-foreground text-sm group-hover:text-white/80 transition-colors">Vases, glassware, and interior accents.</p>
+              </div>
+            </div>
+
           </div>
         </div>
       </section>
