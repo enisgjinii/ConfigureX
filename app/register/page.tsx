@@ -57,16 +57,16 @@ export default function RegisterPage() {
   }
 
   return (
-    <div className="min-h-screen bg-black flex items-center justify-center p-4 relative overflow-hidden">
+    <div className="min-h-screen bg-background flex items-center justify-center p-4 relative overflow-hidden transition-colors duration-300">
       {/* Background decorations */}
       <div className="absolute top-0 right-1/4 w-[500px] h-[500px] bg-purple-500/20 rounded-full blur-[100px] animate-pulse" />
       <div className="absolute bottom-0 left-1/4 w-[500px] h-[500px] bg-primary/10 rounded-full blur-[100px] animate-pulse delay-1000" />
 
       {/* Grid Pattern */}
-      <div className="absolute inset-0 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-20 pointer-events-none"></div>
+      <div className="absolute inset-0 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-20 pointer-events-none mix-blend-overlay"></div>
 
-      <Card className="w-full max-w-md bg-zinc-900/50 backdrop-blur-xl border-white/10 shadow-2xl relative z-10 overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-br from-white/5 to-transparent pointer-events-none" />
+      <Card className="w-full max-w-md bg-card/50 backdrop-blur-xl border-border/50 shadow-2xl relative z-10 overflow-hidden">
+        <div className="absolute inset-0 bg-gradient-to-br from-background/50 to-transparent pointer-events-none" />
 
         <CardHeader className="text-center pb-2 pt-8">
           <div className="flex justify-center mb-6">
@@ -74,54 +74,54 @@ export default function RegisterPage() {
               <Logo className="w-10 h-10 text-primary" />
             </div>
           </div>
-          <CardTitle className="text-3xl font-bold tracking-tight text-white">Create an account</CardTitle>
-          <CardDescription className="text-zinc-400">Start building 3D product configurators today</CardDescription>
+          <CardTitle className="text-3xl font-bold tracking-tight text-foreground">Create an account</CardTitle>
+          <CardDescription className="text-muted-foreground">Start building 3D product configurators today</CardDescription>
         </CardHeader>
         <form onSubmit={handleSubmit}>
           <CardContent className="space-y-4 px-8">
             <div className="space-y-2">
-              <Label htmlFor="name" className="text-zinc-300">Company Name</Label>
+              <Label htmlFor="name" className="text-foreground">Company Name</Label>
               <Input
                 id="name"
                 placeholder="Acme Inc."
                 value={formData.name}
                 onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                className="bg-black/50 border-white/10 text-white placeholder:text-zinc-500 focus:border-primary/50 focus:ring-primary/20 transition-all h-10"
+                className="bg-background/50 border-input text-foreground placeholder:text-muted-foreground focus:border-primary/50 focus:ring-primary/20 transition-all h-10"
                 required
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="email" className="text-zinc-300">Email</Label>
+              <Label htmlFor="email" className="text-foreground">Email</Label>
               <Input
                 id="email"
                 type="email"
                 placeholder="you@example.com"
                 value={formData.email}
                 onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                className="bg-black/50 border-white/10 text-white placeholder:text-zinc-500 focus:border-primary/50 focus:ring-primary/20 transition-all h-10"
+                className="bg-background/50 border-input text-foreground placeholder:text-muted-foreground focus:border-primary/50 focus:ring-primary/20 transition-all h-10"
                 required
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="password" className="text-zinc-300">Password</Label>
+              <Label htmlFor="password" className="text-foreground">Password</Label>
               <Input
                 id="password"
                 type="password"
                 placeholder="••••••••"
                 value={formData.password}
                 onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                className="bg-black/50 border-white/10 text-white placeholder:text-zinc-500 focus:border-primary/50 focus:ring-primary/20 transition-all h-10"
+                className="bg-background/50 border-input text-foreground placeholder:text-muted-foreground focus:border-primary/50 focus:ring-primary/20 transition-all h-10"
                 required
                 minLength={8}
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="plan" className="text-zinc-300">Select Plan</Label>
+              <Label htmlFor="plan" className="text-foreground">Select Plan</Label>
               <Select value={formData.plan} onValueChange={(value) => setFormData({ ...formData, plan: value })}>
-                <SelectTrigger className="bg-black/50 border-white/10 text-white h-10">
+                <SelectTrigger className="bg-background/50 border-input text-foreground h-10">
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent className="bg-zinc-900 border-white/10 text-white">
+                <SelectContent className="bg-card border-border text-foreground">
                   <SelectItem value="basic">Basic - €29/mo</SelectItem>
                   <SelectItem value="pro">Pro - €59/mo (Recommended)</SelectItem>
                   <SelectItem value="business">Business - €99/mo</SelectItem>
@@ -140,7 +140,7 @@ export default function RegisterPage() {
                 "Create account"
               )}
             </Button>
-            <p className="text-sm text-zinc-400 text-center mt-2">
+            <p className="text-sm text-muted-foreground text-center mt-2">
               Already have an account?{" "}
               <Link href="/login" className="text-primary hover:text-primary/80 font-medium transition-colors hover:underline">
                 Sign in
@@ -151,10 +151,10 @@ export default function RegisterPage() {
       </Card>
 
       {/* Footer Links */}
-      <div className="absolute bottom-6 flex gap-6 text-sm text-zinc-500 z-10">
-        <Link href="/" className="hover:text-zinc-300 transition-colors">Home</Link>
-        <Link href="#" className="hover:text-zinc-300 transition-colors">Privacy</Link>
-        <Link href="#" className="hover:text-zinc-300 transition-colors">Terms</Link>
+      <div className="absolute bottom-6 flex gap-6 text-sm text-muted-foreground z-10">
+        <Link href="/" className="hover:text-foreground transition-colors">Home</Link>
+        <Link href="#" className="hover:text-foreground transition-colors">Privacy</Link>
+        <Link href="#" className="hover:text-foreground transition-colors">Terms</Link>
       </div>
     </div>
   )

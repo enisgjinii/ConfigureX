@@ -1,5 +1,7 @@
 "use client"
 
+import * as BABYLON from "@babylonjs/core"
+import "@babylonjs/loaders" // Enables all loaders (GLTF, OBJ, STL)
 import { useEffect, useRef, useState } from "react"
 import { Loader2 } from "lucide-react"
 

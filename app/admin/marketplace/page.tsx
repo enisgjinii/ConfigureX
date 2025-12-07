@@ -1,92 +1,311 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { AdminHeader } from "@/components/admin/admin-header"
 import { MarketplaceModelViewer } from "@/components/admin/marketplace-model-viewer"
 import { Button } from "@/components/ui/button"
-import { Card, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
-import { ShoppingBag, Star, Check } from "lucide-react"
+import { Card, CardFooter, CardHeader, CardTitle, CardContent } from "@/components/ui/card"
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import {
+    ShoppingBag, Star, Check, Loader2, LayoutGrid, List, Table as TableIcon,
+    Image as ImageIcon, Grid3X3, ChevronLeft, ChevronRight
+} from "lucide-react"
 import { toast } from "sonner"
+import { Badge } from "@/components/ui/badge"
 
-const assets = [
-    { id: 7, title: "Modern Sofa", price: "25 EUR", rating: 4.8, sales: 42, modelUrl: "/models/sofa.glb" },
-    { id: 8, title: "Classic Backpack", price: "25 EUR", rating: 4.6, sales: 89, modelUrl: "/models/backpack.glb" },
-    { id: 9, title: "Porsche Chair", price: "25 EUR", rating: 4.9, sales: 25, modelUrl: "/models/porsche-chair.glb" },
-    { id: 10, title: "Baseball Cap", price: "25 EUR", rating: 4.5, sales: 150, modelUrl: "/models/baseball-cap.glb" },
-    { id: 11, title: "Ceramic Mug", price: "25 EUR", rating: 4.4, sales: 300, modelUrl: "/models/plain-mug.glb" },
-    { id: 12, title: "Cuban Chain", price: "25 EUR", rating: 4.9, sales: 15, modelUrl: "/models/cuban-chain.glb" },
-    { id: 13, title: "Air Conditioner", price: "25 EUR", rating: 4.2, sales: 10, modelUrl: "/models/air-conditioner.glb" },
-    { id: 14, title: "Fashion Skirt", price: "25 EUR", rating: 4.7, sales: 55, modelUrl: "/models/skirt.glb" },
-]
+interface Asset {
+    id: number
+    title: string
+    price: string
+    rating: string
+    sales: number
+    modelUrl: string
+    category: string
+    format?: string
+}
+
+type ViewMode = "grid" | "compact" | "list" | "table" | "gallery"
 
 export default function MarketplacePage() {
     const [purchasing, setPurchasing] = useState<number | null>(null)
+    const [assets, setAssets] = useState<Asset[]>([])
+    const [isLoading, setIsLoading] = useState(true)
+    const [viewMode, setViewMode] = useState<ViewMode>("grid")
+    const [currentPage, setCurrentPage] = useState(1)
+    const itemsPerPage = viewMode === "compact" ? 24 : 12
+
+    useEffect(() => {
+        const fetchAssets = async () => {
+            try {
+                const response = await fetch('/api/models')
+                const data = await response.json()
+                if (data.assets) {
+                    setAssets(data.assets)
+                }
+            } catch (error) {
+                console.error("Failed to load models:", error)
+                toast.error("Failed to load marketplace models")
+            } finally {
+                setIsLoading(false)
+            }
+        }
+
+        fetchAssets()
+    }, [])
 
     const handleBuy = (id: number, title: string) => {
         setPurchasing(id)
         setTimeout(() => {
-            toast.success(`Purchase successful!`, {
-                description: `${title} has been added to your library.`,
-                icon: <Check className="w-4 h-4 text-green-500" />
-            })
             setPurchasing(null)
+            toast.success(`Purchased ${title}`, {
+                description: "Added to your library"
+            })
         }, 1500)
     }
 
-    return (
-        <div className="space-y-8">
-            <AdminHeader />
+    // Pagination Logic
+    const totalPages = Math.ceil(assets.length / itemsPerPage)
+    const currentAssets = assets.slice(
+        (currentPage - 1) * itemsPerPage,
+        currentPage * itemsPerPage
+    )
 
-            <div className="flex flex-col md:flex-row justify-between items-end md:items-center gap-4 mb-8">
-                <div>
-                    <h1 className="text-3xl font-bold tracking-tight">3D Models Marketplace</h1>
-                    <p className="text-muted-foreground mt-1">Browse and purchase high-quality 3D assets for your projects.</p>
-                </div>
-                <div className="flex gap-2">
-                    <Button variant="outline" className="gap-2">
-                        <ShoppingBag className="w-4 h-4" />
-                        My Purchases
+    const Pagination = () => (
+        <div className="flex items-center justify-center space-x-2 mt-8 py-4">
+            <Button
+                variant="outline"
+                size="icon"
+                onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                disabled={currentPage === 1}
+            >
+                <ChevronLeft className="h-4 w-4" />
+            </Button>
+            <span className="text-sm text-muted-foreground mx-2">
+                Page {currentPage} of {totalPages}
+            </span>
+            <Button
+                variant="outline"
+                size="icon"
+                onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                disabled={currentPage === totalPages}
+            >
+                <ChevronRight className="h-4 w-4" />
+            </Button>
+        </div>
+    )
+
+    if (isLoading) {
+        return (
+            <div className="flex items-center justify-center min-h-screen">
+                <Loader2 className="w-8 h-8 animate-spin text-primary" />
+            </div>
+        )
+    }
+
+    return (
+        <div className="space-y-6">
+            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                <AdminHeader title="3D Assets Marketplace" description="High-quality 3D models for your configurators." />
+
+                {/* View Switcher */}
+                <div className="flex bg-muted p-1 rounded-lg border border-border">
+                    <Button
+                        variant={viewMode === "grid" ? "default" : "ghost"} size="sm"
+                        onClick={() => setViewMode("grid")} className="px-3"
+                    >
+                        <LayoutGrid className="h-4 w-4 mr-2" /> Grid
+                    </Button>
+                    <Button
+                        variant={viewMode === "compact" ? "default" : "ghost"} size="sm"
+                        onClick={() => setViewMode("compact")} className="px-3"
+                    >
+                        <Grid3X3 className="h-4 w-4 mr-2" /> Compact
+                    </Button>
+                    <Button
+                        variant={viewMode === "list" ? "default" : "ghost"} size="sm"
+                        onClick={() => setViewMode("list")} className="px-3"
+                    >
+                        <List className="h-4 w-4 mr-2" /> List
+                    </Button>
+                    <Button
+                        variant={viewMode === "table" ? "default" : "ghost"} size="sm"
+                        onClick={() => setViewMode("table")} className="px-3"
+                    >
+                        <TableIcon className="h-4 w-4 mr-2" /> Table
+                    </Button>
+                    <Button
+                        variant={viewMode === "gallery" ? "default" : "ghost"} size="sm"
+                        onClick={() => setViewMode("gallery")} className="px-3"
+                    >
+                        <ImageIcon className="h-4 w-4 mr-2" /> Gallery
                     </Button>
                 </div>
             </div>
 
-            {/* Asset Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                {assets.map((asset) => (
-                    <Card
-                        key={asset.id}
-                        className="overflow-hidden border-border/50 shadow-sm hover:shadow-lg transition-all group hover:-translate-y-1"
-                    >
-                        <div className="relative h-56 overflow-hidden bg-gradient-to-br from-muted/30 to-muted/60">
-                            <MarketplaceModelViewer modelUrl={asset.modelUrl} />
-                        </div>
-                        <CardHeader className="p-4 pb-0">
-                            <div className="flex justify-between items-start">
-                                <div>
-                                    <CardTitle className="text-lg">{asset.title}</CardTitle>
-                                    <div className="flex items-center gap-1 text-yellow-500 text-sm mt-1">
-                                        <Star className="w-3 h-3 fill-current" />
-                                        <span className="font-medium text-foreground">{asset.rating}</span>
-                                        <span className="text-muted-foreground ml-1">({asset.sales})</span>
-                                    </div>
-                                </div>
-                                <span className="font-bold text-lg text-primary">
-                                    {asset.price}
-                                </span>
-                            </div>
-                        </CardHeader>
-                        <CardFooter className="p-4 pt-4">
-                            <Button
-                                className="w-full bg-secondary/50 text-secondary-foreground hover:bg-primary hover:text-primary-foreground group-hover:bg-primary group-hover:text-primary-foreground transition-all"
-                                onClick={() => handleBuy(asset.id, asset.title)}
-                                disabled={purchasing === asset.id}
-                            >
-                                {purchasing === asset.id ? "Processing..." : "Buy Now"}
-                            </Button>
-                        </CardFooter>
-                    </Card>
+            <div className="flex gap-4 overflow-x-auto pb-4 scrollbar-hide">
+                {["All", "Furniture", "Fashion", "Accessories", "Misc"].map((category) => (
+                    <Button key={category} variant="outline" className="rounded-full">
+                        {category}
+                    </Button>
                 ))}
             </div>
+
+            {/* VIEWS */}
+
+            {/* 1. STANDARD GRID */}
+            {viewMode === "grid" && (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                    {currentAssets.map((asset) => (
+                        <Card key={asset.id} className="overflow-hidden group hover:shadow-xl transition-all duration-300 border-muted bg-card">
+                            <div className="relative h-56 bg-gradient-to-br from-muted/30 to-muted/60">
+                                <MarketplaceModelViewer modelUrl={asset.modelUrl} />
+                                <div className="absolute top-2 right-2 flex gap-2">
+                                    {asset.format && <Badge variant="secondary" className="opacity-80">{asset.format}</Badge>}
+                                </div>
+                            </div>
+                            <CardHeader className="p-4">
+                                <div className="flex justify-between items-start">
+                                    <div>
+                                        <CardTitle className="text-lg">{asset.title}</CardTitle>
+                                        <div className="flex items-center gap-1 text-yellow-500 mt-1">
+                                            <Star className="w-3 h-3 fill-current" />
+                                            <span className="text-xs font-medium text-muted-foreground">{asset.rating}</span>
+                                        </div>
+                                    </div>
+                                    <span className="font-bold text-lg text-primary">{asset.price}</span>
+                                </div>
+                            </CardHeader>
+                            <CardFooter className="p-4 pt-0">
+                                <Button
+                                    className="w-full gap-2 transition-all hover:scale-105"
+                                    onClick={() => handleBuy(asset.id, asset.title)}
+                                    disabled={purchasing === asset.id}
+                                >
+                                    {purchasing === asset.id ? (
+                                        <>
+                                            <Check className="w-4 h-4" /> Purchasing...
+                                        </>
+                                    ) : (
+                                        <>
+                                            <ShoppingBag className="w-4 h-4" /> Buy Now
+                                        </>
+                                    )}
+                                </Button>
+                            </CardFooter>
+                        </Card>
+                    ))}
+                </div>
+            )}
+
+            {/* 2. COMPACT GRID */}
+            {viewMode === "compact" && (
+                <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
+                    {currentAssets.map((asset) => (
+                        <Card key={asset.id} className="overflow-hidden group hover:shadow-md transition-all border-muted bg-card">
+                            <div className="relative h-32 bg-muted/30">
+                                <MarketplaceModelViewer modelUrl={asset.modelUrl} />
+                            </div>
+                            <div className="p-3">
+                                <h3 className="font-medium text-sm truncate">{asset.title}</h3>
+                                <div className="flex justify-between items-center mt-2">
+                                    <span className="text-xs text-muted-foreground">{asset.price}</span>
+                                    <Button size="icon" variant="ghost" className="h-6 w-6" onClick={() => handleBuy(asset.id, asset.title)}>
+                                        <ShoppingBag className="w-3 h-3" />
+                                    </Button>
+                                </div>
+                            </div>
+                        </Card>
+                    ))}
+                </div>
+            )}
+
+            {/* 3. LIST VIEW */}
+            {viewMode === "list" && (
+                <div className="space-y-4">
+                    {currentAssets.map((asset) => (
+                        <Card key={asset.id} className="overflow-hidden flex flex-col md:flex-row hover:bg-muted/30 transition-colors">
+                            <div className="w-full md:w-48 h-48 md:h-auto relative bg-muted/20">
+                                <MarketplaceModelViewer modelUrl={asset.modelUrl} />
+                            </div>
+                            <div className="flex-1 p-6 flex flex-col justify-center">
+                                <div className="flex justify-between items-start">
+                                    <div>
+                                        <h3 className="text-xl font-bold">{asset.title}</h3>
+                                        <p className="text-muted-foreground text-sm mt-1">{asset.category} • {asset.format || 'GLB'} • {asset.sales} Sales</p>
+                                    </div>
+                                    <span className="text-xl font-bold text-primary">{asset.price}</span>
+                                </div>
+                                <div className="flex items-center gap-4 mt-6">
+                                    <Button onClick={() => handleBuy(asset.id, asset.title)} className="gap-2">
+                                        <ShoppingBag className="w-4 h-4" /> Buy License
+                                    </Button>
+                                    <Button variant="outline">Preview Details</Button>
+                                </div>
+                            </div>
+                        </Card>
+                    ))}
+                </div>
+            )}
+
+            {/* 4. TABLE VIEW */}
+            {viewMode === "table" && (
+                <div className="rounded-md border bg-card">
+                    <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>Asset Name</TableHead>
+                                <TableHead>Category</TableHead>
+                                <TableHead>Format</TableHead>
+                                <TableHead>Rating</TableHead>
+                                <TableHead>Sales</TableHead>
+                                <TableHead>Price</TableHead>
+                                <TableHead className="text-right">Action</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {currentAssets.map((asset) => (
+                                <TableRow key={asset.id}>
+                                    <TableCell className="font-medium">{asset.title}</TableCell>
+                                    <TableCell>{asset.category}</TableCell>
+                                    <TableCell><Badge variant="outline">{asset.format || 'GLB'}</Badge></TableCell>
+                                    <TableCell className="flex items-center gap-1"><Star className="w-3 h-3 fill-yellow-500 text-yellow-500" /> {asset.rating}</TableCell>
+                                    <TableCell>{asset.sales}</TableCell>
+                                    <TableCell>{asset.price}</TableCell>
+                                    <TableCell className="text-right">
+                                        <Button size="sm" variant="ghost" onClick={() => handleBuy(asset.id, asset.title)}>
+                                            Buy
+                                        </Button>
+                                    </TableCell>
+                                </TableRow>
+                            ))}
+                        </TableBody>
+                    </Table>
+                </div>
+            )}
+
+            {/* 5. GALLERY VIEW */}
+            {viewMode === "gallery" && (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    {currentAssets.map((asset) => (
+                        <Card key={asset.id} className="overflow-hidden border-none shadow-none bg-transparent">
+                            <div className="relative h-96 rounded-2xl overflow-hidden bg-gradient-to-t from-black/20 to-transparent border border-white/10 shadow-2xl">
+                                <MarketplaceModelViewer modelUrl={asset.modelUrl} />
+                                <div className="absolute bottom-0 left-0 right-0 p-6 bg-gradient-to-t from-black/80 to-transparent pt-20">
+                                    <h3 className="text-2xl font-bold text-white mb-2">{asset.title}</h3>
+                                    <div className="flex justify-between items-center">
+                                        <p className="text-white/80">{asset.price}</p>
+                                        <Button size="sm" className="bg-white text-black hover:bg-white/90" onClick={() => handleBuy(asset.id, asset.title)}>
+                                            Add to Cart
+                                        </Button>
+                                    </div>
+                                </div>
+                            </div>
+                        </Card>
+                    ))}
+                </div>
+            )}
+
+            <Pagination />
         </div>
     )
 }

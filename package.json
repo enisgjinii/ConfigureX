@@ -10,7 +10,7 @@
   },
   "dependencies": {
     "@babylonjs/core": "latest",
-    "@babylonjs/loaders": "latest",
+    "@babylonjs/loaders": "^8.40.1",
     "@gsap/react": "^2.1.2",
     "@hookform/resolvers": "^3.10.0",
     "@radix-ui/react-accordion": "^1.2.2",
@@ -72,6 +72,7 @@
     "zustand": "latest"
   },
   "devDependencies": {
+    "@gltf-transform/cli": "^4.2.1",
     "@tailwindcss/postcss": "^4.1.9",
     "@types/node": "^22",
     "@types/react": "^19",

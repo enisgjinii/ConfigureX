@@ -1,0 +1,2911 @@
+{
+  "asset": {
+    "generator": "glTF-Transform v4.2.1",
+    "version": "2.0"
+  },
+  "accessors": [
+    {
+      "type": "SCALAR",
+      "componentType": 5125,
+      "count": 772965
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5126,
+      "count": 142190
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5126,
+      "count": 142190,
+      "max": [
+        0.5028303861618042,
+        1.5728617906570435,
+        0.10352914035320282
+      ],
+      "min": [
+        -0.5046075582504272,
+        0.006360401399433613,
+        -0.16228926181793213
+      ]
+    },
+    {
+      "type": "SCALAR",
+      "componentType": 5123,
+      "count": 41490
+    },
+    {
+      "type": "VEC4",
+      "componentType": 5123,
+      "count": 7205
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5126,
+      "count": 7205
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5126,
+      "count": 7205,
+      "max": [
+        0.08202172815799713,
+        1.7810300588607788,
+        0.04112938046455383
+      ],
+      "min": [
+        -0.0908740758895874,
+        1.5758012533187866,
+        -0.16306783258914948
+      ]
+    },
+    {
+      "type": "VEC2",
+      "componentType": 5126,
+      "count": 7205
+    },
+    {
+      "type": "VEC4",
+      "componentType": 5126,
+      "count": 7205
+    },
+    {
+      "type": "SCALAR",
+      "componentType": 5123,
+      "count": 43236
+    },
+    {
+      "type": "VEC4",
+      "componentType": 5123,
+      "count": 7373
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5126,
+      "count": 7373
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5126,
+      "count": 7373,
+      "max": [
+        0.07979289442300797,
+        1.7674083709716797,
+        0.07455850392580032
+      ],
+      "min": [
+        -0.08654399961233139,
+        1.5442146062850952,
+        -0.13134631514549255
+      ]
+    },
+    {
+      "type": "VEC2",
+      "componentType": 5126,
+      "count": 7373
+    },
+    {
+      "type": "VEC4",
+      "componentType": 5126,
+      "count": 7373
+    },
+    {
+      "type": "SCALAR",
+      "componentType": 5123,
+      "count": 36300
+    },
+    {
+      "type": "VEC4",
+      "componentType": 5123,
+      "count": 6286
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5126,
+      "count": 6286
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5126,
+      "count": 6286,
+      "max": [
+        0.18053507804870605,
+        1.5908259153366089,
+        0.06031128391623497
+      ],
+      "min": [
+        -0.1872851848602295,
+        0.7680480480194092,
+        -0.15798062086105347
+      ]
+    },
+    {
+      "type": "VEC2",
+      "componentType": 5126,
+      "count": 6286
+    },
+    {
+      "type": "VEC4",
+      "componentType": 5126,
+      "count": 6286
+    },
+    {
+      "type": "SCALAR",
+      "componentType": 5123,
+      "count": 49632
+    },
+    {
+      "type": "VEC4",
+      "componentType": 5123,
+      "count": 8858
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5126,
+      "count": 8858
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5126,
+      "count": 8858,
+      "max": [
+        0.43502748012542725,
+        1.4597926139831543,
+        0.06429147720336914
+      ],
+      "min": [
+        -0.44177260994911194,
+        0.7666857838630676,
+        -0.13540907204151154
+      ]
+    },
+    {
+      "type": "VEC2",
+      "componentType": 5126,
+      "count": 8858
+    },
+    {
+      "type": "VEC4",
+      "componentType": 5126,
+      "count": 8858
+    },
+    {
+      "type": "SCALAR",
+      "componentType": 5123,
+      "count": 36717
+    },
+    {
+      "type": "VEC4",
+      "componentType": 5123,
+      "count": 6515
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5126,
+      "count": 6515
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5126,
+      "count": 6515,
+      "max": [
+        0.1787755787372589,
+        0.796107292175293,
+        0.1337926983833313
+      ],
+      "min": [
+        -0.18552568554878235,
+        -0.00006054000186850317,
+        -0.1348094344139099
+      ]
+    },
+    {
+      "type": "VEC2",
+      "componentType": 5126,
+      "count": 6515
+    },
+    {
+      "type": "VEC4",
+      "componentType": 5126,
+      "count": 6515
+    },
+    {
+      "type": "SCALAR",
+      "componentType": 5123,
+      "count": 1776
+    },
+    {
+      "type": "VEC4",
+      "componentType": 5123,
+      "count": 298
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5126,
+      "count": 298
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5126,
+      "count": 298,
+      "max": [
+        0.04822560399770737,
+        1.68045175075531,
+        0.03644959628582001
+      ],
+      "min": [
+        0.00689619081094861,
+        1.639151930809021,
+        -0.004655642434954643
+      ]
+    },
+    {
+      "type": "VEC2",
+      "componentType": 5126,
+      "count": 298
+    },
+    {
+      "type": "VEC4",
+      "componentType": 5126,
+      "count": 298
+    },
+    {
+      "type": "SCALAR",
+      "componentType": 5123,
+      "count": 1776
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5126,
+      "count": 298
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5126,
+      "count": 298,
+      "max": [
+        -0.015934167429804802,
+        1.6778247356414795,
+        0.0365801602602005
+      ],
+      "min": [
+        -0.05324331298470497,
+        1.6408655643463135,
+        -0.0005488425958901644
+      ]
+    },
+    {
+      "type": "VEC2",
+      "componentType": 5126,
+      "count": 298
+    },
+    {
+      "type": "VEC4",
+      "componentType": 5123,
+      "count": 298
+    },
+    {
+      "type": "VEC4",
+      "componentType": 5126,
+      "count": 298
+    },
+    {
+      "type": "SCALAR",
+      "componentType": 5123,
+      "count": 4293
+    },
+    {
+      "type": "VEC4",
+      "componentType": 5123,
+      "count": 1789
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5126,
+      "count": 1789
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5126,
+      "count": 1789,
+      "max": [
+        0.04715871065855026,
+        1.6666063070297241,
+        0.04579687491059303
+      ],
+      "min": [
+        0.012396197766065598,
+        1.6481789350509644,
+        0.025836702436208725
+      ]
+    },
+    {
+      "type": "VEC2",
+      "componentType": 5126,
+      "count": 1789
+    },
+    {
+      "type": "VEC4",
+      "componentType": 5126,
+      "count": 1789
+    },
+    {
+      "type": "SCALAR",
+      "componentType": 5123,
+      "count": 4293
+    },
+    {
+      "type": "VEC4",
+      "componentType": 5123,
+      "count": 1789
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5126,
+      "count": 1789
+    },
+    {
+      "type": "VEC3",
+      "componentType": 5126,
+      "count": 1789,
+      "max": [
+        -0.019417421892285347,
+        1.6669869422912598,
+        0.04579281061887741
+      ],
+      "min": [
+        -0.05421023815870285,
+        1.648180603981018,
+        0.025839192792773247
+      ]
+    },
+    {
+      "type": "VEC2",
+      "componentType": 5126,
+      "count": 1789
+    },
+    {
+      "type": "VEC4",
+      "componentType": 5126,
+      "count": 1789
+    },
+    {
+      "type": "MAT4",
+      "componentType": 5126,
+      "count": 88,
+      "bufferView": 0,
+      "byteOffset": 0
+    },
+    {
+      "type": "MAT4",
+      "componentType": 5126,
+      "count": 88,
+      "bufferView": 0,
+      "byteOffset": 5632
+    },
+    {
+      "type": "MAT4",
+      "componentType": 5126,
+      "count": 88,
+      "bufferView": 0,
+      "byteOffset": 11264
+    },
+    {
+      "type": "MAT4",
+      "componentType": 5126,
+      "count": 88,
+      "bufferView": 0,
+      "byteOffset": 16896
+    },
+    {
+      "type": "MAT4",
+      "componentType": 5126,
+      "count": 88,
+      "bufferView": 0,
+      "byteOffset": 22528
+    }
+  ],
+  "bufferViews": [
+    {
+      "buffer": 0,
+      "byteOffset": 0,
+      "byteLength": 28160
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 28160,
+      "byteLength": 702640
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 730800,
+      "byteLength": 59797
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 790597,
+      "byteLength": 57704
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 848301,
+      "byteLength": 67083
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 915384,
+      "byteLength": 90584
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 1005968,
+      "byteLength": 56430
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 1062398,
+      "byteLength": 2987
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 1065385,
+      "byteLength": 3099
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 1068484,
+      "byteLength": 13462
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 1081946,
+      "byteLength": 13298
+    }
+  ],
+  "samplers": [
+    {
+      "magFilter": 9729,
+      "minFilter": 9987,
+      "wrapS": 10497,
+      "wrapT": 10497
+    }
+  ],
+  "textures": [
+    {
+      "source": 0,
+      "sampler": 0
+    },
+    {
+      "source": 1,
+      "sampler": 0
+    },
+    {
+      "source": 2,
+      "sampler": 0
+    },
+    {
+      "source": 3,
+      "sampler": 0
+    },
+    {
+      "source": 4,
+      "sampler": 0
+    },
+    {
+      "source": 5,
+      "sampler": 0
+    },
+    {
+      "source": 6,
+      "sampler": 0
+    }
+  ],
+  "images": [
+    {
+      "mimeType": "image/jpeg",
+      "uri": "baseColor_1.jpg"
+    },
+    {
+      "mimeType": "image/jpeg",
+      "uri": "baseColor_2.jpg"
+    },
+    {
+      "mimeType": "image/jpeg",
+      "uri": "baseColor_3.jpg"
+    },
+    {
+      "mimeType": "image/jpeg",
+      "uri": "baseColor_4.jpg"
+    },
+    {
+      "mimeType": "image/jpeg",
+      "uri": "baseColor_5.jpg"
+    },
+    {
+      "mimeType": "image/jpeg",
+      "uri": "baseColor_6.jpg"
+    },
+    {
+      "mimeType": "image/jpeg",
+      "uri": "baseColor_7.jpg"
+    }
+  ],
+  "buffers": [
+    {
+      "uri": "neck-bateau_sleeve-slit_skirt-ruched.glb.bin",
+      "byteLength": 1095244
+    }
+  ],
+  "materials": [
+    {
+      "name": "FABRIC 1_2503",
+      "pbrMetallicRoughness": {
+        "roughnessFactor": 0.5,
+        "metallicFactor": 0
+      },
+      "extensions": {
+        "KHR_materials_specular": {
+          "specularFactor": 0.15000000596046448
+        }
+      }
+    },
+    {
+      "name": "Material_Hair_1823",
+      "pbrMetallicRoughness": {
+        "roughnessFactor": 0.7845067977905273,
+        "metallicFactor": 0,
+        "baseColorTexture": {
+          "index": 0,
+          "extensions": {
+            "KHR_texture_transform": {
+              "offset": [
+                0,
+                1
+              ]
+            }
+          }
+        }
+      },
+      "extensions": {
+        "KHR_materials_specular": {
+          "specularFactor": 0.15000000596046448
+        }
+      }
+    },
+    {
+      "name": "Mara:face2_1892",
+      "pbrMetallicRoughness": {
+        "roughnessFactor": 0.44999998807907104,
+        "metallicFactor": 0,
+        "baseColorTexture": {
+          "index": 1,
+          "extensions": {
+            "KHR_texture_transform": {
+              "offset": [
+                0,
+                1
+              ]
+            }
+          }
+        }
+      },
+      "extensions": {
+        "KHR_materials_specular": {
+          "specularFactor": 0.30000001192092896
+        }
+      }
+    },
+    {
+      "name": "Mara:body3_1896",
+      "pbrMetallicRoughness": {
+        "roughnessFactor": 0.44999998807907104,
+        "metallicFactor": 0,
+        "baseColorTexture": {
+          "index": 2,
+          "extensions": {
+            "KHR_texture_transform": {
+              "offset": [
+                0,
+                1
+              ]
+            }
+          }
+        }
+      },
+      "extensions": {
+        "KHR_materials_specular": {
+          "specularFactor": 0.30000001192092896
+        }
+      }
+    },
+    {
+      "name": "Mara:arm2_1900",
+      "pbrMetallicRoughness": {
+        "roughnessFactor": 0.44999998807907104,
+        "metallicFactor": 0,
+        "baseColorTexture": {
+          "index": 3,
+          "extensions": {
+            "KHR_texture_transform": {
+              "offset": [
+                0,
+                1
+              ]
+            }
+          }
+        }
+      },
+      "extensions": {
+        "KHR_materials_specular": {
+          "specularFactor": 0.30000001192092896
+        }
+      }
+    },
+    {
+      "name": "Mara:leg2_1904",
+      "pbrMetallicRoughness": {
+        "roughnessFactor": 0.44999998807907104,
+        "metallicFactor": 0,
+        "baseColorTexture": {
+          "index": 4,
+          "extensions": {
+            "KHR_texture_transform": {
+              "offset": [
+                0,
+                1
+              ]
+            }
+          }
+        }
+      },
+      "extensions": {
+        "KHR_materials_specular": {
+          "specularFactor": 0.30000001192092896
+        }
+      }
+    },
+    {
+      "name": "Mara:eye2_1911",
+      "pbrMetallicRoughness": {
+        "roughnessFactor": 0.19999998807907104,
+        "metallicFactor": 0.10000000149011612,
+        "baseColorTexture": {
+          "index": 5,
+          "extensions": {
+            "KHR_texture_transform": {
+              "offset": [
+                0,
+                1
+              ]
+            }
+          }
+        }
+      },
+      "extensions": {
+        "KHR_materials_specular": {
+          "specularFactor": 0.699999988079071
+        }
+      }
+    },
+    {
+      "name": "Mara:skin_14:skin_13:skin_11:skin_10:pose:pose:eyelash1_1924",
+      "pbrMetallicRoughness": {
+        "roughnessFactor": 0.6639549136161804,
+        "metallicFactor": 0,
+        "baseColorTexture": {
+          "index": 6,
+          "extensions": {
+            "KHR_texture_transform": {
+              "offset": [
+                0,
+                1
+              ]
+            }
+          }
+        }
+      },
+      "extensions": {
+        "KHR_materials_specular": {
+          "specularFactor": 0.15000000596046448
+        }
+      }
+    }
+  ],
+  "meshes": [
+    {
+      "name": "Cloth_mesh",
+      "primitives": [
+        {
+          "attributes": {
+            "NORMAL": 1,
+            "POSITION": 2
+          },
+          "mode": 4,
+          "material": 0,
+          "indices": 0,
+          "extensions": {
+            "KHR_draco_mesh_compression": {
+              "bufferView": 1,
+              "attributes": {
+                "NORMAL": 0,
+                "POSITION": 1
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "hair_Shape",
+      "primitives": [
+        {
+          "attributes": {
+            "JOINTS_0": 4,
+            "NORMAL": 5,
+            "POSITION": 6,
+            "TEXCOORD_0": 7,
+            "WEIGHTS_0": 8
+          },
+          "mode": 4,
+          "material": 1,
+          "indices": 3,
+          "extensions": {
+            "KHR_draco_mesh_compression": {
+              "bufferView": 2,
+              "attributes": {
+                "JOINTS_0": 0,
+                "NORMAL": 1,
+                "POSITION": 2,
+                "TEXCOORD_0": 3,
+                "WEIGHTS_0": 4
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "body",
+      "primitives": [
+        {
+          "attributes": {
+            "JOINTS_0": 10,
+            "NORMAL": 11,
+            "POSITION": 12,
+            "TEXCOORD_0": 13,
+            "WEIGHTS_0": 14
+          },
+          "mode": 4,
+          "material": 2,
+          "indices": 9,
+          "extensions": {
+            "KHR_draco_mesh_compression": {
+              "bufferView": 3,
+              "attributes": {
+                "JOINTS_0": 0,
+                "NORMAL": 1,
+                "POSITION": 2,
+                "TEXCOORD_0": 3,
+                "WEIGHTS_0": 4
+              }
+            }
+          }
+        },
+        {
+          "attributes": {
+            "JOINTS_0": 16,
+            "NORMAL": 17,
+            "POSITION": 18,
+            "TEXCOORD_0": 19,
+            "WEIGHTS_0": 20
+          },
+          "mode": 4,
+          "material": 3,
+          "indices": 15,
+          "extensions": {
+            "KHR_draco_mesh_compression": {
+              "bufferView": 4,
+              "attributes": {
+                "JOINTS_0": 0,
+                "NORMAL": 1,
+                "POSITION": 2,
+                "TEXCOORD_0": 3,
+                "WEIGHTS_0": 4
+              }
+            }
+          }
+        },
+        {
+          "attributes": {
+            "JOINTS_0": 22,
+            "NORMAL": 23,
+            "POSITION": 24,
+            "TEXCOORD_0": 25,
+            "WEIGHTS_0": 26
+          },
+          "mode": 4,
+          "material": 4,
+          "indices": 21,
+          "extensions": {
+            "KHR_draco_mesh_compression": {
+              "bufferView": 5,
+              "attributes": {
+                "JOINTS_0": 0,
+                "NORMAL": 1,
+                "POSITION": 2,
+                "TEXCOORD_0": 3,
+                "WEIGHTS_0": 4
+              }
+            }
+          }
+        },
+        {
+          "attributes": {
+            "JOINTS_0": 28,
+            "NORMAL": 29,
+            "POSITION": 30,
+            "TEXCOORD_0": 31,
+            "WEIGHTS_0": 32
+          },
+          "mode": 4,
+          "material": 5,
+          "indices": 27,
+          "extensions": {
+            "KHR_draco_mesh_compression": {
+              "bufferView": 6,
+              "attributes": {
+                "JOINTS_0": 0,
+                "NORMAL": 1,
+                "POSITION": 2,
+                "TEXCOORD_0": 3,
+                "WEIGHTS_0": 4
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "eye_L",
+      "primitives": [
+        {
+          "attributes": {
+            "JOINTS_0": 34,
+            "NORMAL": 35,
+            "POSITION": 36,
+            "TEXCOORD_0": 37,
+            "WEIGHTS_0": 38
+          },
+          "mode": 4,
+          "material": 6,
+          "indices": 33,
+          "extensions": {
+            "KHR_draco_mesh_compression": {
+              "bufferView": 7,
+              "attributes": {
+                "JOINTS_0": 0,
+                "NORMAL": 1,
+                "POSITION": 2,
+                "TEXCOORD_0": 3,
+                "WEIGHTS_0": 4
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "eye_R",
+      "primitives": [
+        {
+          "attributes": {
+            "NORMAL": 40,
+            "POSITION": 41,
+            "TEXCOORD_0": 42,
+            "JOINTS_0": 43,
+            "WEIGHTS_0": 44
+          },
+          "mode": 4,
+          "material": 6,
+          "indices": 39,
+          "extensions": {
+            "KHR_draco_mesh_compression": {
+              "bufferView": 8,
+              "attributes": {
+                "NORMAL": 0,
+                "POSITION": 1,
+                "TEXCOORD_0": 2,
+                "JOINTS_0": 3,
+                "WEIGHTS_0": 4
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "eyelash_L",
+      "primitives": [
+        {
+          "attributes": {
+            "JOINTS_0": 46,
+            "NORMAL": 47,
+            "POSITION": 48,
+            "TEXCOORD_0": 49,
+            "WEIGHTS_0": 50
+          },
+          "mode": 4,
+          "material": 7,
+          "indices": 45,
+          "extensions": {
+            "KHR_draco_mesh_compression": {
+              "bufferView": 9,
+              "attributes": {
+                "JOINTS_0": 0,
+                "NORMAL": 1,
+                "POSITION": 2,
+                "TEXCOORD_0": 3,
+                "WEIGHTS_0": 4
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "eyelash_R",
+      "primitives": [
+        {
+          "attributes": {
+            "JOINTS_0": 52,
+            "NORMAL": 53,
+            "POSITION": 54,
+            "TEXCOORD_0": 55,
+            "WEIGHTS_0": 56
+          },
+          "mode": 4,
+          "material": 7,
+          "indices": 51,
+          "extensions": {
+            "KHR_draco_mesh_compression": {
+              "bufferView": 10,
+              "attributes": {
+                "JOINTS_0": 0,
+                "NORMAL": 1,
+                "POSITION": 2,
+                "TEXCOORD_0": 3,
+                "WEIGHTS_0": 4
+              }
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "name": "Cloth",
+      "mesh": 0
+    },
+    {
+      "name": "Joint",
+      "translation": [
+        -0.0014898849185556173,
+        1.1141778230667114,
+        -0.01019800640642643
+      ],
+      "children": [
+        2,
+        17
+      ]
+    },
+    {
+      "name": "Pelvis",
+      "translation": [
+        -7.629394893626795e-9,
+        -0.012158935889601707,
+        -0.00015729332517366856
+      ],
+      "children": [
+        3,
+        10
+      ]
+    },
+    {
+      "name": "Right_thigh",
+      "translation": [
+        -0.09547396749258041,
+        -0.09158380329608917,
+        -0.022094249725341797
+      ],
+      "rotation": [
+        0.7102319598197937,
+        0.7039467692375183,
+        -0.003960999194532633,
+        0.00371948117390275
+      ],
+      "children": [
+        4
+      ]
+    },
+    {
+      "name": "Right_thigh1",
+      "translation": [
+        -0.23602436482906342,
+        0.001223289524205029,
+        -0.006195431109517813
+      ],
+      "rotation": [
+        -1.6858491491689165e-8,
+        0.003465921152383089,
+        0.0000010856406333914492,
+        0.9999939799308777
+      ],
+      "children": [
+        5
+      ]
+    },
+    {
+      "name": "Right_shin",
+      "translation": [
+        -0.20692311227321625,
+        0.0048029557801783085,
+        0.015465527772903442
+      ],
+      "rotation": [
+        -0.000231851838179864,
+        0.023250525817275047,
+        -0.009412580169737339,
+        0.9996853470802307
+      ],
+      "children": [
+        6
+      ]
+    },
+    {
+      "name": "Right_ankle",
+      "translation": [
+        -0.417598158121109,
+        -0.00418909452855587,
+        0.0001373367413179949
+      ],
+      "rotation": [
+        0.001712892553769052,
+        -0.27481135725975037,
+        0.04819365218281746,
+        0.9602880477905273
+      ],
+      "children": [
+        7,
+        9
+      ]
+    },
+    {
+      "name": "Right_toe",
+      "translation": [
+        -0.13918167352676392,
+        0.0030642396304756403,
+        -0.010677753947675228
+      ],
+      "rotation": [
+        -0.00032398346229456365,
+        -0.46513909101486206,
+        -0.008605577982962132,
+        0.8851957321166992
+      ],
+      "children": [
+        8
+      ]
+    },
+    {
+      "name": "Right_toe_Tip",
+      "translation": [
+        -0.06690837442874908,
+        -0.00780355092138052,
+        0.0008423748658969998
+      ]
+    },
+    {
+      "name": "Right_Heel",
+      "translation": [
+        -0.00587451970204711,
+        0.0005599213181994855,
+        0.02126854658126831
+      ],
+      "rotation": [
+        0.11927740275859833,
+        -0.37497761845588684,
+        -0.16400864720344543,
+        0.9045805335044861
+      ]
+    },
+    {
+      "name": "Left_thigh",
+      "translation": [
+        0.09547396749258041,
+        -0.09158380329608917,
+        -0.022094249725341797
+      ],
+      "rotation": [
+        -0.0037195109762251377,
+        -0.003961008042097092,
+        -0.7039467692375183,
+        0.7102319598197937
+      ],
+      "children": [
+        11
+      ]
+    },
+    {
+      "name": "Left_thigh1",
+      "translation": [
+        0.23602387309074402,
+        -0.0012233887100592256,
+        0.00619541946798563
+      ],
+      "rotation": [
+        -1.2965847950852094e-8,
+        0.0034659223165363073,
+        9.666848654887872e-7,
+        0.9999939799308777
+      ],
+      "children": [
+        12
+      ]
+    },
+    {
+      "name": "Left_shin",
+      "translation": [
+        0.20692338049411774,
+        -0.004802788142114878,
+        -0.015465565025806427
+      ],
+      "rotation": [
+        -0.00023188201885204762,
+        0.02325054071843624,
+        -0.009412892162799835,
+        0.9996853470802307
+      ],
+      "children": [
+        13
+      ]
+    },
+    {
+      "name": "Left_ankle",
+      "translation": [
+        0.4175984263420105,
+        0.004189033526927233,
+        -0.0001371994148939848
+      ],
+      "rotation": [
+        0.0017131848726421595,
+        -0.2748122215270996,
+        0.04819294810295105,
+        0.960287868976593
+      ],
+      "children": [
+        14,
+        16
+      ]
+    },
+    {
+      "name": "Left_toe",
+      "translation": [
+        0.13918155431747437,
+        -0.00306449132040143,
+        0.010677757672965527
+      ],
+      "rotation": [
+        -0.0003239649231545627,
+        -0.4651396870613098,
+        -0.008608495816588402,
+        0.8851953744888306
+      ],
+      "children": [
+        15
+      ]
+    },
+    {
+      "name": "Left_toe_Tip",
+      "translation": [
+        0.06690843403339386,
+        0.007804672699421644,
+        -0.0008423443068750203
+      ]
+    },
+    {
+      "name": "Left_Heel",
+      "translation": [
+        0.005874450784176588,
+        -0.0005598983843810856,
+        -0.021268468350172043
+      ],
+      "rotation": [
+        0.11927740275859833,
+        -0.37497761845588684,
+        -0.16400864720344543,
+        0.9045805335044861
+      ]
+    },
+    {
+      "name": "Spine",
+      "translation": [
+        0,
+        0.006884765811264515,
+        -0.008669033646583557
+      ],
+      "rotation": [
+        -0.006272348575294018,
+        0.006272350437939167,
+        0.7070789933204651,
+        0.7070789337158203
+      ],
+      "children": [
+        18
+      ]
+    },
+    {
+      "name": "Spine1",
+      "translation": [
+        0.06862878799438477,
+        -1.287460360543946e-8,
+        0.013219000771641731
+      ],
+      "rotation": [
+        -5.036350891884922e-9,
+        0.004282751120626926,
+        -5.965707572386236e-8,
+        0.9999908208847046
+      ],
+      "children": [
+        19
+      ]
+    },
+    {
+      "name": "Spine2",
+      "translation": [
+        0.08586865663528442,
+        1.8119813205430546e-8,
+        -0.003453881712630391
+      ],
+      "rotation": [
+        -1.5775167838683046e-9,
+        0.040396563708782196,
+        1.1953542866649514e-7,
+        0.999183714389801
+      ],
+      "children": [
+        20,
+        89,
+        90
+      ]
+    },
+    {
+      "name": "Spine3",
+      "translation": [
+        0.149335578083992,
+        0.0000021622181520797312,
+        0.00011196137347724289
+      ],
+      "rotation": [
+        2.971700396869892e-8,
+        0.03209017962217331,
+        -1.1771024333029345e-7,
+        0.9994850158691406
+      ],
+      "children": [
+        21,
+        29,
+        59
+      ]
+    },
+    {
+      "name": "Neck",
+      "translation": [
+        0.1611192673444748,
+        0.000006377697445714148,
+        0.014701859094202518
+      ],
+      "rotation": [
+        -1.2098455215436843e-7,
+        -0.17959055304527283,
+        2.9275571478137863e-7,
+        0.9837414622306824
+      ],
+      "children": [
+        22
+      ]
+    },
+    {
+      "name": "Neck1",
+      "translation": [
+        0.05213366821408272,
+        -0.000010938644663838204,
+        -0.001669006422162056
+      ],
+      "rotation": [
+        1.2223123846411e-8,
+        0.0032779541797935963,
+        1.1831320279043211e-7,
+        0.9999946355819702
+      ],
+      "children": [
+        23
+      ]
+    },
+    {
+      "name": "Head",
+      "translation": [
+        0.05812256038188934,
+        -0.0000020315649180702167,
+        -0.009820069186389446
+      ],
+      "rotation": [
+        1.2153910233791976e-7,
+        0.09122060239315033,
+        -4.210247652736143e-7,
+        0.9958307147026062
+      ],
+      "children": [
+        24,
+        25,
+        27
+      ]
+    },
+    {
+      "name": "Head_Tip",
+      "translation": [
+        0.16401563584804535,
+        0.00003765940709854476,
+        0.010809124447405338
+      ]
+    },
+    {
+      "name": "jaw",
+      "translation": [
+        0.009174561128020287,
+        4.675388538544212e-7,
+        0.01525133941322565
+      ],
+      "rotation": [
+        0.43931999802589417,
+        -5.146421839168991e-16,
+        0.8983306288719177,
+        1.0523533101522691e-15
+      ],
+      "children": [
+        26
+      ]
+    },
+    {
+      "name": "jaw_Tip",
+      "translation": [
+        0.1147323027253151,
+        -0.0000070471764956892,
+        -0.0023868409916758537
+      ]
+    },
+    {
+      "name": "hair",
+      "children": [
+        28
+      ]
+    },
+    {
+      "name": "hair_Shape",
+      "mesh": 1,
+      "skin": 0
+    },
+    {
+      "name": "Left_Shoulder",
+      "translation": [
+        0.09379187226295471,
+        -0.0274712685495615,
+        -0.015543412417173386
+      ],
+      "rotation": [
+        0.06409800797700882,
+        -0.05681478604674339,
+        -0.7213509678840637,
+        0.6872527003288269
+      ],
+      "children": [
+        30
+      ]
+    },
+    {
+      "name": "Left_Arm",
+      "translation": [
+        0.1262243688106537,
+        0.00009875488467514515,
+        -0.0017168427584692836
+      ],
+      "rotation": [
+        -0.020945174619555473,
+        -0.03002270683646202,
+        -0.41613659262657166,
+        0.9085649847984314
+      ],
+      "children": [
+        31
+      ]
+    },
+    {
+      "name": "Left_Arm_middle",
+      "translation": [
+        0.14624658226966858,
+        -0.009342407807707787,
+        -0.0028110805433243513
+      ],
+      "rotation": [
+        -0.20993396639823914,
+        0.0038620601408183575,
+        0.0005291410489007831,
+        0.9777078032493591
+      ],
+      "children": [
+        32
+      ]
+    },
+    {
+      "name": "Left_ForeArm",
+      "translation": [
+        0.14518927037715912,
+        0.001802673446945846,
+        0.005526519846171141
+      ],
+      "rotation": [
+        -0.002028619172051549,
+        -0.09058694541454315,
+        0.049457523971796036,
+        0.9946576952934265
+      ],
+      "children": [
+        33
+      ]
+    },
+    {
+      "name": "Left_ForeArm_middie",
+      "translation": [
+        0.13413934409618378,
+        -0.00002856445462384727,
+        -0.002657104516401887
+      ],
+      "rotation": [
+        0.14687815308570862,
+        0.006479988805949688,
+        -0.01521208044141531,
+        0.9890164136886597
+      ],
+      "children": [
+        34
+      ]
+    },
+    {
+      "name": "Left_Hand",
+      "translation": [
+        0.1281735897064209,
+        0.005443908739835024,
+        -0.001266677863895893
+      ],
+      "rotation": [
+        0.04732353612780571,
+        0.00377161568030715,
+        -0.07204978913068771,
+        0.9962705969810486
+      ],
+      "children": [
+        35,
+        40,
+        44,
+        49,
+        54
+      ]
+    },
+    {
+      "name": "Left_HandMiddle1",
+      "translation": [
+        0.02310510352253914,
+        0.00005731201599701308,
+        0.000761978211812675
+      ],
+      "rotation": [
+        0.7073537111282349,
+        -0.018923021852970123,
+        0.023278040811419487,
+        0.7062229514122009
+      ],
+      "children": [
+        36
+      ]
+    },
+    {
+      "name": "Left_HandMiddle2",
+      "translation": [
+        0.0562901645898819,
+        0.0036261293571442366,
+        -0.0009328613523393869
+      ],
+      "rotation": [
+        -0.021482519805431366,
+        -0.08734387904405594,
+        -0.011306525208055973,
+        0.9958823919296265
+      ],
+      "children": [
+        37
+      ]
+    },
+    {
+      "name": "Left_HandMiddle3",
+      "translation": [
+        0.04698041081428528,
+        -0.0004001770284958184,
+        0.0001599731476744637
+      ],
+      "rotation": [
+        0.0014468755107373,
+        0.005452812183648348,
+        -0.017356382682919502,
+        0.9998334646224976
+      ],
+      "children": [
+        38
+      ]
+    },
+    {
+      "name": "Left_HandMiddle4",
+      "translation": [
+        0.024513185024261475,
+        -0.0002820129448082298,
+        -0.00001611328116268851
+      ],
+      "rotation": [
+        0.0027571485843509436,
+        0.011661495082080364,
+        -0.009949816390872002,
+        0.9998787045478821
+      ],
+      "children": [
+        39
+      ]
+    },
+    {
+      "name": "Left_HandMiddle_Tip",
+      "translation": [
+        0.022112367674708366,
+        -0.00026069642626680434,
+        -0.00009936523565556854
+      ],
+      "rotation": [
+        -0.70710688829422,
+        -2.3913412405818235e-7,
+        -5.583641495832126e-7,
+        0.7071066498756409
+      ]
+    },
+    {
+      "name": "Left_HandThumb1",
+      "translation": [
+        0.016003113240003586,
+        -0.020243104547262192,
+        0.02749807946383953
+      ],
+      "rotation": [
+        -0.16098716855049133,
+        -0.1967376470565796,
+        -0.15872082114219666,
+        0.9540362358093262
+      ],
+      "children": [
+        41
+      ]
+    },
+    {
+      "name": "Left_HandThumb2",
+      "translation": [
+        0.04647131636738777,
+        -0.005236755590885878,
+        0.0013594970805570483
+      ],
+      "rotation": [
+        -0.027300992980599403,
+        0.1767854392528534,
+        -0.024549560621380806,
+        0.9835643768310547
+      ],
+      "children": [
+        42
+      ]
+    },
+    {
+      "name": "Left_HandThumb3",
+      "translation": [
+        0.03137127682566643,
+        -0.000676361087244004,
+        -0.0009422607836313546
+      ],
+      "children": [
+        43
+      ]
+    },
+    {
+      "name": "Left_HandThumb_Tip",
+      "translation": [
+        0.02468554861843586,
+        -0.0005299835465848446,
+        -0.0007392883417196572
+      ]
+    },
+    {
+      "name": "Left_HandIndex1",
+      "translation": [
+        0.021251404657959938,
+        0.004379638936370611,
+        0.01588844321668148
+      ],
+      "rotation": [
+        0.6908996105194092,
+        -0.10044120252132416,
+        0.02417721040546894,
+        0.7155311703681946
+      ],
+      "children": [
+        45
+      ]
+    },
+    {
+      "name": "Left_HandIndex2",
+      "translation": [
+        0.05347784608602524,
+        0.002507415832951665,
+        0.004126037936657667
+      ],
+      "rotation": [
+        -0.006664937362074852,
+        -0.019345082342624664,
+        -0.04732460901141167,
+        0.9986699819564819
+      ],
+      "children": [
+        46
+      ]
+    },
+    {
+      "name": "Left_HandIndex3",
+      "translation": [
+        0.04789502173662186,
+        -0.00007684326556045562,
+        0.00026165772578679025
+      ],
+      "rotation": [
+        -0.0012893525417894125,
+        -0.0043549188412725925,
+        -0.0150461969897151,
+        0.9998764991760254
+      ],
+      "children": [
+        47
+      ]
+    },
+    {
+      "name": "Left_HandIndex4",
+      "translation": [
+        0.022452332079410553,
+        -0.0001303711032960564,
+        0.00008343506488017738
+      ],
+      "rotation": [
+        -0.0011910906760022044,
+        -0.004316829144954681,
+        -0.0035211576614528894,
+        0.9999837875366211
+      ],
+      "children": [
+        48
+      ]
+    },
+    {
+      "name": "Left_HandIndex_Tip",
+      "translation": [
+        0.023244019597768784,
+        -0.00017137147369794548,
+        0.00008990478818304837
+      ],
+      "rotation": [
+        -0.7071070075035095,
+        -7.07935726040887e-7,
+        -4.501150385749497e-7,
+        0.7071065306663513
+      ]
+    },
+    {
+      "name": "Left_HandRing1",
+      "translation": [
+        0.025049744173884392,
+        0.0007487793336622417,
+        -0.013363136909902096
+      ],
+      "rotation": [
+        0.6792064309120178,
+        -0.002588952425867319,
+        -0.03892866522073746,
+        0.732909619808197
+      ],
+      "children": [
+        50
+      ]
+    },
+    {
+      "name": "Left_HandRing2",
+      "translation": [
+        0.04981109872460365,
+        0.002055938821285963,
+        -0.0004380493483040482
+      ],
+      "rotation": [
+        -0.005021128337830305,
+        -0.026347428560256958,
+        0.013791105709969997,
+        0.9995450973510742
+      ],
+      "children": [
+        51
+      ]
+    },
+    {
+      "name": "Left_HandRing3",
+      "translation": [
+        0.04188946634531021,
+        -0.0003832092334050685,
+        -0.0003226318513043225
+      ],
+      "rotation": [
+        0.0014519999967887998,
+        0.006799429189413786,
+        0.008296066895127296,
+        0.9999414086341858
+      ],
+      "children": [
+        52
+      ]
+    },
+    {
+      "name": "Left_HandRing4",
+      "translation": [
+        0.02284393459558487,
+        -0.00013873291027266532,
+        -0.00017181396833620965
+      ],
+      "rotation": [
+        0.0005038833478465676,
+        0.002272438956424594,
+        -0.0007236903184093535,
+        0.9999970197677612
+      ],
+      "children": [
+        53
+      ]
+    },
+    {
+      "name": "Left_HandRing_Tip",
+      "translation": [
+        0.025102846324443817,
+        -0.00014677429862786084,
+        -0.00020587159087881446
+      ],
+      "rotation": [
+        -0.7071069478988647,
+        -1.2051330600115762e-7,
+        -3.68787098636858e-8,
+        0.7071065902709961
+      ]
+    },
+    {
+      "name": "Left_HandPinky1",
+      "translation": [
+        0.021777527406811714,
+        -0.006350342184305191,
+        -0.023758163675665855
+      ],
+      "rotation": [
+        0.6719582080841064,
+        0.00456496374681592,
+        -0.09732161462306976,
+        0.7341524362564087
+      ],
+      "children": [
+        55
+      ]
+    },
+    {
+      "name": "Left_HandPinky2",
+      "translation": [
+        0.049353089183568954,
+        0.0003929939412046224,
+        -0.00006622314685955644
+      ],
+      "rotation": [
+        0.00038798953755758703,
+        0.003483779961243272,
+        0.047904208302497864,
+        0.9988458156585693
+      ],
+      "children": [
+        56
+      ]
+    },
+    {
+      "name": "Left_HandPinky3",
+      "translation": [
+        0.03129760921001434,
+        -0.00040435793926008046,
+        -0.0002929687616415322
+      ],
+      "children": [
+        57
+      ]
+    },
+    {
+      "name": "Left_HandPinky4",
+      "translation": [
+        0.019572876393795013,
+        -0.0002535248058848083,
+        -0.00018090821686200798
+      ],
+      "children": [
+        58
+      ]
+    },
+    {
+      "name": "Left_HandPinky_Tip",
+      "translation": [
+        0.021179383620619774,
+        -0.00027399446116760373,
+        -0.00019677735690493137
+      ],
+      "rotation": [
+        -0.7071070671081543,
+        5.597667751544577e-8,
+        5.992709617430592e-8,
+        0.7071064710617065
+      ]
+    },
+    {
+      "name": "Right_Shoulder",
+      "translation": [
+        0.09378296136856079,
+        0.027470165863633156,
+        -0.015542710199952126
+      ],
+      "rotation": [
+        0.721351146697998,
+        -0.6872525811195374,
+        0.06409778445959091,
+        -0.056814853101968765
+      ],
+      "children": [
+        60
+      ]
+    },
+    {
+      "name": "Right_Arm",
+      "translation": [
+        -0.12622055411338806,
+        -0.0001059570349752903,
+        0.0017189484788104892
+      ],
+      "rotation": [
+        -0.020945122465491295,
+        -0.03002263978123665,
+        -0.41613662242889404,
+        0.9085649847984314
+      ],
+      "children": [
+        61
+      ]
+    },
+    {
+      "name": "Right_Arm_middle",
+      "translation": [
+        -0.14624561369419098,
+        0.009342041797935963,
+        0.0028090770356357098
+      ],
+      "rotation": [
+        -0.20993323624134064,
+        0.0038619276601821184,
+        0.0005297561292536557,
+        0.9777079820632935
+      ],
+      "children": [
+        62
+      ]
+    },
+    {
+      "name": "Right_ForeArm",
+      "translation": [
+        -0.1451900154352188,
+        -0.0018029785715043545,
+        -0.005526764318346977
+      ],
+      "rotation": [
+        -0.002028628019616008,
+        -0.0905865952372551,
+        0.04945744574069977,
+        0.9946576952934265
+      ],
+      "children": [
+        63
+      ]
+    },
+    {
+      "name": "Right_ForeArm_middie",
+      "translation": [
+        -0.13413776457309723,
+        0.000027465821403893642,
+        0.0026551210321485996
+      ],
+      "rotation": [
+        0.14687781035900116,
+        0.006479800213128328,
+        -0.015211952850222588,
+        0.9890164732933044
+      ],
+      "children": [
+        64
+      ]
+    },
+    {
+      "name": "Right_Hand",
+      "translation": [
+        -0.12817414104938507,
+        -0.005443054251372814,
+        0.0012656250037252903
+      ],
+      "rotation": [
+        0.04732326418161392,
+        0.0037715935613960028,
+        -0.07204999029636383,
+        0.9962705969810486
+      ],
+      "children": [
+        65,
+        70,
+        74,
+        79,
+        84
+      ]
+    },
+    {
+      "name": "Right_HandMiddle1",
+      "translation": [
+        -0.023107606917619705,
+        -0.00005505371518665925,
+        -0.0007617950905114412
+      ],
+      "rotation": [
+        0.7073529362678528,
+        -0.018923142924904823,
+        0.02327830344438553,
+        0.7062236666679382
+      ],
+      "children": [
+        66
+      ]
+    },
+    {
+      "name": "Right_HandMiddle2",
+      "translation": [
+        -0.05628778412938118,
+        -0.003627014346420765,
+        0.0009349976317025721
+      ],
+      "rotation": [
+        -0.021482182666659355,
+        -0.08734340220689774,
+        -0.011306483298540115,
+        0.9958824515342712
+      ],
+      "children": [
+        67
+      ]
+    },
+    {
+      "name": "Right_HandMiddle3",
+      "translation": [
+        -0.04697992280125618,
+        0.00039965822361409664,
+        -0.0001596679794602096
+      ],
+      "rotation": [
+        0.0014472745824605227,
+        0.005451738368719816,
+        -0.01735619641840458,
+        0.9998334646224976
+      ],
+      "children": [
+        68
+      ]
+    },
+    {
+      "name": "Right_HandMiddle4",
+      "translation": [
+        -0.024512574076652527,
+        0.00028175354236736894,
+        0.000015808105672476813
+      ],
+      "rotation": [
+        0.002757002366706729,
+        0.011661785654723644,
+        -0.00994980800896883,
+        0.9998787045478821
+      ],
+      "children": [
+        69
+      ]
+    },
+    {
+      "name": "Right_HandMiddle_Tip",
+      "translation": [
+        -0.02211151272058487,
+        0.00026043702382594347,
+        0.00010070801363326609
+      ],
+      "rotation": [
+        -0.7071062326431274,
+        9.672316991782282e-8,
+        -5.346564080355165e-7,
+        0.7071073055267334
+      ]
+    },
+    {
+      "name": "Right_HandThumb1",
+      "translation": [
+        -0.01600738614797592,
+        0.020247437059879303,
+        -0.02749708667397499
+      ],
+      "rotation": [
+        -0.16098688542842865,
+        -0.1967373490333557,
+        -0.1587207019329071,
+        0.9540363550186157
+      ],
+      "children": [
+        71
+      ]
+    },
+    {
+      "name": "Right_HandThumb2",
+      "translation": [
+        -0.04646441712975502,
+        0.005234222859144211,
+        -0.0013655396178364754
+      ],
+      "rotation": [
+        -0.02730121649801731,
+        0.17678500711917877,
+        -0.024550357833504677,
+        0.9835644364356995
+      ],
+      "children": [
+        72
+      ]
+    },
+    {
+      "name": "Right_HandThumb3",
+      "translation": [
+        -0.03136963024735451,
+        0.0006758117815479636,
+        0.0009415588574483991
+      ],
+      "children": [
+        73
+      ]
+    },
+    {
+      "name": "Right_HandThumb_Tip",
+      "translation": [
+        -0.024688417091965675,
+        0.000530822784639895,
+        0.0007402649498544633
+      ]
+    },
+    {
+      "name": "Right_HandIndex1",
+      "translation": [
+        -0.021249206736683846,
+        -0.004381469916552305,
+        -0.01588910073041916
+      ],
+      "rotation": [
+        0.690899133682251,
+        -0.10044143348932266,
+        0.024177808314561844,
+        0.715531587600708
+      ],
+      "children": [
+        75
+      ]
+    },
+    {
+      "name": "Right_HandIndex2",
+      "translation": [
+        -0.053479861468076706,
+        -0.002506744582206011,
+        -0.0041277469135820866
+      ],
+      "rotation": [
+        -0.006665382534265518,
+        -0.01934456266462803,
+        -0.04732465371489525,
+        0.9986699819564819
+      ],
+      "children": [
+        76
+      ]
+    },
+    {
+      "name": "Right_HandIndex3",
+      "translation": [
+        -0.04789502173662186,
+        0.00007653809007024392,
+        -0.000261840847088024
+      ],
+      "rotation": [
+        -0.0012890909565612674,
+        -0.004355387296527624,
+        -0.015046420507133007,
+        0.9998764991760254
+      ],
+      "children": [
+        77
+      ]
+    },
+    {
+      "name": "Right_HandIndex4",
+      "translation": [
+        -0.022450745105743408,
+        0.00012974548735655844,
+        -0.00008172608067980036
+      ],
+      "rotation": [
+        -0.0011912715854123235,
+        -0.004316436126828194,
+        -0.003520713420584798,
+        0.9999837875366211
+      ],
+      "children": [
+        78
+      ]
+    },
+    {
+      "name": "Right_HandIndex_Tip",
+      "translation": [
+        -0.023242494091391563,
+        0.0001706695620669052,
+        -0.00008923339919419959
+      ],
+      "rotation": [
+        -0.7071061730384827,
+        2.2160025991979637e-7,
+        -1.9492902936235623e-7,
+        0.7071073651313782
+      ]
+    },
+    {
+      "name": "Right_HandRing1",
+      "translation": [
+        -0.025045229122042656,
+        -0.0007531128358095884,
+        0.01336214505136013
+      ],
+      "rotation": [
+        0.6792058944702148,
+        -0.002589368959888816,
+        -0.03892865777015686,
+        0.7329100966453552
+      ],
+      "children": [
+        80
+      ]
+    },
+    {
+      "name": "Right_HandRing2",
+      "translation": [
+        -0.04981585964560509,
+        -0.0020554657094180584,
+        0.000433837907621637
+      ],
+      "rotation": [
+        -0.005021334625780582,
+        -0.026347190141677856,
+        0.013791380450129509,
+        0.9995450973510742
+      ],
+      "children": [
+        81
+      ]
+    },
+    {
+      "name": "Right_HandRing3",
+      "translation": [
+        -0.04188928380608559,
+        0.0003828430490102619,
+        0.000322876003338024
+      ],
+      "rotation": [
+        0.0014519504038617015,
+        0.006799281109124422,
+        0.008295794017612934,
+        0.9999414086341858
+      ],
+      "children": [
+        82
+      ]
+    },
+    {
+      "name": "Right_HandRing4",
+      "translation": [
+        -0.02284393459558487,
+        0.00013853455311618745,
+        0.00017150880012195557
+      ],
+      "rotation": [
+        0.0005032148910686374,
+        0.0022722722496837378,
+        -0.0007230830960907042,
+        0.9999970197677612
+      ],
+      "children": [
+        83
+      ]
+    },
+    {
+      "name": "Right_HandRing_Tip",
+      "translation": [
+        -0.025106629356741905,
+        0.00014776611351408064,
+        0.00020214845426380634
+      ],
+      "rotation": [
+        -0.707105815410614,
+        6.934461680430104e-7,
+        9.877591189422219e-9,
+        0.7071077227592468
+      ]
+    },
+    {
+      "name": "Right_HandPinky1",
+      "translation": [
+        -0.021774781867861748,
+        0.006347656715661287,
+        0.023757532238960266
+      ],
+      "rotation": [
+        0.6719580888748169,
+        0.004564467817544937,
+        -0.09732135385274887,
+        0.734152615070343
+      ],
+      "children": [
+        85
+      ]
+    },
+    {
+      "name": "Right_HandPinky2",
+      "translation": [
+        -0.049354616552591324,
+        -0.00039337921771220863,
+        0.00006500244489870965
+      ],
+      "rotation": [
+        0.0003875979455187917,
+        0.0034834682010114193,
+        0.047904226928949356,
+        0.9988458156585693
+      ],
+      "children": [
+        86
+      ]
+    },
+    {
+      "name": "Right_HandPinky3",
+      "translation": [
+        -0.031300172209739685,
+        0.00040452578105032444,
+        0.0002912597847171128
+      ],
+      "children": [
+        87
+      ]
+    },
+    {
+      "name": "Right_HandPinky4",
+      "translation": [
+        -0.019570983946323395,
+        0.0002531280624680221,
+        0.000182006842806004
+      ],
+      "children": [
+        88
+      ]
+    },
+    {
+      "name": "Right_HandPinky_Tip",
+      "translation": [
+        -0.02117932215332985,
+        0.00027377321384847164,
+        0.00019671631162054837
+      ],
+      "rotation": [
+        -0.7071064114570618,
+        4.757984868319909e-7,
+        -3.5791916275229596e-7,
+        0.7071071267127991
+      ]
+    },
+    {
+      "name": "Left_Pectoral",
+      "translation": [
+        0.08244592696428299,
+        -0.03789123147726059,
+        -0.06858889758586884
+      ]
+    },
+    {
+      "name": "Right_Pectoral",
+      "translation": [
+        0.0824437290430069,
+        0.037891414016485214,
+        -0.06858820468187332
+      ]
+    },
+    {
+      "name": "body",
+      "mesh": 2,
+      "skin": 0
+    },
+    {
+      "name": "eye_L",
+      "mesh": 3,
+      "skin": 1
+    },
+    {
+      "name": "eye_R",
+      "mesh": 4,
+      "skin": 2
+    },
+    {
+      "name": "eyelash_L",
+      "mesh": 5,
+      "skin": 3
+    },
+    {
+      "name": "eyelash_R",
+      "mesh": 6,
+      "skin": 4
+    }
+  ],
+  "skins": [
+    {
+      "name": "hair_Shape",
+      "inverseBindMatrices": 57,
+      "skeleton": 1,
+      "joints": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57,
+        58,
+        59,
+        60,
+        61,
+        62,
+        63,
+        64,
+        65,
+        66,
+        67,
+        68,
+        69,
+        70,
+        71,
+        72,
+        73,
+        74,
+        75,
+        76,
+        77,
+        78,
+        79,
+        80,
+        81,
+        82,
+        83,
+        84,
+        85,
+        86,
+        87,
+        88,
+        89,
+        90
+      ]
+    },
+    {
+      "name": "eye_L",
+      "inverseBindMatrices": 58,
+      "skeleton": 1,
+      "joints": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57,
+        58,
+        59,
+        60,
+        61,
+        62,
+        63,
+        64,
+        65,
+        66,
+        67,
+        68,
+        69,
+        70,
+        71,
+        72,
+        73,
+        74,
+        75,
+        76,
+        77,
+        78,
+        79,
+        80,
+        81,
+        82,
+        83,
+        84,
+        85,
+        86,
+        87,
+        88,
+        89,
+        90
+      ]
+    },
+    {
+      "name": "eye_R",
+      "inverseBindMatrices": 59,
+      "skeleton": 1,
+      "joints": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57,
+        58,
+        59,
+        60,
+        61,
+        62,
+        63,
+        64,
+        65,
+        66,
+        67,
+        68,
+        69,
+        70,
+        71,
+        72,
+        73,
+        74,
+        75,
+        76,
+        77,
+        78,
+        79,
+        80,
+        81,
+        82,
+        83,
+        84,
+        85,
+        86,
+        87,
+        88,
+        89,
+        90
+      ]
+    },
+    {
+      "name": "eyelash_L",
+      "inverseBindMatrices": 60,
+      "skeleton": 1,
+      "joints": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57,
+        58,
+        59,
+        60,
+        61,
+        62,
+        63,
+        64,
+        65,
+        66,
+        67,
+        68,
+        69,
+        70,
+        71,
+        72,
+        73,
+        74,
+        75,
+        76,
+        77,
+        78,
+        79,
+        80,
+        81,
+        82,
+        83,
+        84,
+        85,
+        86,
+        87,
+        88,
+        89,
+        90
+      ]
+    },
+    {
+      "name": "eyelash_R",
+      "inverseBindMatrices": 61,
+      "skeleton": 1,
+      "joints": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57,
+        58,
+        59,
+        60,
+        61,
+        62,
+        63,
+        64,
+        65,
+        66,
+        67,
+        68,
+        69,
+        70,
+        71,
+        72,
+        73,
+        74,
+        75,
+        76,
+        77,
+        78,
+        79,
+        80,
+        81,
+        82,
+        83,
+        84,
+        85,
+        86,
+        87,
+        88,
+        89,
+        90
+      ]
+    }
+  ],
+  "scenes": [
+    {
+      "nodes": [
+        0,
+        1,
+        91,
+        92,
+        93,
+        94,
+        95
+      ]
+    }
+  ],
+  "scene": 0,
+  "extensionsUsed": [
+    "KHR_draco_mesh_compression",
+    "KHR_materials_specular",
+    "KHR_texture_transform"
+  ],
+  "extensionsRequired": [
+    "KHR_draco_mesh_compression",
+    "KHR_texture_transform"
+  ]
+}
