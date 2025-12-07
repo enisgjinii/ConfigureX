@@ -6,7 +6,7 @@ import { X, ExternalLink, ChevronLeft, ChevronRight, Loader2, Smartphone, Monito
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 
-const PROJECTS = [
+export const PROJECTS = [
     {
         id: "box",
         title: "Box Customization",
@@ -73,11 +73,17 @@ const PROJECTS = [
     }
 ]
 
-export function ProjectGallery() {
+interface ProjectGalleryProps {
+    limit?: number;
+    className?: string;
+}
+
+export function ProjectGallery({ limit, className }: ProjectGalleryProps) {
     const [selectedId, setSelectedId] = useState<string | null>(null)
     const [iframeLoading, setIframeLoading] = useState(true)
     const [viewMode, setViewMode] = useState<"desktop" | "mobile">("desktop")
 
+    const displayProjects = limit ? PROJECTS.slice(0, limit) : PROJECTS
     const selectedProject = PROJECTS.find(p => p.id === selectedId)
     const selectedIndex = PROJECTS.findIndex(p => p.id === selectedId)
 
@@ -110,8 +116,8 @@ export function ProjectGallery() {
     return (
         <>
             {/* Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-7xl mx-auto">
-                {PROJECTS.map((project) => (
+            <div className={cn("grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-7xl mx-auto", className)}>
+                {displayProjects.map((project) => (
                     <motion.div
                         key={project.id}
                         layoutId={`card-${project.id}`}
@@ -119,12 +125,12 @@ export function ProjectGallery() {
                             setSelectedId(project.id)
                             setIframeLoading(true)
                         }}
-                        className="group relative cursor-pointer rounded-3xl overflow-hidden bg-card/30 border border-white/10 backdrop-blur-sm hover:border-white/20 transition-colors h-[300px]"
+                        className="group relative cursor-pointer rounded-3xl overflow-hidden bg-card border border-border/50 hover:border-primary/50 transition-all h-[300px] hover:shadow-lg"
                         whileHover={{ y: -5, transition: { duration: 0.2 } }}
                     >
                         {/* Background Gradient */}
                         <div className={cn(
-                            "absolute inset-0 bg-gradient-to-br opacity-10 group-hover:opacity-20 transition-opacity duration-500",
+                            "absolute inset-0 bg-gradient-to-br opacity-5 group-hover:opacity-10 transition-opacity duration-500",
                             project.color
                         )} />
 
@@ -132,25 +138,25 @@ export function ProjectGallery() {
                             <div className="flex justify-between items-start">
                                 <motion.span
                                     layoutId={`icon-${project.id}`}
-                                    className="text-4xl bg-white/5 w-16 h-16 rounded-2xl flex items-center justify-center border border-white/10 backdrop-blur-md shadow-lg"
+                                    className="text-4xl bg-background/50 w-16 h-16 rounded-2xl flex items-center justify-center border border-border/50 backdrop-blur-md shadow-sm"
                                 >
                                     {project.icon}
                                 </motion.span>
-                                <div className="opacity-0 group-hover:opacity-100 transition-opacity bg-white/10 p-2 rounded-full backdrop-blur-md">
-                                    <ExternalLink className="w-5 h-5" />
+                                <div className="opacity-0 group-hover:opacity-100 transition-opacity bg-background/50 p-2 rounded-full backdrop-blur-md border border-border/50">
+                                    <ExternalLink className="w-5 h-5 text-muted-foreground" />
                                 </div>
                             </div>
 
                             <div>
                                 <motion.h3
                                     layoutId={`title-${project.id}`}
-                                    className="text-2xl font-bold mb-2 text-white"
+                                    className="text-2xl font-bold mb-2 text-card-foreground"
                                 >
                                     {project.title}
                                 </motion.h3>
                                 <motion.p
                                     layoutId={`desc-${project.id}`}
-                                    className="text-white/60"
+                                    className="text-muted-foreground"
                                 >
                                     {project.description}
                                 </motion.p>
@@ -169,16 +175,16 @@ export function ProjectGallery() {
                             animate={{ opacity: 1 }}
                             exit={{ opacity: 0 }}
                             onClick={() => setSelectedId(null)}
-                            className="absolute inset-0 bg-black/80 backdrop-blur-md"
+                            className="absolute inset-0 bg-background/80 backdrop-blur-md"
                         />
 
                         <motion.div
                             layoutId={`card-${selectedId}`}
-                            className="relative w-full h-full max-w-[1600px] bg-[#0f0f10] rounded-3xl overflow-hidden shadow-2xl border border-white/10 flex flex-col"
+                            className="relative w-full h-full max-w-[1600px] bg-card rounded-3xl overflow-hidden shadow-2xl border border-border flex flex-col"
                             onClick={(e) => e.stopPropagation()}
                         >
                             {/* Header */}
-                            <div className="h-16 border-b border-white/5 flex items-center justify-between px-6 bg-[#0f0f10]/50 backdrop-blur-xl z-20">
+                            <div className="h-16 border-b border-border flex items-center justify-between px-6 bg-card/50 backdrop-blur-xl z-20">
                                 <div className="flex items-center gap-4">
                                     <motion.span layoutId={`icon-${selectedId}`} className="text-2xl">
                                         {selectedProject.icon}
@@ -192,35 +198,35 @@ export function ProjectGallery() {
 
                                 <div className="flex items-center gap-4">
                                     {/* View Mode Toggles */}
-                                    <div className="hidden md:flex bg-white/5 rounded-full p-1 border border-white/5">
+                                    <div className="hidden md:flex bg-secondary rounded-full p-1 border border-border">
                                         <button
                                             onClick={() => setViewMode("desktop")}
-                                            className={cn("p-2 rounded-full transition-all", viewMode === "desktop" ? "bg-white/10 text-white" : "text-white/40 hover:text-white")}
+                                            className={cn("p-2 rounded-full transition-all", viewMode === "desktop" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}
                                         >
                                             <Monitor className="w-4 h-4" />
                                         </button>
                                         <button
                                             onClick={() => setViewMode("mobile")}
-                                            className={cn("p-2 rounded-full transition-all", viewMode === "mobile" ? "bg-white/10 text-white" : "text-white/40 hover:text-white")}
+                                            className={cn("p-2 rounded-full transition-all", viewMode === "mobile" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}
                                         >
                                             <Smartphone className="w-4 h-4" />
                                         </button>
                                     </div>
 
-                                    <div className="h-6 w-px bg-white/10" />
+                                    <div className="h-6 w-px bg-border" />
 
                                     <a
                                         href={selectedProject.url}
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        className="text-sm font-medium text-white/60 hover:text-white transition-colors flex items-center gap-2"
+                                        className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors flex items-center gap-2"
                                     >
                                         Open <ExternalLink className="w-4 h-4" />
                                     </a>
 
                                     <button
                                         onClick={() => setSelectedId(null)}
-                                        className="p-2 hover:bg-white/10 rounded-full transition-colors"
+                                        className="p-2 hover:bg-secondary rounded-full transition-colors"
                                     >
                                         <X className="w-5 h-5" />
                                     </button>
@@ -228,19 +234,19 @@ export function ProjectGallery() {
                             </div>
 
                             {/* Content */}
-                            <div className="flex-1 relative bg-black/20 flex items-center justify-center p-4 sm:p-8">
+                            <div className="flex-1 relative bg-muted/20 flex items-center justify-center p-4 sm:p-8">
                                 <div className={cn(
-                                    "relative transition-all duration-500 ease-in-out shadow-2xl overflow-hidden",
-                                    viewMode === "mobile" ? "w-[375px] h-[700px] rounded-[3rem] border-8 border-stone-800" : "w-full h-full rounded-xl border border-white/5"
+                                    "relative transition-all duration-500 ease-in-out shadow-2xl overflow-hidden bg-background",
+                                    viewMode === "mobile" ? "w-[375px] h-[700px] rounded-[3rem] border-8 border-stone-800" : "w-full h-full rounded-xl border border-border"
                                 )}>
                                     {iframeLoading && (
-                                        <div className="absolute inset-0 flex items-center justify-center bg-zinc-900 z-10">
+                                        <div className="absolute inset-0 flex items-center justify-center bg-background z-10">
                                             <Loader2 className="w-8 h-8 animate-spin text-primary" />
                                         </div>
                                     )}
                                     <iframe
                                         src={selectedProject.url}
-                                        className="w-full h-full bg-white"
+                                        className="w-full h-full bg-background"
                                         onLoad={() => setIframeLoading(false)}
                                         title={selectedProject.title}
                                     />
@@ -250,13 +256,13 @@ export function ProjectGallery() {
                             {/* Navigation */}
                             <button
                                 onClick={handlePrev}
-                                className="absolute left-4 top-1/2 -translate-y-1/2 p-3 rounded-full bg-black/50 border border-white/10 backdrop-blur-md text-white/70 hover:text-white hover:bg-black/70 transition-all z-30"
+                                className="absolute left-4 top-1/2 -translate-y-1/2 p-3 rounded-full bg-background/50 border border-border backdrop-blur-md text-muted-foreground hover:text-foreground hover:bg-background/80 transition-all z-30 shadow-lg"
                             >
                                 <ChevronLeft className="w-6 h-6" />
                             </button>
                             <button
                                 onClick={handleNext}
-                                className="absolute right-4 top-1/2 -translate-y-1/2 p-3 rounded-full bg-black/50 border border-white/10 backdrop-blur-md text-white/70 hover:text-white hover:bg-black/70 transition-all z-30"
+                                className="absolute right-4 top-1/2 -translate-y-1/2 p-3 rounded-full bg-background/50 border border-border backdrop-blur-md text-muted-foreground hover:text-foreground hover:bg-background/80 transition-all z-30 shadow-lg"
                             >
                                 <ChevronRight className="w-6 h-6" />
                             </button>
