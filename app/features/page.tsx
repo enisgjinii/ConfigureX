@@ -148,7 +148,68 @@ export default function FeaturesPage() {
                         </div>
                     </div>
 
+
                 </div>
+
+                {/* Use Cases / Industry Solutions */}
+                <section className="py-32">
+                    <FadeIn>
+                        <h2 className="text-3xl md:text-5xl font-bold text-center mb-6">Who is this for?</h2>
+                        <p className="text-xl text-muted-foreground text-center max-w-2xl mx-auto mb-16">
+                            ConfigureX is designed to solve specific challenges for different businesses.
+                        </p>
+                    </FadeIn>
+
+                    <div className="grid md:grid-cols-3 gap-8">
+                        <Card className="bg-card/5 border-primary/10 hover:border-primary/20 transition-colors">
+                            <CardHeader>
+                                <div className="text-4xl mb-4">🛋️</div>
+                                <CardTitle>Furniture Manufacturers</CardTitle>
+                                <CardDescription>Reduce returns and increase confidence.</CardDescription>
+                            </CardHeader>
+                            <CardContent>
+                                <ul className="space-y-2 text-sm text-muted-foreground">
+                                    <li>• Visualize fabrics and textures in 4K</li>
+                                    <li>• Modular sofa configuration logic</li>
+                                    <li>• Real-time dimension updates</li>
+                                    <li>• Export bill of materials</li>
+                                </ul>
+                            </CardContent>
+                        </Card>
+
+                        <Card className="bg-card/5 border-primary/10 hover:border-primary/20 transition-colors">
+                            <CardHeader>
+                                <div className="text-4xl mb-4">💍</div>
+                                <CardTitle>Jewelry Designers</CardTitle>
+                                <CardDescription>Showcase intricate details perfectly.</CardDescription>
+                            </CardHeader>
+                            <CardContent>
+                                <ul className="space-y-2 text-sm text-muted-foreground">
+                                    <li>• Accurate metal rendering (Gold, Silver)</li>
+                                    <li>• Gemstone refraction and sparkle</li>
+                                    <li>• Engraving text preview</li>
+                                    <li>• Ring sizing visualisation</li>
+                                </ul>
+                            </CardContent>
+                        </Card>
+
+                        <Card className="bg-card/5 border-primary/10 hover:border-primary/20 transition-colors">
+                            <CardHeader>
+                                <div className="text-4xl mb-4">🏎️</div>
+                                <CardTitle>Automotive Aftermarket</CardTitle>
+                                <CardDescription>Let enthusiasts build their dream setup.</CardDescription>
+                            </CardHeader>
+                            <CardContent>
+                                <ul className="space-y-2 text-sm text-muted-foreground">
+                                    <li>• Wheel and rim visualization</li>
+                                    <li>• Paint color matching</li>
+                                    <li>• Decal placement</li>
+                                    <li>• Part compatibility checks</li>
+                                </ul>
+                            </CardContent>
+                        </Card>
+                    </div>
+                </section>
 
                 {/* CTA */}
                 <section className="mt-32 text-center bg-card/10 border border-primary/10 rounded-3xl p-12 md:p-20 relative overflow-hidden">

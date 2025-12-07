@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter }
 import { Badge } from "@/components/ui/badge"
 import { CheckIcon, XIcon } from "lucide-react" // Using lucide-react for check/x
 import Link from "next/link"
+import { FAQ } from "@/components/faq"
 import { useGSAP } from "@gsap/react"
 import gsap from "gsap"
 import { ScrollTrigger } from "gsap/ScrollTrigger"
@@ -152,6 +153,34 @@ export default function PricingPage() {
                     </FadeIn>
                 </section>
 
+
+            </div>
+
+            <div className="mt-32 mb-20">
+                <FAQ
+                    items={[
+                        {
+                            question: "Can I cancel my subscription at any time?",
+                            answer: "Yes, you can cancel your subscription at any time from your dashboard. Your access will continue until the end of your current billing period."
+                        },
+                        {
+                            question: "Is there a free trial available?",
+                            answer: "We offer a 14-day free trial on the Pro plan so you can explore all the advanced features. No credit card required to start."
+                        },
+                        {
+                            question: "What happens if I exceed my view limits?",
+                            answer: "We'll notify you when you reach 80% and 100% of your limit. If you exceed it, your models will still be visible, but we may ask you to upgrade to a higher plan for the next billing cycle."
+                        },
+                        {
+                            question: "Do you offer enterprise custom plans?",
+                            answer: "Yes! If you have specific needs, high volume traffic, or need custom integrations, please contact our sales team for a tailored solution."
+                        },
+                        {
+                            question: "Can I upgrade or downgrade later?",
+                            answer: "Absolutely. You can switch plans at any time. Prorated charges will be applied automatically."
+                        }
+                    ]}
+                />
             </div>
         </div>
     )

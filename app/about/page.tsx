@@ -32,13 +32,21 @@ export default function AboutPage() {
                 <FadeIn delay={0.4}>
                     <h2 className="text-3xl font-bold mb-8">Meet the Team</h2>
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-6 mb-20">
-                        {[1, 2, 3, 4].map((i) => (
-                            <div key={i} className="text-center">
-                                <div className="aspect-square rounded-full bg-secondary/20 mb-4 mx-auto w-32 border border-primary/10" />
-                                <h4 className="font-bold">Team Member {i}</h4>
-                                <p className="text-xs text-muted-foreground">Co-Founder</p>
+                        <div className="col-span-2 md:col-start-2 text-center">
+                            <div className="w-40 h-40 rounded-full overflow-hidden border-2 border-primary/20 mx-auto mb-6">
+                                <img
+                                    src="https://enis-gjini.netlify.app/assets/profile.jpg"
+                                    alt="Enis Gjini"
+                                    className="w-full h-full object-cover"
+                                />
                             </div>
-                        ))}
+                            <h4 className="font-bold text-xl mb-1">Enis Gjini</h4>
+                            <p className="text-sm font-medium text-primary mb-3">Founder & Lead Engineer</p>
+                            <p className="text-sm text-muted-foreground max-w-sm mx-auto">
+                                Full stack developer with a passion for 3D graphics and interactive web experiences.
+                                Building the tools I wish I had when I started.
+                            </p>
+                        </div>
                     </div>
                 </FadeIn>
 

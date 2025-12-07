@@ -81,40 +81,8 @@ export default function HomePage() {
       </div>
 
       {/* Navigation */}
-      <nav className="fixed top-0 w-full z-50 border-b border-primary/10 bg-background/50 backdrop-blur-xl supports-[backdrop-filter]:bg-background/20 transition-all duration-300">
-        <div className="max-w-7xl mx-auto px-4 py-4 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-2 group">
-            <div className="relative">
-              <div className="absolute inset-0 bg-primary/50 blur-lg rounded-full opacity-0 group-hover:opacity-100 transition-opacity" />
-              <Logo className="w-8 h-8 text-primary relative z-10 transition-transform group-hover:scale-110" />
-            </div>
-            <span className="font-bold text-xl tracking-tight">ConfigureX</span>
-          </Link>
-          <div className="flex items-center gap-2 sm:gap-4">
-            <ModeToggle />
-            <Link href="/demo" className="hidden sm:inline-flex">
-              <Button variant="ghost" size="sm" className="hover:bg-primary/10 hover:text-primary transition-colors">
-                Demo
-              </Button>
-            </Link>
-            <Link href="/login" className="hidden sm:inline-flex">
-              <Button variant="ghost" size="sm" className="hover:bg-primary/10">
-                Sign in
-              </Button>
-            </Link>
-            <Link href="/register">
-              <MagneticButton>
-                <Button size="sm" className="bg-primary hover:bg-primary/90 text-primary-foreground shadow-[0_0_20px_-5px_var(--primary)] transition-shadow font-bold">
-                  Get Started
-                </Button>
-              </MagneticButton>
-            </Link>
-            <Link href="/showcase" className="hidden sm:inline-flex">
-              <Button variant="ghost" size="sm" className="hover:bg-primary/10 hover:text-primary transition-colors">Showcase</Button>
-            </Link>
-          </div>
-        </div>
-      </nav>
+      {/* Navigation - Removed (Moved to Layout) */}
+
 
       {/* Hero Section */}
       <section ref={heroRef} className="relative pt-32 pb-20 px-4 min-h-[90vh] flex flex-col lg:flex-row items-center justify-center overflow-hidden gap-12">
@@ -668,51 +636,8 @@ export default function HomePage() {
       </section>
 
       {/* Footer (Enhanced) */}
-      <footer className="border-t border-primary/10 py-16 px-4 bg-background z-10 relative">
-        <div className="max-w-7xl mx-auto grid md:grid-cols-4 gap-12 mb-12">
-          {/* ... footer content ... */}
-          <div className="col-span-1 md:col-span-2">
-            <div className="flex items-center gap-2 mb-4">
-              <Logo className="w-8 h-8 text-primary" />
-              <span className="font-bold tracking-tight text-xl">ConfigureX</span>
-            </div>
-            <p className="text-muted-foreground max-w-sm mb-6">
-              Empowering businesses with next-generation 3D product configuration tools. Build, customize, and sell in 3D.
-            </p>
-            <div className="flex gap-4">
-              {/* Social Icons Placeholder */}
-              <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center hover:bg-primary hover:text-black transition-colors cursor-pointer">𝕏</div>
-              <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center hover:bg-primary hover:text-black transition-colors cursor-pointer">in</div>
-              <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center hover:bg-primary hover:text-black transition-colors cursor-pointer">G</div>
-            </div>
-          </div>
-          <div>
-            <h4 className="font-bold mb-4">Product</h4>
-            <ul className="space-y-2 text-sm text-muted-foreground">
-              <li><Link href="/features" className="hover:text-primary transition-colors">Features</Link></li>
-              <li><Link href="/pricing" className="hover:text-primary transition-colors">Pricing</Link></li>
-              <li><Link href="/showcase" className="hover:text-primary transition-colors">Showcase</Link></li>
-              <li><Link href="/updates" className="hover:text-primary transition-colors">Changelog</Link></li>
-            </ul>
-          </div>
-          <div>
-            <h4 className="font-bold mb-4">Company</h4>
-            <ul className="space-y-2 text-sm text-muted-foreground">
-              <li><Link href="/about" className="hover:text-primary transition-colors">About Us</Link></li>
-              <li><Link href="/careers" className="hover:text-primary transition-colors">Careers</Link></li>
-              <li><Link href="/contact" className="hover:text-primary transition-colors">Contact</Link></li>
-              <li><Link href="/legal" className="hover:text-primary transition-colors">Legal</Link></li>
-            </ul>
-          </div>
-        </div>
-        <div className="max-w-7xl mx-auto pt-8 border-t border-primary/5 flex flex-col md:flex-row items-center justify-between text-sm text-muted-foreground/50">
-          <p>&copy; 2025 ConfigureX Inc. All rights reserved.</p>
-          <div className="flex gap-8 mt-4 md:mt-0">
-            <Link href="/privacy" className="hover:text-primary transition-colors">Privacy Policy</Link>
-            <Link href="/terms" className="hover:text-primary transition-colors">Terms of Service</Link>
-          </div>
-        </div>
-      </footer>
+      {/* Footer - Removed (Moved to Layout) */}
+
     </div>
   )
 }

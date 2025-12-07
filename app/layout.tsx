@@ -6,6 +6,8 @@ import { Toaster } from "@/components/ui/sonner"
 import { AuthProvider } from "@/lib/auth-context"
 import { ThemeProvider } from "@/components/theme-provider"
 import { CursorProvider, CustomCursor } from "@/components/ui/custom-cursor"
+import { Navbar } from "@/components/layout/navbar"
+import { Footer } from "@/components/layout/footer"
 import "./globals.css"
 
 const outfit = Outfit({
@@ -53,7 +55,13 @@ export default function RootLayout({
         >
           <CursorProvider>
             <CustomCursor />
-            <AuthProvider>{children}</AuthProvider>
+            <AuthProvider>
+              <Navbar />
+              <main className="flex-1">
+                {children}
+              </main>
+              <Footer />
+            </AuthProvider>
             <Toaster />
             <Analytics />
           </CursorProvider>
