@@ -17,20 +17,22 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 interface AddClientDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
-  onAdd: (data: { name: string; email: string; plan: "basic" | "pro" | "business" }) => void
+  onAdd: (data: { name: string; email: string; plan: "basic" | "pro" | "business"; themeColor: string }) => void
 }
 
 export function AddClientDialog({ open, onOpenChange, onAdd }: AddClientDialogProps) {
   const [name, setName] = useState("")
   const [email, setEmail] = useState("")
   const [plan, setPlan] = useState<"basic" | "pro" | "business">("basic")
+  const [themeColor, setThemeColor] = useState("#000000")
 
   const handleSubmit = () => {
     if (name && email) {
-      onAdd({ name, email, plan })
+      onAdd({ name, email, plan, themeColor })
       setName("")
       setEmail("")
       setPlan("basic")
+      setThemeColor("#000000")
       onOpenChange(false)
     }
   }
@@ -79,6 +81,24 @@ export function AddClientDialog({ open, onOpenChange, onAdd }: AddClientDialogPr
                 <SelectItem value="business">Business - €99/mo</SelectItem>
               </SelectContent>
             </Select>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="theme-color">Theme Color</Label>
+            <div className="flex gap-2">
+              <Input
+                id="theme-color"
+                type="color"
+                value={themeColor}
+                onChange={(e) => setThemeColor(e.target.value)}
+                className="w-12 p-1 h-10 bg-secondary border-border cursor-pointer"
+              />
+              <Input
+                value={themeColor}
+                onChange={(e) => setThemeColor(e.target.value)}
+                className="flex-1 bg-secondary border-border"
+              />
+            </div>
           </div>
         </div>
 

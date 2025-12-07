@@ -1,55 +1,58 @@
 "use client"
 
-import { use, useState, useEffect } from "react"
+import { useState, useEffect } from "react"
 import Link from "next/link"
+import { useParams, useRouter } from "next/navigation"
 import { AdminHeader } from "@/components/admin/admin-header"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { ModelCard } from "@/components/admin/model-card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { ModelCard } from "@/components/admin/model-card"
-import { CopyIcon, CheckIcon } from "@/components/icons"
-import { ArrowLeft, Loader2 } from "lucide-react"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { ChevronLeft, ArrowLeft, Mail, Calendar, Palette, CodeIcon, Loader2 } from "lucide-react"
 import { toast } from "sonner"
-import { clientService, modelService, parseModelData, type AppwriteClient, type AppwriteModel } from "@/lib/appwrite"
+import { useAuth } from "@/lib/auth-context"
+import { firestoreService, type ClientData, type ModelData } from "@/lib/firestore"
+import { parseModelData } from "@/lib/model-helpers"
 
-const planColors = {
-  basic: "bg-secondary text-secondary-foreground",
-  pro: "bg-primary/20 text-primary",
-  business: "bg-chart-4/20 text-chart-4",
-}
-
-interface ModelListItem {
+interface ClientModelItem {
   id: string
   name: string
   materialsCount: number
   colorsCount: number
 }
 
-export default function ClientDetailPage({ params }: { params: Promise<{ clientId: string }> }) {
-  const { clientId } = use(params)
-  const [client, setClient] = useState<AppwriteClient | null>(null)
-  const [clientModels, setClientModels] = useState<ModelListItem[]>([])
+export default function ClientDetailPage() {
+  const params = useParams()
+  const router = useRouter()
+  const { user } = useAuth()
+  const clientId = params.clientId as string
+
+  const [client, setClient] = useState<ClientData | null>(null)
+  const [clientModels, setClientModels] = useState<ClientModelItem[]>([])
   const [isLoading, setIsLoading] = useState(true)
-  const [copied, setCopied] = useState(false)
 
   useEffect(() => {
     const fetchData = async () => {
+      if (!user) return
+
       try {
-        // TODO: Migrating to Firestore. Appwrite services commented out.
-        /*
-        const [clientData, modelsRes] = await Promise.all([
-          clientService.get(clientId),
-          modelService.listByClientId(clientId),
+        const [clientData, modelsData] = await Promise.all([
+          firestoreService.getClient(clientId),
+          firestoreService.getModelsByClientId(clientId),
         ])
+
+        if (!clientData) {
+          toast.error("Client not found")
+          router.push("/admin/clients")
+          return
+        }
 
         setClient(clientData)
 
-        const parsed = modelsRes.documents.map((model: AppwriteModel) => {
+        const parsed = modelsData.map((model) => {
           const data = parseModelData(model)
           return {
-            id: model.$id,
+            id: model.id!,
             name: model.name,
             materialsCount: data.materials.length,
             colorsCount: data.materials.reduce((acc, mat) => acc + mat.colors.length, 0),
@@ -57,31 +60,16 @@ export default function ClientDetailPage({ params }: { params: Promise<{ clientI
         })
 
         setClientModels(parsed)
-        */
-        setClient(null)
-        setClientModels([])
       } catch (error) {
         console.log("[v0] Error fetching client:", error)
-        setClient(null)
+        toast.error("Failed to load client data")
       } finally {
         setIsLoading(false)
       }
     }
 
     fetchData()
-  }, [clientId])
-
-  const getEmbedCode = () => {
-    const baseUrl = typeof window !== "undefined" ? window.location.origin : ""
-    return `<script src="${baseUrl}/embed.js" data-client="${clientId}"></script>`
-  }
-
-  const handleCopyEmbed = () => {
-    navigator.clipboard.writeText(getEmbedCode())
-    setCopied(true)
-    toast.success("Embed code copied!")
-    setTimeout(() => setCopied(false), 2000)
-  }
+  }, [user, clientId, router])
 
   if (isLoading) {
     return (
@@ -91,126 +79,115 @@ export default function ClientDetailPage({ params }: { params: Promise<{ clientI
     )
   }
 
-  if (!client) {
-    return (
-      <div className="p-6">
-        <p className="text-muted-foreground">Client not found</p>
-        <Link href="/admin/clients">
-          <Button variant="link" className="px-0 mt-2">
-            <ArrowLeft className="w-4 h-4 mr-2" />
-            Back to clients
-          </Button>
-        </Link>
-      </div>
-    )
-  }
+  if (!client) return null
 
   return (
     <>
+      <div className="flex items-center mb-6">
+        <Link href="/admin/clients">
+          <Button variant="ghost" size="sm" className="gap-2">
+            <ArrowLeft className="w-4 h-4" />
+            Back to Clients
+          </Button>
+        </Link>
+      </div>
+
       <AdminHeader
         title={client.name}
-        description={`Client since ${new Date(client.$createdAt).toLocaleDateString()}`}
+        description="Client details and models"
         action={
-          <Link href="/admin/clients">
-            <Button variant="outline" size="sm">
-              <ArrowLeft className="w-4 h-4 mr-2" />
-              Back
-            </Button>
-          </Link>
+          <Button
+            variant="outline"
+            onClick={() => {
+              navigator.clipboard.writeText(
+                `<script src="${window.location.origin}/embed.js" data-client="${client.id}"></script>`,
+              )
+              toast.success("Embed code copied!")
+            }}
+          >
+            <CodeIcon className="w-4 h-4 mr-2" />
+            Copy Embed Code
+          </Button>
         }
       />
 
-      <div className="p-4 lg:p-6 space-y-6">
-        <div className="grid lg:grid-cols-3 gap-6">
-          {/* Client Info */}
-          <Card className="bg-card border-border lg:col-span-2">
+      <div className="grid lg:grid-cols-3 gap-6 p-4 lg:p-6">
+        <div className="lg:col-span-1 space-y-6">
+          <Card className="bg-secondary/50 border-border">
             <CardHeader>
-              <CardTitle>Client Details</CardTitle>
+              <CardTitle className="text-lg">Client Info</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="grid sm:grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label className="text-muted-foreground">Email</Label>
-                  <p className="font-medium">{client.email}</p>
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-full flex items-center justify-center bg-primary/10 text-primary font-bold text-lg">
+                  {client.name.charAt(0).toUpperCase()}
                 </div>
-                <div className="space-y-2">
-                  <Label className="text-muted-foreground">Plan</Label>
-                  <div>
-                    <Badge className={planColors[client.subscriptionPlan]}>
-                      {client.subscriptionPlan.charAt(0).toUpperCase() + client.subscriptionPlan.slice(1)}
-                    </Badge>
+                <div>
+                  <div className="font-medium">{client.name}</div>
+                  <div className="text-sm text-muted-foreground flex items-center gap-1">
+                    <Mail className="w-3 h-3" /> {client.email}
                   </div>
-                </div>
-                <div className="space-y-2">
-                  <Label className="text-muted-foreground">Theme Color</Label>
-                  <div className="flex items-center gap-2">
-                    <div className="w-6 h-6 rounded-md border" style={{ backgroundColor: client.themeColor }} />
-                    <code className="text-sm">{client.themeColor}</code>
-                  </div>
-                </div>
-                <div className="space-y-2">
-                  <Label className="text-muted-foreground">Models</Label>
-                  <p className="font-medium">{clientModels.length} active</p>
                 </div>
               </div>
-            </CardContent>
-          </Card>
 
-          {/* Embed Code */}
-          <Card className="bg-card border-border">
-            <CardHeader>
-              <CardTitle>Embed Code</CardTitle>
-              <CardDescription>Quick copy for this client</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="relative">
-                <Input value={getEmbedCode()} readOnly className="pr-10 font-mono text-xs bg-secondary border-border" />
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  className="absolute right-1 top-1/2 -translate-y-1/2 h-7 w-7"
-                  onClick={handleCopyEmbed}
-                >
-                  {copied ? <CheckIcon className="w-4 h-4" /> : <CopyIcon className="w-4 h-4" />}
-                </Button>
+              <div className="pt-4 border-t border-border space-y-3">
+                <div className="flex justify-between items-center">
+                  <span className="text-sm text-muted-foreground">Plan</span>
+                  <Badge variant={client.subscriptionPlan === "business" ? "default" : "secondary"}>
+                    {client.subscriptionPlan.toUpperCase()}
+                  </Badge>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-sm text-muted-foreground flex items-center gap-2">
+                    <Calendar className="w-3 h-3" /> Joined
+                  </span>
+                  <span className="text-sm">
+                    {client.createdAt?.seconds
+                      ? new Date(client.createdAt.seconds * 1000).toLocaleDateString()
+                      : "Unknown"}
+                  </span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-sm text-muted-foreground flex items-center gap-2">
+                    <Palette className="w-3 h-3" /> Theme
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <div className="w-3 h-3 rounded-full" style={{ backgroundColor: client.themeColor }} />
+                    <span className="text-sm font-mono">{client.themeColor}</span>
+                  </div>
+                </div>
               </div>
-              <Link href={`/admin/embed?client=${clientId}`}>
-                <Button variant="link" className="px-0 mt-2 text-sm">
-                  Advanced embed options
-                </Button>
-              </Link>
             </CardContent>
           </Card>
         </div>
 
-        {/* Client Models */}
-        <div>
-          <h2 className="text-lg font-semibold mb-4">Assigned Models</h2>
-          {clientModels.length > 0 ? (
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-              {clientModels.map((model) => (
-                <ModelCard
-                  key={model.id}
-                  id={model.id}
-                  name={model.name}
-                  materialsCount={model.materialsCount}
-                  colorsCount={model.colorsCount}
-                  onView={() => window.open(`/embed/${clientId}?model=${model.id}`, "_blank")}
-                />
-              ))}
-            </div>
-          ) : (
-            <Card className="bg-card border-border">
-              <CardContent className="py-8 text-center">
+        <div className="lg:col-span-2 space-y-6">
+          <div>
+            <h3 className="text-lg font-semibold mb-4">Assigned Models ({clientModels.length})</h3>
+            {clientModels.length > 0 ? (
+              <div className="grid sm:grid-cols-2 gap-4">
+                {clientModels.map((model) => (
+                  <ModelCard
+                    key={model.id}
+                    id={model.id}
+                    name={model.name}
+                    materialsCount={model.materialsCount}
+                    colorsCount={model.colorsCount}
+                    onView={() => window.open(`/demo?model=${model.id}`, "_blank")}
+                    onEdit={() => router.push("/admin/models")}
+                    hideActions
+                  />
+                ))}
+              </div>
+            ) : (
+              <div className="text-center py-12 border border-dashed border-border rounded-lg">
                 <p className="text-muted-foreground">No models assigned to this client yet.</p>
                 <Link href="/admin/models">
-                  <Button variant="link" className="mt-2">
-                    Go to Models
-                  </Button>
+                  <Button variant="link">Go to Models to assign</Button>
                 </Link>
-              </CardContent>
-            </Card>
-          )}
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </>

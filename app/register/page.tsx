@@ -12,6 +12,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Logo } from "@/components/icons"
 import { toast } from "sonner"
 import { Loader2 } from "lucide-react"
+import { auth } from "@/lib/firebase"
+import { firestoreService } from "@/lib/firestore"
 import { useAuth } from "@/lib/auth-context"
 
 export default function RegisterPage() {
@@ -32,12 +34,10 @@ export default function RegisterPage() {
     try {
       await register(formData.email, formData.password, formData.name)
 
-      // TODO: Create client record in Firestore
-      // Current rules are read/write: false, so we are skipping database writes for now.
-      /*
+      // Create client record in Firestore
+      const user = auth.currentUser
       if (user) {
-        // Create a client record for this user
-        await clientService.create({
+        await firestoreService.createClient({
           name: formData.name,
           email: formData.email,
           themeColor: "#10b981",
@@ -45,7 +45,6 @@ export default function RegisterPage() {
           userId: user.uid,
         })
       }
-      */
 
       toast.success("Account created! Redirecting to admin...")
       router.push("/admin")

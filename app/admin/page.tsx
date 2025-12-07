@@ -11,15 +11,16 @@ import { Button } from "@/components/ui/button"
 import { CubeIcon, UsersIcon, EyeIcon, CodeIcon } from "@/components/icons"
 import { toast } from "sonner"
 import { useAuth } from "@/lib/auth-context"
-import { clientService, modelService, parseModelData, type AppwriteClient, type AppwriteModel } from "@/lib/appwrite"
 import { Loader2 } from "lucide-react"
+import { firestoreService, type ClientData, type ModelData } from "@/lib/firestore"
+import { parseModelData } from "@/lib/model-helpers"
 
 export default function AdminDashboard() {
   const router = useRouter()
   const { user } = useAuth()
   const [isLoading, setIsLoading] = useState(true)
-  const [clients, setClients] = useState<AppwriteClient[]>([])
-  const [models, setModels] = useState<AppwriteModel[]>([])
+  const [clients, setClients] = useState<ClientData[]>([])
+  const [models, setModels] = useState<ModelData[]>([])
 
   useEffect(() => {
     const fetchData = async () => {
@@ -32,8 +33,16 @@ export default function AdminDashboard() {
         // setModels(modelsRes.documents)
 
         // Mock data for now or empty
-        setClients([])
-        setModels([])
+        // setClients([])
+        // setModels([])
+
+        const [clientsData, modelsData] = await Promise.all([
+          firestoreService.getClients(user.uid),
+          firestoreService.getModels()
+        ])
+
+        setClients(clientsData)
+        setModels(modelsData)
       } catch (error) {
         console.log("[v0] Error fetching dashboard data:", error)
         toast.error("Failed to load dashboard data")
@@ -55,7 +64,7 @@ export default function AdminDashboard() {
   const recentModels = models.slice(0, 3).map((model) => {
     const parsed = parseModelData(model)
     return {
-      id: model.$id,
+      id: model.id!,
       name: model.name,
       materialsCount: parsed.materials.length,
       colorsCount: parsed.materials.reduce((acc, mat) => acc + mat.colors.length, 0),
@@ -63,11 +72,11 @@ export default function AdminDashboard() {
   })
 
   const recentClients = clients.slice(0, 2).map((client) => ({
-    id: client.$id,
+    id: client.id!,
     name: client.name,
     email: client.email,
     plan: client.subscriptionPlan,
-    modelsCount: models.filter((m) => m.clientId === client.$id).length,
+    modelsCount: models.filter((m) => m.clientId === client.id).length,
   }))
 
   if (isLoading) {

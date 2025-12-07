@@ -11,15 +11,8 @@ import { PlusIcon } from "@/components/icons"
 import { Search, Loader2 } from "lucide-react"
 import { toast } from "sonner"
 import { useAuth } from "@/lib/auth-context"
-import {
-  modelService,
-  storageService,
-  clientService,
-  parseModelData,
-  STORAGE_BUCKETS,
-  type AppwriteModel,
-  type AppwriteClient,
-} from "@/lib/appwrite"
+import { firestoreService, type ClientData, type ModelData } from "@/lib/firestore"
+import { parseModelData } from "@/lib/model-helpers"
 
 interface ModelListItem {
   id: string
@@ -32,7 +25,7 @@ interface ModelListItem {
 export default function ModelsPage() {
   const { user } = useAuth()
   const [models, setModels] = useState<ModelListItem[]>([])
-  const [clients, setClients] = useState<AppwriteClient[]>([])
+  const [clients, setClients] = useState<ClientData[]>([])
   const [search, setSearch] = useState("")
   const [uploadOpen, setUploadOpen] = useState(false)
   const [configureOpen, setConfigureOpen] = useState(false)
@@ -44,14 +37,15 @@ export default function ModelsPage() {
       if (!user) return
 
       try {
-        // TODO: Migrating to Firestore. Appwrite services commented out.
-        /*
-        const [modelsRes, clientsRes] = await Promise.all([modelService.list(), clientService.list(user.$id)])
+        const [modelsData, clientsData] = await Promise.all([
+          firestoreService.getModels(), // Should likely be filtered by user, but getModels returns all for now
+          firestoreService.getClients(user.uid)
+        ])
 
-        const parsed = modelsRes.documents.map((model: AppwriteModel) => {
+        const parsed = modelsData.map((model) => {
           const data = parseModelData(model)
           return {
-            id: model.$id,
+            id: model.id!,
             name: model.name,
             materialsCount: data.materials.length,
             colorsCount: data.materials.reduce((acc, mat) => acc + mat.colors.length, 0),
@@ -60,10 +54,7 @@ export default function ModelsPage() {
         })
 
         setModels(parsed)
-        setClients(clientsRes.documents)
-        */
-        setModels([])
-        setClients([])
+        setClients(clientsData)
       } catch (error) {
         console.log("[v0] Error fetching models:", error)
         toast.error("Failed to load models")
@@ -78,78 +69,62 @@ export default function ModelsPage() {
   const filteredModels = models.filter((m) => m.name.toLowerCase().includes(search.toLowerCase()))
 
   const handleUpload = async (data: { name: string; file: File }) => {
-    toast.error("Upload disabled during migration")
-    /*
     try {
       // Get first client or create one
-      let clientId = clients[0]?.$id
+      let clientId = clients[0]?.id
       if (!clientId && user) {
-        const newClient = await clientService.create({
+        const newClient = await firestoreService.createClient({
           name: user.displayName || "Default Client",
           email: user.email || "",
           themeColor: "#10b981",
           subscriptionPlan: "basic",
           userId: user.uid,
         })
-        clientId = newClient.$id
-        setClients([newClient as AppwriteClient, ...clients])
+        clientId = newClient.id!
+        setClients([newClient as ClientData, ...clients])
       }
 
-      // Upload file to storage
-      const fileRes = await storageService.uploadModel(data.file)
-      const fileUrl = storageService.getFileUrl(STORAGE_BUCKETS.MODELS, fileRes.$id)
+      // NOTE: Skipping Storage as per instruction.
+      // We will create the model entry with a placeholder URL.
+      const fileUrl = "https://example.com/placeholder.glb"
 
       // Create model document
-      const newModel = await modelService.create({
-        clientId,
+      const newModel = await firestoreService.createModel({
+        clientId: clientId!,
         name: data.name,
-        fileId: fileRes.$id,
-        fileUrl,
         materials: "[]",
         safeAreas: "[]",
         textOptions: "[]",
+        fileUrl: fileUrl
       })
 
       setModels([
         {
-          id: newModel.$id,
+          id: newModel.id!,
           name: data.name,
           materialsCount: 0,
           colorsCount: 0,
-          clientId,
+          clientId: clientId!,
         },
         ...models,
       ])
 
-      toast.success(`Model "${data.name}" uploaded successfully`)
+      toast.success(`Model "${data.name}" created (Storage skipped)`)
     } catch (error) {
       console.log("[v0] Error uploading model:", error)
       toast.error("Failed to upload model")
     }
-    */
   }
 
   const handleDelete = async (id: string) => {
-    toast.error("Delete disabled during migration")
-    /*
     try {
-      const model = models.find((m) => m.id === id)
-      if (!model) return
-
-      // Get the full model to delete the file
-      const fullModel = await modelService.get(id)
-      if (fullModel.fileId) {
-        await storageService.deleteFile(STORAGE_BUCKETS.MODELS, fullModel.fileId)
-      }
-
-      await modelService.delete(id)
+      await firestoreService.deleteModel(id)
       setModels(models.filter((m) => m.id !== id))
       toast.success("Model deleted")
     } catch (error) {
       console.log("[v0] Error deleting model:", error)
       toast.error("Failed to delete model")
     }
-    */
   }
 
   const handleEdit = (id: string) => {
@@ -162,14 +137,19 @@ export default function ModelsPage() {
 
   const handleSaveConfig = async (config: ModelConfiguration) => {
     if (!selectedModel) return
-    toast.error("Save config disabled during migration")
 
-    /*
     try {
-      await modelService.update(selectedModel.id, {
+      const textOptions = [{
+        id: "default",
+        fontFamily: "Inter",
+        maxLength: config.maxTextLength,
+        defaultText: ""
+      }]
+
+      await firestoreService.updateModel(selectedModel.id, {
         materials: JSON.stringify(config.materials),
         safeAreas: JSON.stringify(config.safeAreas),
-        textOptions: JSON.stringify(config.textOptions),
+        textOptions: JSON.stringify(textOptions),
       })
 
       setModels(
@@ -189,7 +169,6 @@ export default function ModelsPage() {
       console.log("[v0] Error saving config:", error)
       toast.error("Failed to save configuration")
     }
-    */
   }
 
   if (isLoading) {

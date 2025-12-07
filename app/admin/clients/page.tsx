@@ -11,7 +11,7 @@ import { PlusIcon } from "@/components/icons"
 import { Search, Loader2 } from "lucide-react"
 import { toast } from "sonner"
 import { useAuth } from "@/lib/auth-context"
-import { clientService, modelService, type AppwriteClient, type AppwriteModel } from "@/lib/appwrite"
+import { firestoreService, type ClientData, type ModelData } from "@/lib/firestore"
 
 interface ClientListItem {
   id: string
@@ -34,21 +34,20 @@ export default function ClientsPage() {
       if (!user) return
 
       try {
-        // TODO: Migrating to Firestore. Appwrite services commented out.
-        /*
-        const [clientsRes, modelsRes] = await Promise.all([clientService.list(user.$id), modelService.list()])
+        const [clientsData, modelsData] = await Promise.all([
+          firestoreService.getClients(user.uid),
+          firestoreService.getModels(), // Optimization: maybe fetch counts only if possible, or filter locally
+        ])
 
-        const clientsList = clientsRes.documents.map((client: AppwriteClient) => ({
-          id: client.$id,
+        const parsed = clientsData.map((client) => ({
+          id: client.id!,
           name: client.name,
           email: client.email,
           plan: client.subscriptionPlan,
-          modelsCount: modelsRes.documents.filter((m: AppwriteModel) => m.clientId === client.$id).length,
+          modelsCount: modelsData.filter((m) => m.clientId === client.id).length,
         }))
 
-        setClients(clientsList)
-        */
-        setClients([])
+        setClients(parsed)
       } catch (error) {
         console.log("[v0] Error fetching clients:", error)
         toast.error("Failed to load clients")
@@ -64,55 +63,51 @@ export default function ClientsPage() {
     (c) => c.name.toLowerCase().includes(search.toLowerCase()) || c.email.toLowerCase().includes(search.toLowerCase()),
   )
 
-  const handleAdd = async (data: { name: string; email: string; plan: "basic" | "pro" | "business" }) => {
+  const handleAdd = async (data: { name: string; email: string; plan: string; themeColor: string }) => {
     if (!user) return
 
-    toast.error("Adding clients disabled during migration")
-    /*
     try {
-      const newClient = await clientService.create({
+      const newClient = await firestoreService.createClient({
         name: data.name,
         email: data.email,
-        themeColor: "#10b981",
-        subscriptionPlan: data.plan,
-        userId: user.$id,
+        themeColor: data.themeColor,
+        subscriptionPlan: data.plan as "basic" | "pro" | "business",
+        userId: user.uid,
       })
 
       setClients([
         {
-          id: newClient.$id,
-          name: data.name,
-          email: data.email,
-          plan: data.plan,
+          id: newClient.id!,
+          name: newClient.name,
+          email: newClient.email,
+          plan: newClient.subscriptionPlan,
           modelsCount: 0,
         },
         ...clients,
       ])
 
-      toast.success(`Client "${data.name}" added successfully`)
+      toast.success(`Client "${data.name}" created`)
     } catch (error) {
       console.log("[v0] Error adding client:", error)
       toast.error("Failed to add client")
     }
-    */
   }
 
   const handleDelete = async (id: string) => {
-    toast.error("Delete disabled during migration")
-    /*
+    // Note: Should we delete associated models? 
+    // For now, simpler implementation just deletes the client doc.
     try {
-      await clientService.delete(id)
+      await firestoreService.deleteClient(id)
       setClients(clients.filter((c) => c.id !== id))
       toast.success("Client deleted")
     } catch (error) {
       console.log("[v0] Error deleting client:", error)
       toast.error("Failed to delete client")
     }
-    */
   }
 
   const handleView = (id: string) => {
-    router.push(`/admin/clients/${id}`)
+    router.push(`/ admin / clients / ${id} `)
   }
 
   if (isLoading) {
@@ -158,12 +153,12 @@ export default function ClientsPage() {
               email={client.email}
               plan={client.plan}
               modelsCount={client.modelsCount}
-              onView={() => handleView(client.id)}
-              onEdit={() => toast.info("Edit client - coming soon")}
+              onView={() => router.push(`/admin/clients/${client.id}`)}
               onEmbed={() => {
-                const embedCode = `<script src="${window.location.origin}/embed.js" data-client="${client.id}"></script>`
-                navigator.clipboard.writeText(embedCode)
-                toast.success("Embed code copied to clipboard!")
+                navigator.clipboard.writeText(
+                  `<script src="${window.location.origin}/embed.js" data-client="${client.id}"></script>`,
+                )
+                toast.success("Embed code copied!")
               }}
               onDelete={() => handleDelete(client.id)}
             />
