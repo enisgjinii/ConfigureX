@@ -142,9 +142,9 @@ export default function MarketplacePage() {
                 </div>
             </div>
 
-            <div className="flex gap-4 overflow-x-auto pb-4 scrollbar-hide">
-                {["All", "Furniture", "Fashion", "Accessories", "Misc"].map((category) => (
-                    <Button key={category} variant="outline" className="rounded-full">
+            <div className="flex gap-2 overflow-x-auto pb-4 scrollbar-hide py-2">
+                {["All", "Furniture", "Fashion", "Accessories", "Electronics", "Vehicles", "Sports", "Food & Drink", "Architecture", "Misc"].map((category) => (
+                    <Button key={category} variant="outline" className="rounded-full whitespace-nowrap">
                         {category}
                     </Button>
                 ))}

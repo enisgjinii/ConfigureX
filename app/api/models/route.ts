@@ -9,12 +9,27 @@ const formatPrice = () => {
     return prices[Math.floor(Math.random() * prices.length)];
 };
 
-// Helper to get category from filename
+// Advanced Categorization Logic
 const getCategory = (filename: string) => {
     const lower = filename.toLowerCase();
-    if (lower.includes('chair') || lower.includes('sofa') || lower.includes('table')) return 'Furniture';
-    if (lower.includes('shirt') || lower.includes('pant') || lower.includes('hoodie') || lower.includes('skirt')) return 'Fashion';
-    if (lower.includes('bag') || lower.includes('backpack')) return 'Accessories';
+
+    const categories = {
+        "Furniture": ["sofa", "chair", "table", "desk", "stool", "cabinet", "shelf", "bed", "lamp", "couch", "seating"],
+        "Fashion": ["shirt", "pant", "hoodie", "skirt", "dress", "jacket", "shoe", "sneaker", "bra", "dungaree", "trench", "coat", "pullover", "jersey", "t-shirt", "shorts", "wear"],
+        "Accessories": ["bag", "backpack", "watch", "glasses", "ring", "chain", "necklace", "hat", "cap", "beanie", "jewelry", "purse", "wallet"],
+        "Electronics": ["phone", "laptop", "computer", "screen", "monitor", "tv", "camera", "console", "keyboard", "mouse", "air conditioner", "device"],
+        "Vehicles": ["car", "bike", "bicycle", "porsche", "truck", "van", "scooter", "motor", "vehicle", "wheel"],
+        "Sports": ["ball", "bat", "racket", "gym", "dumbell", "weight", "surf", "skate", "ski", "snowboard", "baseball", "soccer", "basketball", "volleyball", "football"],
+        "Food & Drink": ["cup", "mug", "bottle", "can", "fruit", "vegetable", "pizza", "burger", "drink", "food"],
+        "Architecture": ["house", "building", "room", "wall", "floor", "door", "window", "roof", "structure"],
+    }
+
+    for (const [category, keywords] of Object.entries(categories)) {
+        if (keywords.some(keyword => lower.includes(keyword))) {
+            return category;
+        }
+    }
+
     return 'Misc';
 };
 
