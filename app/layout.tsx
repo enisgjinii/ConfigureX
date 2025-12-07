@@ -1,6 +1,6 @@
 import type React from "react"
 import type { Metadata } from "next"
-import { Geist, Geist_Mono } from "next/font/google"
+import { Outfit } from "next/font/google"
 import { Analytics } from "@vercel/analytics/next"
 import { Toaster } from "@/components/ui/sonner"
 import { AuthProvider } from "@/lib/auth-context"
@@ -8,8 +8,11 @@ import { ThemeProvider } from "@/components/theme-provider"
 import { CursorProvider, CustomCursor } from "@/components/ui/custom-cursor"
 import "./globals.css"
 
-const _geist = Geist({ subsets: ["latin"] })
-const _geistMono = Geist_Mono({ subsets: ["latin"] })
+const outfit = Outfit({
+  subsets: ["latin"],
+  variable: "--font-outfit",
+  display: "swap"
+})
 
 export const metadata: Metadata = {
   title: "ConfigureX - 3D Product Configurator",
@@ -41,7 +44,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className="dark scroll-smooth" suppressHydrationWarning>
-      <body className={`${_geist.className} ${(_geistMono as any).variable || _geistMono.className} font-sans antialiased min-h-screen flex flex-col`}>
+      <body className={`${outfit.variable} font-sans antialiased min-h-screen flex flex-col`}>
         <ThemeProvider
           attribute="class"
           defaultTheme="dark"

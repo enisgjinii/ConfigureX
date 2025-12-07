@@ -20,6 +20,7 @@ import {
   AccordionItem,
   AccordionTrigger
 } from "@/components/ui/accordion"
+import { CountUp, GSAPParallaxCard } from "@/components/ui/gsap-wrappers"
 
 const TiltCard = ({ children, className }: { children: React.ReactNode, className?: string }) => {
   const ref = useRef<HTMLDivElement>(null)
@@ -265,40 +266,47 @@ export default function HomePage() {
           </FadeIn>
 
           <div className="grid md:grid-cols-3 gap-8">
-            <div className="group relative overflow-hidden rounded-xl aspect-[4/3] bg-card border border-primary/10 hover:border-primary/50 transition-all">
-              <div className="absolute inset-0 bg-gradient-to-t from-background to-transparent z-10" />
-              {/* Placeholder for Industry Image */}
-              <div className="absolute inset-0 bg-grid-white/[0.05] z-0" />
-              <div className="absolute inset-0 flex items-center justify-center opacity-20 text-9xl font-bold select-none text-primary/20 group-hover:scale-110 transition-transform duration-500">
-                🛋️
+            <GSAPParallaxCard>
+              <div className="group relative overflow-hidden rounded-xl aspect-[4/3] bg-card border border-primary/10 hover:border-primary/50 transition-all h-full">
+                <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent z-10" />
+                <div className="absolute inset-0 bg-grid-white/[0.05] z-0" />
+                <div className="absolute inset-0 flex items-center justify-center text-9xl font-bold select-none text-primary/10 group-hover:text-primary/20 group-hover:scale-110 transition-all duration-500">
+                  🛋️
+                </div>
+                <div className="absolute bottom-0 left-0 p-6 z-20 translate-y-2 group-hover:translate-y-0 transition-transform">
+                  <h3 className="text-2xl font-bold mb-2 text-primary group-hover:text-white transition-colors">Furniture</h3>
+                  <p className="text-muted-foreground text-sm group-hover:text-white/80 transition-colors">Modular sofas, shelving units, and custom finishes.</p>
+                </div>
               </div>
-              <div className="absolute bottom-0 left-0 p-6 z-20">
-                <h3 className="text-2xl font-bold mb-2">Furniture</h3>
-                <p className="text-muted-foreground text-sm">Modular sofas, shelving units, and custom finishes.</p>
+            </GSAPParallaxCard>
+
+            <GSAPParallaxCard>
+              <div className="group relative overflow-hidden rounded-xl aspect-[4/3] bg-card border border-primary/10 hover:border-primary/50 transition-all h-full">
+                <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent z-10" />
+                <div className="absolute inset-0 bg-grid-white/[0.05] z-0" />
+                <div className="absolute inset-0 flex items-center justify-center text-9xl font-bold select-none text-primary/10 group-hover:text-primary/20 group-hover:scale-110 transition-all duration-500">
+                  🚗
+                </div>
+                <div className="absolute bottom-0 left-0 p-6 z-20 translate-y-2 group-hover:translate-y-0 transition-transform">
+                  <h3 className="text-2xl font-bold mb-2 text-primary group-hover:text-white transition-colors">Automotive</h3>
+                  <p className="text-muted-foreground text-sm group-hover:text-white/80 transition-colors">Aftermarket parts, rims, and livery configuration.</p>
+                </div>
               </div>
-            </div>
-            <div className="group relative overflow-hidden rounded-xl aspect-[4/3] bg-card border border-primary/10 hover:border-primary/50 transition-all">
-              <div className="absolute inset-0 bg-gradient-to-t from-background to-transparent z-10" />
-              <div className="absolute inset-0 bg-grid-white/[0.05] z-0" />
-              <div className="absolute inset-0 flex items-center justify-center opacity-20 text-9xl font-bold select-none text-primary/20 group-hover:scale-110 transition-transform duration-500">
-                🚗
+            </GSAPParallaxCard>
+
+            <GSAPParallaxCard>
+              <div className="group relative overflow-hidden rounded-xl aspect-[4/3] bg-card border border-primary/10 hover:border-primary/50 transition-all h-full">
+                <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent z-10" />
+                <div className="absolute inset-0 bg-grid-white/[0.05] z-0" />
+                <div className="absolute inset-0 flex items-center justify-center text-9xl font-bold select-none text-primary/10 group-hover:text-primary/20 group-hover:scale-110 transition-all duration-500">
+                  👔
+                </div>
+                <div className="absolute bottom-0 left-0 p-6 z-20 translate-y-2 group-hover:translate-y-0 transition-transform">
+                  <h3 className="text-2xl font-bold mb-2 text-primary group-hover:text-white transition-colors">Fashion</h3>
+                  <p className="text-muted-foreground text-sm group-hover:text-white/80 transition-colors">Custom apparel, jewelry visualization, and accessories.</p>
+                </div>
               </div>
-              <div className="absolute bottom-0 left-0 p-6 z-20">
-                <h3 className="text-2xl font-bold mb-2">Automotive</h3>
-                <p className="text-muted-foreground text-sm">Aftermarket parts, rims, and livery configuration.</p>
-              </div>
-            </div>
-            <div className="group relative overflow-hidden rounded-xl aspect-[4/3] bg-card border border-primary/10 hover:border-primary/50 transition-all">
-              <div className="absolute inset-0 bg-gradient-to-t from-background to-transparent z-10" />
-              <div className="absolute inset-0 bg-grid-white/[0.05] z-0" />
-              <div className="absolute inset-0 flex items-center justify-center opacity-20 text-9xl font-bold select-none text-primary/20 group-hover:scale-110 transition-transform duration-500">
-                👔
-              </div>
-              <div className="absolute bottom-0 left-0 p-6 z-20">
-                <h3 className="text-2xl font-bold mb-2">Fashion</h3>
-                <p className="text-muted-foreground text-sm">Custom apparel, jewelry visualization, and accessories.</p>
-              </div>
-            </div>
+            </GSAPParallaxCard>
           </div>
         </div>
       </section>
@@ -308,19 +316,27 @@ export default function HomePage() {
         <div className="max-w-4xl mx-auto">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
             <div>
-              <div className="text-4xl md:text-5xl font-bold text-primary mb-2">40%</div>
+              <div className="text-4xl md:text-5xl font-bold text-primary mb-2 flex justify-center">
+                <CountUp to={40} suffix="%" />
+              </div>
               <div className="text-sm text-muted-foreground">Increase in Conversion</div>
             </div>
             <div>
-              <div className="text-4xl md:text-5xl font-bold text-primary mb-2">80%</div>
+              <div className="text-4xl md:text-5xl font-bold text-primary mb-2 flex justify-center">
+                <CountUp to={80} suffix="%" />
+              </div>
               <div className="text-sm text-muted-foreground">Fewer Returns</div>
             </div>
             <div>
-              <div className="text-4xl md:text-5xl font-bold text-primary mb-2">2x</div>
+              <div className="text-4xl md:text-5xl font-bold text-primary mb-2 flex justify-center">
+                <CountUp to={2} suffix="x" />
+              </div>
               <div className="text-sm text-muted-foreground">Time on Page</div>
             </div>
             <div>
-              <div className="text-4xl md:text-5xl font-bold text-primary mb-2">50k+</div>
+              <div className="text-4xl md:text-5xl font-bold text-primary mb-2 flex justify-center">
+                <CountUp to={50} suffix="k+" />
+              </div>
               <div className="text-sm text-muted-foreground">Configs Generated</div>
             </div>
           </div>
