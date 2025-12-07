@@ -2,15 +2,16 @@
 
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Logo, CubeIcon, PaletteIcon, CodeIcon, UsersIcon } from "@/components/icons"
 import { FadeIn, SlideIn, StaggerContainer, ScaleIn } from "@/components/ui/motion-wrapper"
 import { TextScramble, TextReveal } from "@/components/ui/gsap-text"
 import { ModeToggle } from "@/components/mode-toggle"
-import { MouseSpotlight } from "@/components/ui/mouse-spotlight"
 import { MagneticButton } from "@/components/ui/magnetic-button"
-import { motion, useScroll, useTransform, useMotionValue, useSpring, useMotionTemplate } from "framer-motion"
-import { useRef, MouseEvent } from "react"
+import { useGSAP } from "@gsap/react"
+import gsap from "gsap"
+import { ScrollTrigger } from "gsap/ScrollTrigger"
+import { useRef } from "react"
 import { cn } from "@/lib/utils"
 import { LogoMarquee } from "@/components/ui/logo-marquee"
 import { Testimonials } from "@/components/testimonials"
@@ -20,60 +21,42 @@ import {
   AccordionItem,
   AccordionTrigger
 } from "@/components/ui/accordion"
-import { CountUp, GSAPParallaxCard } from "@/components/ui/gsap-wrappers"
+import { CountUp } from "@/components/ui/gsap-wrappers"
+import { BabylonViewer } from "@/components/viewer/babylon-viewer"
+import { MODELS } from "@/lib/model-registry"
 
-const TiltCard = ({ children, className }: { children: React.ReactNode, className?: string }) => {
-  const ref = useRef<HTMLDivElement>(null)
-  const x = useMotionValue(0)
-  const y = useMotionValue(0)
-
-  const mouseX = useSpring(x, { stiffness: 500, damping: 100 })
-  const mouseY = useSpring(y, { stiffness: 500, damping: 100 })
-
-  function onMouseMove(e: MouseEvent<HTMLDivElement>) {
-    if (!ref.current) return
-    const rect = ref.current.getBoundingClientRect()
-    const width = rect.width
-    const height = rect.height
-    const mouseXFromCenter = e.clientX - rect.left - width / 2
-    const mouseYFromCenter = e.clientY - rect.top - height / 2
-    x.set(mouseXFromCenter / 25)
-    y.set(mouseYFromCenter / 25)
-  }
-
-  function onMouseLeave() {
-    x.set(0)
-    y.set(0)
-  }
-
-  const transform = useMotionTemplate`perspective(1000px) rotateX(${mouseY}deg) rotateY(${-mouseX}deg)` // Note the negative X rotation for natural feel
-
-  return (
-    <motion.div
-      ref={ref}
-      onMouseMove={onMouseMove}
-      onMouseLeave={onMouseLeave}
-      style={{ transform, transformStyle: "preserve-3d" }}
-      className={cn("relative transition-all duration-200 ease-out h-full", className)}
-    >
-      {children}
-    </motion.div>
-  )
-}
+gsap.registerPlugin(ScrollTrigger)
 
 export default function HomePage() {
-  const targetRef = useRef<HTMLDivElement>(null)
-  const { scrollYProgress } = useScroll({
-    target: targetRef,
-    offset: ["start start", "end start"],
-  })
+  const heroRef = useRef<HTMLDivElement>(null)
+  const heroTextRef = useRef<HTMLDivElement>(null)
 
-  const opacity = useTransform(scrollYProgress, [0, 0.5], [1, 0])
-  const scale = useTransform(scrollYProgress, [0, 0.5], [1, 0.8])
-  const position = useTransform(scrollYProgress, [0, 0.5], [0, -50])
+  useGSAP(() => {
+    const timeLine = gsap.timeline()
+
+    // Simple hero fade-in sequence using GSAP instead of framer-motion
+    timeLine.from(heroTextRef.current, {
+      y: 50,
+      opacity: 0,
+      duration: 1,
+      ease: "power3.out"
+    })
+
+    // Parallax background effect
+    gsap.to(".hero-bg-shape", {
+      yPercent: 50,
+      ease: "none",
+      scrollTrigger: {
+        trigger: heroRef.current,
+        start: "top top",
+        end: "bottom top",
+        scrub: true
+      }
+    })
+  }, { scope: heroRef })
 
   return (
-    <MouseSpotlight className="min-h-screen flex-col overflow-x-hidden">
+    <div className="min-h-screen flex-col overflow-x-hidden bg-background font-sans selection:bg-primary/20">
       {/* Background Gradients */}
       <div className="fixed inset-0 -z-10 h-full w-full bg-background transition-colors duration-500">
         <div className="absolute top-0 right-0 -z-10 h-[300px] w-[300px] md:h-[600px] md:w-[600px] rounded-full bg-primary/10 blur-[80px] md:blur-[120px] opacity-20 animate-pulse" />
@@ -115,37 +98,28 @@ export default function HomePage() {
       </nav>
 
       {/* Hero Section */}
-      <section ref={targetRef} className="relative pt-32 pb-20 px-4 min-h-[90vh] flex items-center justify-center overflow-hidden">
-        <motion.div
-          style={{ opacity, scale, y: position }}
-          className="max-w-5xl mx-auto text-center z-10"
-        >
-          <FadeIn delay={0.2}>
-            <div className="inline-flex items-center gap-2 bg-primary/5 border border-primary/10 text-primary px-4 py-2 rounded-full text-sm font-medium mb-8 hover:bg-primary/10 transition-colors cursor-default backdrop-blur-sm group">
-              <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75 group-hover:duration-500"></span>
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
-              </span>
-              Now with Babylon.js 7.0 Support
-            </div>
-          </FadeIn>
+      <section ref={heroRef} className="relative pt-32 pb-20 px-4 min-h-[90vh] flex flex-col lg:flex-row items-center justify-center overflow-hidden gap-12">
+        <div ref={heroTextRef} className="flex-1 max-w-2xl text-center lg:text-left z-10">
+          <div className="inline-flex items-center gap-2 bg-primary/5 border border-primary/10 text-primary px-4 py-2 rounded-full text-sm font-medium mb-8 hover:bg-primary/10 transition-colors cursor-default backdrop-blur-sm group justify-center lg:justify-start">
+            <span className="relative flex h-2 w-2">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75 group-hover:duration-500"></span>
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
+            </span>
+            Now with Babylon.js 7.0 Support
+          </div>
 
-          <FadeIn delay={0.4}>
-            <h1 className="text-5xl md:text-7xl lg:text-8xl font-bold mb-8 text-balance bg-clip-text text-transparent bg-gradient-to-b from-foreground via-foreground/90 to-foreground/50 tracking-tight">
-              Embeddable 3D <br />
-              <span className="text-primary block mt-2 drop-shadow-[0_0_15px_rgba(var(--primary),0.3)]">
-                <TextScramble text="Configurators" />
-              </span>
-            </h1>
-          </FadeIn>
+          <h1 className="text-5xl md:text-7xl lg:text-8xl font-bold mb-8 text-balance bg-clip-text text-transparent bg-gradient-to-b from-foreground via-foreground/90 to-foreground/50 tracking-tight">
+            Embeddable 3D <br />
+            <span className="text-primary block mt-2 drop-shadow-[0_0_15px_rgba(var(--primary),0.3)]">
+              <TextScramble text="Configurators" />
+            </span>
+          </h1>
 
-          <FadeIn delay={0.6}>
-            <div className="text-xl md:text-2xl text-muted-foreground mb-10 max-w-2xl mx-auto text-pretty leading-relaxed">
-              <TextReveal text="Transform your e-commerce with real-time, interactive 3D customization." delay={0.8} />
-            </div>
-          </FadeIn>
+          <div className="text-xl md:text-2xl text-muted-foreground mb-10 max-w-2xl text-pretty leading-relaxed">
+            <TextReveal text="Transform your e-commerce with real-time, interactive 3D customization." delay={0.8} />
+          </div>
 
-          <FadeIn delay={1.0} className="flex flex-col sm:flex-row gap-4 justify-center items-center">
+          <div className="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start items-center">
             <Link href="/register" className="w-full sm:w-auto">
               <MagneticButton className="w-full sm:w-auto">
                 <Button size="lg" className="w-full sm:w-auto h-14 px-8 text-lg rounded-full bg-primary hover:bg-primary/90 shadow-[0_0_40px_-10px_var(--primary)] transition-all hover:scale-105 font-bold hover:shadow-[0_0_60px_-10px_var(--primary)]">
@@ -160,12 +134,17 @@ export default function HomePage() {
                 </Button>
               </MagneticButton>
             </Link>
-          </FadeIn>
-        </motion.div>
+          </div>
+        </div>
 
-        {/* Abstract 3D shape placeholders / background elements */}
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 -z-10 w-[800px] h-[800px] opacity-20 pointer-events-none">
-          <div className="absolute inset-0 bg-gradient-to-tr from-primary/30 to-purple-500/30 blur-[100px] rounded-full animate-pulse" />
+        {/* Hero 3D Model */}
+        <div className="flex-1 w-full max-w-[600px] h-[500px] relative z-10">
+          <div className="absolute inset-0 bg-gradient-to-tr from-primary/20 to-transparent rounded-3xl blur-2xl -z-10 animate-pulse" />
+          <BabylonViewer
+            modelUrl={MODELS[5].path} // Sofa-MODEL.glb
+            className="w-full h-full"
+            autoRotate
+          />
         </div>
       </section>
 
@@ -173,6 +152,7 @@ export default function HomePage() {
       <section className="py-12 border-y border-primary/5 bg-background/50 backdrop-blur-sm">
         <p className="text-center text-sm font-medium text-muted-foreground mb-8">TRUSTED BY INNOVATIVE BRANDS</p>
         <LogoMarquee pauseOnHover className="[--gap:3rem]">
+          {/* ... existing marquee content ... */}
           <div className="flex items-center gap-2 text-muted-foreground/50 hover:text-primary transition-colors font-bold text-xl">
             <span className="text-2xl">❖</span> ACME Corp
           </div>
@@ -204,53 +184,45 @@ export default function HomePage() {
           </FadeIn>
 
           <StaggerContainer className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
-            <TiltCard>
-              <Card className="h-full bg-card/10 border-primary/10 backdrop-blur-md hover:bg-card/20 transition-all group hover:border-primary/30">
-                <CardHeader>
-                  <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform duration-300 group-hover:bg-primary/20">
-                    <CubeIcon className="w-6 h-6 text-primary" />
-                  </div>
-                  <CardTitle className="text-xl">3D Viewer</CardTitle>
-                  <CardDescription className="text-muted-foreground/80">Powered by Babylon.js with smooth controls and real-time rendering</CardDescription>
-                </CardHeader>
-              </Card>
-            </TiltCard>
+            <Card className="h-full bg-card/10 border-primary/10 backdrop-blur-md hover:bg-card/20 transition-all group hover:border-primary/30 hover:-translate-y-2 duration-300">
+              <CardHeader>
+                <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform duration-300 group-hover:bg-primary/20">
+                  <CubeIcon className="w-6 h-6 text-primary" />
+                </div>
+                <CardTitle className="text-xl">3D Viewer</CardTitle>
+                <CardDescription className="text-muted-foreground/80">Powered by Babylon.js with smooth controls and real-time rendering</CardDescription>
+              </CardHeader>
+            </Card>
 
-            <TiltCard>
-              <Card className="h-full bg-card/10 border-primary/10 backdrop-blur-md hover:bg-card/20 transition-all group hover:border-primary/30">
-                <CardHeader>
-                  <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform duration-300 group-hover:bg-primary/20">
-                    <PaletteIcon className="w-6 h-6 text-primary" />
-                  </div>
-                  <CardTitle className="text-xl">Customization</CardTitle>
-                  <CardDescription className="text-muted-foreground/80">Materials, colors, textures, and text engraving with safe areas</CardDescription>
-                </CardHeader>
-              </Card>
-            </TiltCard>
+            <Card className="h-full bg-card/10 border-primary/10 backdrop-blur-md hover:bg-card/20 transition-all group hover:border-primary/30 hover:-translate-y-2 duration-300">
+              <CardHeader>
+                <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform duration-300 group-hover:bg-primary/20">
+                  <PaletteIcon className="w-6 h-6 text-primary" />
+                </div>
+                <CardTitle className="text-xl">Customization</CardTitle>
+                <CardDescription className="text-muted-foreground/80">Materials, colors, textures, and text engraving with safe areas</CardDescription>
+              </CardHeader>
+            </Card>
 
-            <TiltCard>
-              <Card className="h-full bg-card/10 border-primary/10 backdrop-blur-md hover:bg-card/20 transition-all group hover:border-primary/30">
-                <CardHeader>
-                  <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform duration-300 group-hover:bg-primary/20">
-                    <CodeIcon className="w-6 h-6 text-primary" />
-                  </div>
-                  <CardTitle className="text-xl">Easy Embed</CardTitle>
-                  <CardDescription className="text-muted-foreground/80">One-line script to embed configurators on any website instantly</CardDescription>
-                </CardHeader>
-              </Card>
-            </TiltCard>
+            <Card className="h-full bg-card/10 border-primary/10 backdrop-blur-md hover:bg-card/20 transition-all group hover:border-primary/30 hover:-translate-y-2 duration-300">
+              <CardHeader>
+                <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform duration-300 group-hover:bg-primary/20">
+                  <CodeIcon className="w-6 h-6 text-primary" />
+                </div>
+                <CardTitle className="text-xl">Easy Embed</CardTitle>
+                <CardDescription className="text-muted-foreground/80">One-line script to embed configurators on any website instantly</CardDescription>
+              </CardHeader>
+            </Card>
 
-            <TiltCard>
-              <Card className="h-full bg-card/10 border-primary/10 backdrop-blur-md hover:bg-card/20 transition-all group hover:border-primary/30">
-                <CardHeader>
-                  <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform duration-300 group-hover:bg-primary/20">
-                    <UsersIcon className="w-6 h-6 text-primary" />
-                  </div>
-                  <CardTitle className="text-xl">Multi-Client</CardTitle>
-                  <CardDescription className="text-muted-foreground/80">Manage multiple clients distinctively with custom branding and models</CardDescription>
-                </CardHeader>
-              </Card>
-            </TiltCard>
+            <Card className="h-full bg-card/10 border-primary/10 backdrop-blur-md hover:bg-card/20 transition-all group hover:border-primary/30 hover:-translate-y-2 duration-300">
+              <CardHeader>
+                <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform duration-300 group-hover:bg-primary/20">
+                  <UsersIcon className="w-6 h-6 text-primary" />
+                </div>
+                <CardTitle className="text-xl">Multi-Client</CardTitle>
+                <CardDescription className="text-muted-foreground/80">Manage multiple clients distinctively with custom branding and models</CardDescription>
+              </CardHeader>
+            </Card>
           </StaggerContainer>
         </div>
       </section>
@@ -266,47 +238,38 @@ export default function HomePage() {
           </FadeIn>
 
           <div className="grid md:grid-cols-3 gap-8">
-            <GSAPParallaxCard>
-              <div className="group relative overflow-hidden rounded-xl aspect-[4/3] bg-card border border-primary/10 hover:border-primary/50 transition-all h-full">
-                <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent z-10" />
-                <div className="absolute inset-0 bg-grid-white/[0.05] z-0" />
-                <div className="absolute inset-0 flex items-center justify-center text-9xl font-bold select-none text-primary/10 group-hover:text-primary/20 group-hover:scale-110 transition-all duration-500">
-                  🛋️
-                </div>
-                <div className="absolute bottom-0 left-0 p-6 z-20 translate-y-2 group-hover:translate-y-0 transition-transform">
-                  <h3 className="text-2xl font-bold mb-2 text-primary group-hover:text-white transition-colors">Furniture</h3>
-                  <p className="text-muted-foreground text-sm group-hover:text-white/80 transition-colors">Modular sofas, shelving units, and custom finishes.</p>
-                </div>
+            <div className="group relative overflow-hidden rounded-xl aspect-[4/3] bg-card border border-primary/10 hover:border-primary/50 transition-all h-full hover:scale-[1.02] duration-300">
+              <div className="absolute inset-0 z-0 opacity-50">
+                <BabylonViewer modelUrl={MODELS[5].path} className="w-full h-full pointer-events-none" autoRotate />
               </div>
-            </GSAPParallaxCard>
+              <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent z-10" />
+              <div className="absolute bottom-0 left-0 p-6 z-20 translate-y-2 group-hover:translate-y-0 transition-transform">
+                <h3 className="text-2xl font-bold mb-2 text-primary group-hover:text-white transition-colors">Furniture</h3>
+                <p className="text-muted-foreground text-sm group-hover:text-white/80 transition-colors">Modular sofas, shelving units, and custom finishes.</p>
+              </div>
+            </div>
 
-            <GSAPParallaxCard>
-              <div className="group relative overflow-hidden rounded-xl aspect-[4/3] bg-card border border-primary/10 hover:border-primary/50 transition-all h-full">
-                <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent z-10" />
-                <div className="absolute inset-0 bg-grid-white/[0.05] z-0" />
-                <div className="absolute inset-0 flex items-center justify-center text-9xl font-bold select-none text-primary/10 group-hover:text-primary/20 group-hover:scale-110 transition-all duration-500">
-                  🚗
-                </div>
-                <div className="absolute bottom-0 left-0 p-6 z-20 translate-y-2 group-hover:translate-y-0 transition-transform">
-                  <h3 className="text-2xl font-bold mb-2 text-primary group-hover:text-white transition-colors">Automotive</h3>
-                  <p className="text-muted-foreground text-sm group-hover:text-white/80 transition-colors">Aftermarket parts, rims, and livery configuration.</p>
-                </div>
+            <div className="group relative overflow-hidden rounded-xl aspect-[4/3] bg-card border border-primary/10 hover:border-primary/50 transition-all h-full hover:scale-[1.02] duration-300">
+              <div className="absolute inset-0 z-0 opacity-50">
+                <BabylonViewer modelUrl={MODELS[1].path} className="w-full h-full pointer-events-none" autoRotate />
               </div>
-            </GSAPParallaxCard>
+              <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent z-10" />
+              <div className="absolute bottom-0 left-0 p-6 z-20 translate-y-2 group-hover:translate-y-0 transition-transform">
+                <h3 className="text-2xl font-bold mb-2 text-primary group-hover:text-white transition-colors">Accessories</h3>
+                <p className="text-muted-foreground text-sm group-hover:text-white/80 transition-colors">Backpacks, bags, and travel gear.</p>
+              </div>
+            </div>
 
-            <GSAPParallaxCard>
-              <div className="group relative overflow-hidden rounded-xl aspect-[4/3] bg-card border border-primary/10 hover:border-primary/50 transition-all h-full">
-                <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent z-10" />
-                <div className="absolute inset-0 bg-grid-white/[0.05] z-0" />
-                <div className="absolute inset-0 flex items-center justify-center text-9xl font-bold select-none text-primary/10 group-hover:text-primary/20 group-hover:scale-110 transition-all duration-500">
-                  👔
-                </div>
-                <div className="absolute bottom-0 left-0 p-6 z-20 translate-y-2 group-hover:translate-y-0 transition-transform">
-                  <h3 className="text-2xl font-bold mb-2 text-primary group-hover:text-white transition-colors">Fashion</h3>
-                  <p className="text-muted-foreground text-sm group-hover:text-white/80 transition-colors">Custom apparel, jewelry visualization, and accessories.</p>
-                </div>
+            <div className="group relative overflow-hidden rounded-xl aspect-[4/3] bg-card border border-primary/10 hover:border-primary/50 transition-all h-full hover:scale-[1.02] duration-300">
+              <div className="absolute inset-0 z-0 opacity-50">
+                <BabylonViewer modelUrl={MODELS[0].path} className="w-full h-full pointer-events-none" autoRotate />
               </div>
-            </GSAPParallaxCard>
+              <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent z-10" />
+              <div className="absolute bottom-0 left-0 p-6 z-20 translate-y-2 group-hover:translate-y-0 transition-transform">
+                <h3 className="text-2xl font-bold mb-2 text-primary group-hover:text-white transition-colors">Fashion</h3>
+                <p className="text-muted-foreground text-sm group-hover:text-white/80 transition-colors">Custom apparel, jewelry visualization, and accessories.</p>
+              </div>
+            </div>
           </div>
         </div>
       </section>
@@ -314,6 +277,7 @@ export default function HomePage() {
       {/* Impact Metrics (New) */}
       <section className="py-20 px-4 border-b border-primary/5">
         <div className="max-w-4xl mx-auto">
+          {/* ... metrics ... */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
             <div>
               <div className="text-4xl md:text-5xl font-bold text-primary mb-2 flex justify-center">
@@ -356,6 +320,7 @@ export default function HomePage() {
       {/* FAQ (New) */}
       <section className="py-24 px-4 bg-secondary/5 border-t border-primary/5">
         <div className="max-w-3xl mx-auto">
+          {/* ... FAQ content ... */}
           <FadeIn>
             <h2 className="text-3xl md:text-5xl font-bold text-center mb-8">Frequently Asked Questions</h2>
           </FadeIn>
@@ -393,6 +358,7 @@ export default function HomePage() {
       {/* How It Works */}
       <section className="py-24 px-4 border-t border-primary/5 bg-secondary/5 relative overflow-hidden">
         <div className="max-w-5xl mx-auto relative z-10">
+          {/* ... HIW content ... */}
           <FadeIn>
             <h2 className="text-3xl md:text-5xl font-bold text-center mb-16">How It Works</h2>
           </FadeIn>
@@ -437,6 +403,7 @@ export default function HomePage() {
       {/* Pricing Section */}
       <section className="py-24 px-4 border-t border-primary/5 bg-background">
         <div className="max-w-5xl mx-auto">
+          {/* ... pricing content ... */}
           <FadeIn>
             <h2 className="text-3xl md:text-5xl font-bold text-center mb-6">Simple Pricing</h2>
             <p className="text-muted-foreground text-center mb-16 text-lg">Choose the perfect plan for your business needs</p>
@@ -552,6 +519,7 @@ export default function HomePage() {
       {/* Footer (Enhanced) */}
       <footer className="border-t border-primary/10 py-16 px-4 bg-background z-10 relative">
         <div className="max-w-7xl mx-auto grid md:grid-cols-4 gap-12 mb-12">
+          {/* ... footer content ... */}
           <div className="col-span-1 md:col-span-2">
             <div className="flex items-center gap-2 mb-4">
               <Logo className="w-8 h-8 text-primary" />
@@ -594,6 +562,6 @@ export default function HomePage() {
           </div>
         </div>
       </footer>
-    </MouseSpotlight>
+    </div>
   )
 }

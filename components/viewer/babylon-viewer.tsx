@@ -8,6 +8,7 @@ import { Loader2 } from "lucide-react"
 interface BabylonViewerProps {
   modelUrl?: string
   className?: string
+  autoRotate?: boolean
 }
 
 const COLOR_MAP: Record<string, string> = {
@@ -28,7 +29,7 @@ const CAMERA_PRESETS = {
   reset: { alpha: Math.PI / 2, beta: Math.PI / 3, radius: 5 },
 }
 
-export function BabylonViewer({ modelUrl, className = "" }: BabylonViewerProps) {
+export function BabylonViewer({ modelUrl, className = "", autoRotate = false }: BabylonViewerProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const engineRef = useRef<any>(null)
   const sceneRef = useRef<any>(null)
@@ -135,7 +136,7 @@ export function BabylonViewer({ modelUrl, className = "" }: BabylonViewerProps) 
         engineRef.current = engine
 
         const scene = new BABYLON.Scene(engine)
-        scene.clearColor = new BABYLON.Color4(0.06, 0.06, 0.09, 1)
+        scene.clearColor = new BABYLON.Color4(0, 0, 0, 0) // Transparent background
         sceneRef.current = scene
 
         const camera = new BABYLON.ArcRotateCamera("camera", Math.PI / 2, Math.PI / 3, 5, BABYLON.Vector3.Zero(), scene)
@@ -144,6 +145,10 @@ export function BabylonViewer({ modelUrl, className = "" }: BabylonViewerProps) 
         camera.upperRadiusLimit = 15
         camera.wheelPrecision = 50
         camera.panningSensibility = 500
+        if (autoRotate) {
+          camera.useAutoRotationBehavior = true;
+          camera.autoRotationBehavior.idleRotationSpeed = 0.5;
+        }
         cameraRef.current = camera
 
         const hemiLight = new BABYLON.HemisphericLight("hemiLight", new BABYLON.Vector3(0, 1, 0), scene)
@@ -234,7 +239,7 @@ export function BabylonViewer({ modelUrl, className = "" }: BabylonViewerProps) 
         engineRef.current.dispose()
       }
     }
-  }, [modelUrl])
+  }, [modelUrl, autoRotate])
 
   useEffect(() => {
     const unsubColor = viewerEvents.on(VIEWER_EVENTS.SET_COLOR, (colorId: string) => {
@@ -284,7 +289,7 @@ export function BabylonViewer({ modelUrl, className = "" }: BabylonViewerProps) 
           <Loader2 className="w-8 h-8 animate-spin text-primary" />
         </div>
       )}
-      <canvas ref={canvasRef} className="w-full h-full rounded-lg" style={{ touchAction: "none" }} />
+      <canvas ref={canvasRef} className="w-full h-full rounded-lg outline-none focus:outline-none" style={{ touchAction: "none" }} />
     </div>
   )
 }
