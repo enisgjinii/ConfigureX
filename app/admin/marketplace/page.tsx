@@ -8,17 +8,22 @@ import { Card, CardFooter, CardHeader, CardTitle, CardContent } from "@/componen
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import {
     ShoppingBag, Star, Check, Loader2, LayoutGrid, List, Table as TableIcon,
-    Image as ImageIcon, Grid3X3, ChevronLeft, ChevronRight
+    Image as ImageIcon, Grid3X3, ChevronLeft, ChevronRight, Eye, X
 } from "lucide-react"
 import { toast } from "sonner"
 import { Badge } from "@/components/ui/badge"
+import {
+    Dialog,
+    DialogContent,
+    DialogHeader,
+    DialogTitle,
+    DialogDescription,
+} from "@/components/ui/dialog"
 
 interface Asset {
     id: number
     title: string
     price: string
-    rating: string
-    sales: number
     modelUrl: string
     category: string
     format?: string
@@ -32,6 +37,7 @@ export default function MarketplacePage() {
     const [isLoading, setIsLoading] = useState(true)
     const [viewMode, setViewMode] = useState<ViewMode>("grid")
     const [currentPage, setCurrentPage] = useState(1)
+    const [selectedAsset, setSelectedAsset] = useState<Asset | null>(null)
     const itemsPerPage = viewMode === "compact" ? 24 : 12
 
     useEffect(() => {
@@ -104,11 +110,13 @@ export default function MarketplacePage() {
 
     return (
         <div className="space-y-6">
-            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-                <AdminHeader title="3D Assets Marketplace" description="High-quality 3D models for your configurators." />
+            <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-4">
+                <div className="w-full">
+                    <AdminHeader title="3D Assets Marketplace" description="High-quality 3D models for your configurators." />
+                </div>
 
                 {/* View Switcher */}
-                <div className="flex bg-muted p-1 rounded-lg border border-border">
+                <div className="flex bg-muted p-1 rounded-lg border border-border mb-6 shrink-0">
                     <Button
                         variant={viewMode === "grid" ? "default" : "ghost"} size="sm"
                         onClick={() => setViewMode("grid")} className="px-3"
@@ -157,20 +165,26 @@ export default function MarketplacePage() {
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
                     {currentAssets.map((asset) => (
                         <Card key={asset.id} className="overflow-hidden group hover:shadow-xl transition-all duration-300 border-muted bg-card">
-                            <div className="relative h-56 bg-gradient-to-br from-muted/30 to-muted/60">
+                            <div
+                                className="relative h-56 bg-gradient-to-br from-muted/30 to-muted/60 cursor-pointer"
+                                onClick={() => setSelectedAsset(asset)}
+                            >
                                 <MarketplaceModelViewer modelUrl={asset.modelUrl} />
-                                <div className="absolute top-2 right-2 flex gap-2">
+                                <div className="absolute inset-0 bg-transparent z-10" /> {/* Overlay to capture click, preventing viewer interaction in grid */}
+                                <div className="absolute top-2 right-2 flex gap-2 z-20">
                                     {asset.format && <Badge variant="secondary" className="opacity-80">{asset.format}</Badge>}
+                                </div>
+                                <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity z-20 pointer-events-none">
+                                    <span className="bg-black/60 text-white px-3 py-1 rounded-full text-xs font-medium backdrop-blur-sm flex items-center gap-1">
+                                        <Eye className="w-3 h-3" /> Preview
+                                    </span>
                                 </div>
                             </div>
                             <CardHeader className="p-4">
                                 <div className="flex justify-between items-start">
                                     <div>
                                         <CardTitle className="text-lg">{asset.title}</CardTitle>
-                                        <div className="flex items-center gap-1 text-yellow-500 mt-1">
-                                            <Star className="w-3 h-3 fill-current" />
-                                            <span className="text-xs font-medium text-muted-foreground">{asset.rating}</span>
-                                        </div>
+                                        <p className="text-xs text-muted-foreground mt-1 capitalize">{asset.category}</p>
                                     </div>
                                     <span className="font-bold text-lg text-primary">{asset.price}</span>
                                 </div>
@@ -202,8 +216,12 @@ export default function MarketplacePage() {
                 <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
                     {currentAssets.map((asset) => (
                         <Card key={asset.id} className="overflow-hidden group hover:shadow-md transition-all border-muted bg-card">
-                            <div className="relative h-32 bg-muted/30">
+                            <div
+                                className="relative h-32 bg-muted/30 cursor-pointer"
+                                onClick={() => setSelectedAsset(asset)}
+                            >
                                 <MarketplaceModelViewer modelUrl={asset.modelUrl} />
+                                <div className="absolute inset-0 bg-transparent z-10" />
                             </div>
                             <div className="p-3">
                                 <h3 className="font-medium text-sm truncate">{asset.title}</h3>
@@ -231,7 +249,7 @@ export default function MarketplacePage() {
                                 <div className="flex justify-between items-start">
                                     <div>
                                         <h3 className="text-xl font-bold">{asset.title}</h3>
-                                        <p className="text-muted-foreground text-sm mt-1">{asset.category} • {asset.format || 'GLB'} • {asset.sales} Sales</p>
+                                        <p className="text-muted-foreground text-sm mt-1">{asset.category} • {asset.format || 'GLB'}</p>
                                     </div>
                                     <span className="text-xl font-bold text-primary">{asset.price}</span>
                                 </div>
@@ -239,7 +257,7 @@ export default function MarketplacePage() {
                                     <Button onClick={() => handleBuy(asset.id, asset.title)} className="gap-2">
                                         <ShoppingBag className="w-4 h-4" /> Buy License
                                     </Button>
-                                    <Button variant="outline">Preview Details</Button>
+                                    <Button variant="outline" onClick={() => setSelectedAsset(asset)}>Preview Details</Button>
                                 </div>
                             </div>
                         </Card>
@@ -256,8 +274,6 @@ export default function MarketplacePage() {
                                 <TableHead>Asset Name</TableHead>
                                 <TableHead>Category</TableHead>
                                 <TableHead>Format</TableHead>
-                                <TableHead>Rating</TableHead>
-                                <TableHead>Sales</TableHead>
                                 <TableHead>Price</TableHead>
                                 <TableHead className="text-right">Action</TableHead>
                             </TableRow>
@@ -268,11 +284,12 @@ export default function MarketplacePage() {
                                     <TableCell className="font-medium">{asset.title}</TableCell>
                                     <TableCell>{asset.category}</TableCell>
                                     <TableCell><Badge variant="outline">{asset.format || 'GLB'}</Badge></TableCell>
-                                    <TableCell className="flex items-center gap-1"><Star className="w-3 h-3 fill-yellow-500 text-yellow-500" /> {asset.rating}</TableCell>
-                                    <TableCell>{asset.sales}</TableCell>
                                     <TableCell>{asset.price}</TableCell>
-                                    <TableCell className="text-right">
-                                        <Button size="sm" variant="ghost" onClick={() => handleBuy(asset.id, asset.title)}>
+                                    <TableCell className="text-right flex gap-2 justify-end">
+                                        <Button size="sm" variant="ghost" onClick={() => setSelectedAsset(asset)}>
+                                            <Eye className="w-4 h-4" />
+                                        </Button>
+                                        <Button size="sm" variant="default" onClick={() => handleBuy(asset.id, asset.title)}>
                                             Buy
                                         </Button>
                                     </TableCell>
@@ -288,13 +305,24 @@ export default function MarketplacePage() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                     {currentAssets.map((asset) => (
                         <Card key={asset.id} className="overflow-hidden border-none shadow-none bg-transparent">
-                            <div className="relative h-96 rounded-2xl overflow-hidden bg-gradient-to-t from-black/20 to-transparent border border-white/10 shadow-2xl">
+                            <div
+                                className="relative h-96 rounded-2xl overflow-hidden bg-gradient-to-t from-black/20 to-transparent border border-white/10 shadow-2xl cursor-pointer group"
+                                onClick={() => setSelectedAsset(asset)}
+                            >
                                 <MarketplaceModelViewer modelUrl={asset.modelUrl} />
-                                <div className="absolute bottom-0 left-0 right-0 p-6 bg-gradient-to-t from-black/80 to-transparent pt-20">
+                                <div className="absolute inset-0 bg-transparent z-10" /> {/* Overlay */}
+
+                                <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity z-20 pointer-events-none">
+                                    <span className="bg-white/20 backdrop-blur-md text-white px-6 py-2 rounded-full text-lg font-medium flex items-center gap-2 border border-white/30">
+                                        <Eye className="w-5 h-5" /> Quick Look
+                                    </span>
+                                </div>
+
+                                <div className="absolute bottom-0 left-0 right-0 p-6 bg-gradient-to-t from-black/80 to-transparent pt-20 z-30 pointer-events-none">
                                     <h3 className="text-2xl font-bold text-white mb-2">{asset.title}</h3>
-                                    <div className="flex justify-between items-center">
+                                    <div className="flex justify-between items-center pointer-events-auto">
                                         <p className="text-white/80">{asset.price}</p>
-                                        <Button size="sm" className="bg-white text-black hover:bg-white/90" onClick={() => handleBuy(asset.id, asset.title)}>
+                                        <Button size="sm" className="bg-white text-black hover:bg-white/90" onClick={(e) => { e.stopPropagation(); handleBuy(asset.id, asset.title); }}>
                                             Add to Cart
                                         </Button>
                                     </div>
@@ -306,6 +334,68 @@ export default function MarketplacePage() {
             )}
 
             <Pagination />
+
+            {/* PREVIEW MODAL */}
+            <Dialog open={!!selectedAsset} onOpenChange={(open) => !open && setSelectedAsset(null)}>
+                <DialogContent className="max-w-6xl w-[90vw] h-[80vh] flex flex-col p-0 gap-0 overflow-hidden bg-background">
+                    <div className="flex flex-1 overflow-hidden">
+                        {/* Left: 3D Viewer */}
+                        <div className="flex-1 bg-muted/20 relative">
+                            {selectedAsset && (
+                                <MarketplaceModelViewer modelUrl={selectedAsset.modelUrl} />
+                            )}
+                            {/* Controls hint */}
+                            <div className="absolute bottom-4 left-4 right-4 flex justify-between pointer-events-none">
+                                <Badge variant="secondary" className="bg-black/50 text-white backdrop-blur-md">Left Click to Rotate</Badge>
+                                <Badge variant="secondary" className="bg-black/50 text-white backdrop-blur-md">Scroll to Zoom</Badge>
+                            </div>
+                        </div>
+
+                        {/* Right: Details */}
+                        <div className="w-[350px] border-l border-border p-6 flex flex-col bg-card">
+                            <DialogHeader>
+                                <DialogTitle className="text-2xl font-bold">{selectedAsset?.title}</DialogTitle>
+                                <DialogDescription className="text-muted-foreground">
+                                    {selectedAsset?.category} • {selectedAsset?.format || 'GLB'}
+                                </DialogDescription>
+                            </DialogHeader>
+
+                            <div className="flex-1 py-8 space-y-6">
+                                <div className="space-y-1">
+                                    <label className="text-xs font-semibold text-muted-foreground uppercase">License Type</label>
+                                    <p className="font-medium">Standard Commercial</p>
+                                </div>
+                                <div className="space-y-1">
+                                    <label className="text-xs font-semibold text-muted-foreground uppercase">File Size</label>
+                                    <p className="font-medium">Optimized (Low Poly)</p>
+                                </div>
+                                <div className="space-y-1">
+                                    <label className="text-xs font-semibold text-muted-foreground uppercase">Compatibility</label>
+                                    <div className="flex flex-wrap gap-2">
+                                        <Badge variant="outline">Unity</Badge>
+                                        <Badge variant="outline">Unreal</Badge>
+                                        <Badge variant="outline">Web</Badge>
+                                        <Badge variant="outline">Blender</Badge>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div className="pt-6 border-t border-border mt-auto">
+                                <div className="flex items-baseline justify-between mb-4">
+                                    <span className="text-muted-foreground">Price</span>
+                                    <span className="text-2xl font-bold text-primary">{selectedAsset?.price}</span>
+                                </div>
+                                <Button
+                                    className="w-full gap-2 py-6 text-lg"
+                                    onClick={() => selectedAsset && handleBuy(selectedAsset.id, selectedAsset.title)}
+                                >
+                                    <ShoppingBag className="w-5 h-5" /> Buy Now
+                                </Button>
+                            </div>
+                        </div>
+                    </div>
+                </DialogContent>
+            </Dialog>
         </div>
     )
 }

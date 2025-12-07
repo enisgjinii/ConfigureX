@@ -1,15 +1,8 @@
-
 import { NextResponse } from 'next/server';
 import fs from 'fs';
 import path from 'path';
 
-// Helper to format currency (simulated for now)
-const formatPrice = () => {
-    const prices = ["25 EUR", "29 EUR", "35 EUR", "45 EUR", "19 EUR"];
-    return prices[Math.floor(Math.random() * prices.length)];
-};
-
-// Advanced Categorization Logic
+// Helper to get category from filename
 const getCategory = (filename: string) => {
     const lower = filename.toLowerCase();
 
@@ -49,9 +42,7 @@ export async function GET() {
             .map((file, index) => ({
                 id: 100 + index,
                 title: file.replace(/-/g, ' ').replace(/\.[^/.]+$/, "").replace(/_/g, ' '), // Remove extension and replace separators
-                price: formatPrice(),
-                rating: (4 + Math.random()).toFixed(1),
-                sales: Math.floor(Math.random() * 200),
+                price: "25 EUR",
                 modelUrl: `/models/${file}`,
                 category: getCategory(file),
                 format: path.extname(file).toLowerCase().replace('.', '').toUpperCase()
