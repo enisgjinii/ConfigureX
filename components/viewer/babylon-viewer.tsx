@@ -39,7 +39,43 @@ export function BabylonViewer({ modelUrl, className = "", autoRotate = false, co
   const babylonRef = useRef<any>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [hasInited, setHasInited] = useState(false)
+  const [isInView, setIsInView] = useState(false)
   const { selectedMaterials, engravingText } = useConfiguratorStore()
+
+  // Intersection Observer for Lazy Loading & Pausing
+  useEffect(() => {
+    if (!canvasRef.current) return
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setIsInView(entry.isIntersecting)
+        if (entry.isIntersecting) {
+          setHasInited(true)
+        }
+      },
+      { rootMargin: "200px" } // Load slightly before coming into view
+    )
+
+    observer.observe(canvasRef.current)
+
+    return () => {
+      observer.disconnect()
+    }
+  }, [])
+
+  // Toggle Render Loop based on visibility
+  useEffect(() => {
+    if (!engineRef.current || !sceneRef.current) return
+
+    if (isInView) {
+      engineRef.current.runRenderLoop(() => {
+        sceneRef.current.render()
+      })
+    } else {
+      engineRef.current.stopRenderLoop()
+    }
+  }, [isInView, hasInited])
 
   const updateMeshColor = useCallback((colorInput: string) => {
     if (!mainMeshRef.current || !babylonRef.current) return
@@ -132,7 +168,7 @@ export function BabylonViewer({ modelUrl, className = "", autoRotate = false, co
   }, [])
 
   useEffect(() => {
-    if (!canvasRef.current) return
+    if (!canvasRef.current || !hasInited) return // Wait for first intersection
 
     let mounted = true
 
@@ -166,7 +202,9 @@ export function BabylonViewer({ modelUrl, className = "", autoRotate = false, co
         camera.panningSensibility = 1000
         if (autoRotate) {
           camera.useAutoRotationBehavior = true;
-          camera.autoRotationBehavior.idleRotationSpeed = 0.5;
+          if (camera.autoRotationBehavior) {
+            camera.autoRotationBehavior.idleRotationSpeed = 0.5;
+          }
         }
         cameraRef.current = camera
 
@@ -241,9 +279,9 @@ export function BabylonViewer({ modelUrl, className = "", autoRotate = false, co
           createPlaceholderModel(BABYLON, scene)
         }
 
-        engine.runRenderLoop(() => {
-          scene.render()
-        })
+        // Render loop is handled by visibility effect now
+        // But we kick it off once to ensure first frame render if visible
+        scene.render()
 
         const handleResize = () => engine.resize()
         window.addEventListener("resize", handleResize)
@@ -291,9 +329,10 @@ export function BabylonViewer({ modelUrl, className = "", autoRotate = false, co
       mounted = false
       if (engineRef.current) {
         engineRef.current.dispose()
+        engineRef.current = null
       }
     }
-  }, [modelUrl, autoRotate]) // Removed updateMeshColor from deps
+  }, [modelUrl, autoRotate, hasInited]) // Added hasInited dependence
 
   // Keep color updated if prop changes
   useEffect(() => {
