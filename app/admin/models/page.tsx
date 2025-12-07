@@ -44,6 +44,8 @@ export default function ModelsPage() {
       if (!user) return
 
       try {
+        // TODO: Migrating to Firestore. Appwrite services commented out.
+        /*
         const [modelsRes, clientsRes] = await Promise.all([modelService.list(), clientService.list(user.$id)])
 
         const parsed = modelsRes.documents.map((model: AppwriteModel) => {
@@ -59,6 +61,9 @@ export default function ModelsPage() {
 
         setModels(parsed)
         setClients(clientsRes.documents)
+        */
+        setModels([])
+        setClients([])
       } catch (error) {
         console.log("[v0] Error fetching models:", error)
         toast.error("Failed to load models")
@@ -73,16 +78,18 @@ export default function ModelsPage() {
   const filteredModels = models.filter((m) => m.name.toLowerCase().includes(search.toLowerCase()))
 
   const handleUpload = async (data: { name: string; file: File }) => {
+    toast.error("Upload disabled during migration")
+    /*
     try {
       // Get first client or create one
       let clientId = clients[0]?.$id
       if (!clientId && user) {
         const newClient = await clientService.create({
-          name: user.name || "Default Client",
-          email: user.email,
+          name: user.displayName || "Default Client",
+          email: user.email || "",
           themeColor: "#10b981",
           subscriptionPlan: "basic",
-          userId: user.$id,
+          userId: user.uid,
         })
         clientId = newClient.$id
         setClients([newClient as AppwriteClient, ...clients])
@@ -119,9 +126,12 @@ export default function ModelsPage() {
       console.log("[v0] Error uploading model:", error)
       toast.error("Failed to upload model")
     }
+    */
   }
 
   const handleDelete = async (id: string) => {
+    toast.error("Delete disabled during migration")
+    /*
     try {
       const model = models.find((m) => m.id === id)
       if (!model) return
@@ -139,6 +149,7 @@ export default function ModelsPage() {
       console.log("[v0] Error deleting model:", error)
       toast.error("Failed to delete model")
     }
+    */
   }
 
   const handleEdit = (id: string) => {
@@ -151,7 +162,9 @@ export default function ModelsPage() {
 
   const handleSaveConfig = async (config: ModelConfiguration) => {
     if (!selectedModel) return
+    toast.error("Save config disabled during migration")
 
+    /*
     try {
       await modelService.update(selectedModel.id, {
         materials: JSON.stringify(config.materials),
@@ -163,10 +176,10 @@ export default function ModelsPage() {
         models.map((m) =>
           m.id === selectedModel.id
             ? {
-                ...m,
-                materialsCount: config.materials.length,
-                colorsCount: config.materials.reduce((acc, mat) => acc + mat.colors.length, 0),
-              }
+              ...m,
+              materialsCount: config.materials.length,
+              colorsCount: config.materials.reduce((acc, mat) => acc + mat.colors.length, 0),
+            }
             : m,
         ),
       )
@@ -176,6 +189,7 @@ export default function ModelsPage() {
       console.log("[v0] Error saving config:", error)
       toast.error("Failed to save configuration")
     }
+    */
   }
 
   if (isLoading) {

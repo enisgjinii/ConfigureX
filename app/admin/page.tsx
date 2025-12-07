@@ -26,10 +26,14 @@ export default function AdminDashboard() {
       if (!user) return
 
       try {
-        const [clientsRes, modelsRes] = await Promise.all([clientService.list(user.$id), modelService.list()])
+        // TODO: Migrating to Firestore. Appwrite services commented out.
+        // const [clientsRes, modelsRes] = await Promise.all([clientService.list(user.uid), modelService.list()])
+        // setClients(clientsRes.documents)
+        // setModels(modelsRes.documents)
 
-        setClients(clientsRes.documents)
-        setModels(modelsRes.documents)
+        // Mock data for now or empty
+        setClients([])
+        setModels([])
       } catch (error) {
         console.log("[v0] Error fetching dashboard data:", error)
         toast.error("Failed to load dashboard data")

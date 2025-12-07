@@ -37,6 +37,8 @@ export default function ClientDetailPage({ params }: { params: Promise<{ clientI
   useEffect(() => {
     const fetchData = async () => {
       try {
+        // TODO: Migrating to Firestore. Appwrite services commented out.
+        /*
         const [clientData, modelsRes] = await Promise.all([
           clientService.get(clientId),
           modelService.listByClientId(clientId),
@@ -55,6 +57,9 @@ export default function ClientDetailPage({ params }: { params: Promise<{ clientI
         })
 
         setClientModels(parsed)
+        */
+        setClient(null)
+        setClientModels([])
       } catch (error) {
         console.log("[v0] Error fetching client:", error)
         setClient(null)

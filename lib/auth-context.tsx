@@ -1,59 +1,61 @@
-"use client"
-
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react"
-import { appwriteAuth } from "./appwrite"
-import type { Models } from "appwrite"
+import {
+  onAuthStateChanged,
+  signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
+  signOut,
+  signInWithPopup,
+  updateProfile,
+  type User
+} from "firebase/auth"
+import { auth, googleProvider } from "./firebase"
 
 interface AuthContextType {
-  user: Models.User<Models.Preferences> | null
+  user: User | null
   isLoading: boolean
   login: (email: string, password: string) => Promise<void>
+  loginWithGoogle: () => Promise<void>
   register: (email: string, password: string, name: string) => Promise<void>
   logout: () => Promise<void>
-  refreshUser: () => Promise<void>
 }
 
 const AuthContext = createContext<AuthContextType | null>(null)
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<Models.User<Models.Preferences> | null>(null)
+  const [user, setUser] = useState<User | null>(null)
   const [isLoading, setIsLoading] = useState(true)
 
-  const refreshUser = async () => {
-    try {
-      const currentUser = await appwriteAuth.getCurrentUser()
-      setUser(currentUser)
-    } catch {
-      setUser(null)
-    }
-  }
-
   useEffect(() => {
-    const init = async () => {
-      await refreshUser()
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+      setUser(user)
       setIsLoading(false)
-    }
-    init()
+    })
+    return () => unsubscribe()
   }, [])
 
   const login = async (email: string, password: string) => {
-    await appwriteAuth.login(email, password)
-    await refreshUser()
+    await signInWithEmailAndPassword(auth, email, password)
+  }
+
+  const loginWithGoogle = async () => {
+    await signInWithPopup(auth, googleProvider)
   }
 
   const register = async (email: string, password: string, name: string) => {
-    await appwriteAuth.createAccount(email, password, name)
-    await appwriteAuth.login(email, password)
-    await refreshUser()
+    const userCredential = await createUserWithEmailAndPassword(auth, email, password)
+    await updateProfile(userCredential.user, {
+      displayName: name
+    })
+    // Force refresh the user object to get the updated displayName
+    setUser({ ...userCredential.user })
   }
 
   const logout = async () => {
-    await appwriteAuth.logout()
-    setUser(null)
+    await signOut(auth)
   }
 
   return (
-    <AuthContext.Provider value={{ user, isLoading, login, register, logout, refreshUser }}>
+    <AuthContext.Provider value={{ user, isLoading, login, loginWithGoogle, register, logout }}>
       {children}
     </AuthContext.Provider>
   )

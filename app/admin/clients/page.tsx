@@ -34,6 +34,8 @@ export default function ClientsPage() {
       if (!user) return
 
       try {
+        // TODO: Migrating to Firestore. Appwrite services commented out.
+        /*
         const [clientsRes, modelsRes] = await Promise.all([clientService.list(user.$id), modelService.list()])
 
         const clientsList = clientsRes.documents.map((client: AppwriteClient) => ({
@@ -45,6 +47,8 @@ export default function ClientsPage() {
         }))
 
         setClients(clientsList)
+        */
+        setClients([])
       } catch (error) {
         console.log("[v0] Error fetching clients:", error)
         toast.error("Failed to load clients")
@@ -63,6 +67,8 @@ export default function ClientsPage() {
   const handleAdd = async (data: { name: string; email: string; plan: "basic" | "pro" | "business" }) => {
     if (!user) return
 
+    toast.error("Adding clients disabled during migration")
+    /*
     try {
       const newClient = await clientService.create({
         name: data.name,
@@ -88,9 +94,12 @@ export default function ClientsPage() {
       console.log("[v0] Error adding client:", error)
       toast.error("Failed to add client")
     }
+    */
   }
 
   const handleDelete = async (id: string) => {
+    toast.error("Delete disabled during migration")
+    /*
     try {
       await clientService.delete(id)
       setClients(clients.filter((c) => c.id !== id))
@@ -99,6 +108,7 @@ export default function ClientsPage() {
       console.log("[v0] Error deleting client:", error)
       toast.error("Failed to delete client")
     }
+    */
   }
 
   const handleView = (id: string) => {

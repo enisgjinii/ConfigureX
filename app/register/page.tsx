@@ -13,7 +13,6 @@ import { Logo } from "@/components/icons"
 import { toast } from "sonner"
 import { Loader2 } from "lucide-react"
 import { useAuth } from "@/lib/auth-context"
-import { clientService } from "@/lib/appwrite"
 
 export default function RegisterPage() {
   const router = useRouter()
@@ -33,10 +32,9 @@ export default function RegisterPage() {
     try {
       await register(formData.email, formData.password, formData.name)
 
-      // Get user ID from auth context after registration
-      const { appwriteAuth } = await import("@/lib/appwrite")
-      const user = await appwriteAuth.getCurrentUser()
-
+      // TODO: Create client record in Firestore
+      // Current rules are read/write: false, so we are skipping database writes for now.
+      /*
       if (user) {
         // Create a client record for this user
         await clientService.create({
@@ -44,9 +42,10 @@ export default function RegisterPage() {
           email: formData.email,
           themeColor: "#10b981",
           subscriptionPlan: formData.plan as "basic" | "pro" | "business",
-          userId: user.$id,
+          userId: user.uid,
         })
       }
+      */
 
       toast.success("Account created! Redirecting to admin...")
       router.push("/admin")
