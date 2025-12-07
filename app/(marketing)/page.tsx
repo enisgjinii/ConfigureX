@@ -217,7 +217,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Industry Solutions (Expanded) */}
+      {/* Industry Solutions (Optimized) */}
       <section className="py-24 px-4 bg-secondary/5 border-y border-primary/5">
         <div className="max-w-7xl mx-auto">
           <FadeIn>
@@ -227,7 +227,8 @@ export default function HomePage() {
             </p>
           </FadeIn>
 
-          <div className="grid md:grid-cols-3 gap-8">
+          {/* Featured Industries - Only 3 with 3D viewers for performance */}
+          <div className="grid md:grid-cols-3 gap-8 mb-12">
             {/* Furniture - Sofa */}
             <div className="group relative overflow-hidden rounded-xl aspect-[4/3] bg-card border border-primary/10 hover:border-primary/50 transition-all h-full hover:scale-[1.02] duration-300">
               <div className="absolute inset-0 z-0 opacity-50">
@@ -263,103 +264,18 @@ export default function HomePage() {
                 <p className="text-muted-foreground text-sm group-hover:text-white/80 transition-colors">Custom apparel, jewelry visualization, and accessories.</p>
               </div>
             </div>
+          </div>
 
-            {/* Packaging - Box */}
-            <div className="group relative overflow-hidden rounded-xl aspect-[4/3] bg-card border border-primary/10 hover:border-primary/50 transition-all h-full hover:scale-[1.02] duration-300">
-              <div className="absolute inset-0 z-0 opacity-50">
-                {modelColor && <BabylonViewer modelUrl={MODELS[12].path} className="w-full h-full pointer-events-none" autoRotate color={modelColor} />}
-              </div>
-              <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent z-10 group-hover:from-black/90 group-hover:via-black/50 transition-colors duration-500" />
-              <div className="absolute bottom-0 left-0 p-6 z-20 translate-y-2 group-hover:translate-y-0 transition-transform">
-                <h3 className="text-2xl font-bold mb-2 text-primary group-hover:text-white transition-colors">Packaging</h3>
-                <p className="text-muted-foreground text-sm group-hover:text-white/80 transition-colors">Luxury boxes, bottles, and custom containers.</p>
-              </div>
-            </div>
-
-            {/* Jewelry - Chain */}
-            <div className="group relative overflow-hidden rounded-xl aspect-[4/3] bg-card border border-primary/10 hover:border-primary/50 transition-all h-full hover:scale-[1.02] duration-300">
-              <div className="absolute inset-0 z-0 opacity-50">
-                {modelColor && <BabylonViewer modelUrl={MODELS[8].path} className="w-full h-full pointer-events-none" autoRotate color={modelColor} />}
-              </div>
-              <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent z-10 group-hover:from-black/90 group-hover:via-black/50 transition-colors duration-500" />
-              <div className="absolute bottom-0 left-0 p-6 z-20 translate-y-2 group-hover:translate-y-0 transition-transform">
-                <h3 className="text-2xl font-bold mb-2 text-primary group-hover:text-white transition-colors">Jewelry</h3>
-                <p className="text-muted-foreground text-sm group-hover:text-white/80 transition-colors">Rings, chains, and precious metals visualization.</p>
-              </div>
-            </div>
-
-            {/* Home Decor - Glass */}
-            <div className="group relative overflow-hidden rounded-xl aspect-[4/3] bg-card border border-primary/10 hover:border-primary/50 transition-all h-full hover:scale-[1.02] duration-300">
-              <div className="absolute inset-0 z-0 opacity-50">
-                {modelColor && <BabylonViewer modelUrl={MODELS[9].path} className="w-full h-full pointer-events-none" autoRotate color={modelColor} />}
-              </div>
-              <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent z-10 group-hover:from-black/90 group-hover:via-black/50 transition-colors duration-500" />
-              <div className="absolute bottom-0 left-0 p-6 z-20 translate-y-2 group-hover:translate-y-0 transition-transform">
-                <h3 className="text-2xl font-bold mb-2 text-primary group-hover:text-white transition-colors">Home Decor</h3>
-                <p className="text-muted-foreground text-sm group-hover:text-white/80 transition-colors">Vases, glassware, and interior accents.</p>
-              </div>
-            </div>
-
-            {/* Appliances - Air Conditioner */}
-            <div className="group relative overflow-hidden rounded-xl aspect-[4/3] bg-card border border-primary/10 hover:border-primary/50 transition-all h-full hover:scale-[1.02] duration-300">
-              <div className="absolute inset-0 z-0 opacity-50">
-                {modelColor && <BabylonViewer modelUrl={MODELS[2].path} className="w-full h-full pointer-events-none" autoRotate color={modelColor} />}
-              </div>
-              <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent z-10 group-hover:from-black/90 group-hover:via-black/50 transition-colors duration-500" />
-              <div className="absolute bottom-0 left-0 p-6 z-20 translate-y-2 group-hover:translate-y-0 transition-transform">
-                <h3 className="text-2xl font-bold mb-2 text-primary group-hover:text-white transition-colors">Appliances</h3>
-                <p className="text-muted-foreground text-sm group-hover:text-white/80 transition-colors">Interactive cooling units and home electronics.</p>
-              </div>
-            </div>
-
-            {/* Kitchenware - Mug */}
-            <div className="group relative overflow-hidden rounded-xl aspect-[4/3] bg-card border border-primary/10 hover:border-primary/50 transition-all h-full hover:scale-[1.02] duration-300">
-              <div className="absolute inset-0 z-0 opacity-50">
-                {modelColor && <BabylonViewer modelUrl={MODELS[11].path} className="w-full h-full pointer-events-none" autoRotate color={modelColor} />}
-              </div>
-              <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent z-10 group-hover:from-black/90 group-hover:via-black/50 transition-colors duration-500" />
-              <div className="absolute bottom-0 left-0 p-6 z-20 translate-y-2 group-hover:translate-y-0 transition-transform">
-                <h3 className="text-2xl font-bold mb-2 text-primary group-hover:text-white transition-colors">Kitchenware</h3>
-                <p className="text-muted-foreground text-sm group-hover:text-white/80 transition-colors">Mugs, cups, and drinkware with custom branding.</p>
-              </div>
-            </div>
-
-            {/* Signage - Quarterboard */}
-            <div className="group relative overflow-hidden rounded-xl aspect-[4/3] bg-card border border-primary/10 hover:border-primary/50 transition-all h-full hover:scale-[1.02] duration-300">
-              <div className="absolute inset-0 z-0 opacity-50">
-                {modelColor && <BabylonViewer modelUrl={MODELS[14].path} className="w-full h-full pointer-events-none" autoRotate color={modelColor} />}
-              </div>
-              <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent z-10 group-hover:from-black/90 group-hover:via-black/50 transition-colors duration-500" />
-              <div className="absolute bottom-0 left-0 p-6 z-20 translate-y-2 group-hover:translate-y-0 transition-transform">
-                <h3 className="text-2xl font-bold mb-2 text-primary group-hover:text-white transition-colors">Signage</h3>
-                <p className="text-muted-foreground text-sm group-hover:text-white/80 transition-colors">Custom signs, plaques, and carved wood lettering.</p>
-              </div>
-            </div>
-
-            {/* Art - Poster */}
-            <div className="group relative overflow-hidden rounded-xl aspect-[4/3] bg-card border border-primary/10 hover:border-primary/50 transition-all h-full hover:scale-[1.02] duration-300">
-              <div className="absolute inset-0 z-0 opacity-50">
-                {modelColor && <BabylonViewer modelUrl={MODELS[15].path} className="w-full h-full pointer-events-none" autoRotate color={modelColor} />}
-              </div>
-              <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent z-10 group-hover:from-black/90 group-hover:via-black/50 transition-colors duration-500" />
-              <div className="absolute bottom-0 left-0 p-6 z-20 translate-y-2 group-hover:translate-y-0 transition-transform">
-                <h3 className="text-2xl font-bold mb-2 text-primary group-hover:text-white transition-colors">Art & Prints</h3>
-                <p className="text-muted-foreground text-sm group-hover:text-white/80 transition-colors">Framed posters, canvases, and wall art.</p>
-              </div>
-            </div>
-
-            {/* Fashion - Cap */}
-            <div className="group relative overflow-hidden rounded-xl aspect-[4/3] bg-card border border-primary/10 hover:border-primary/50 transition-all h-full hover:scale-[1.02] duration-300">
-              <div className="absolute inset-0 z-0 opacity-50">
-                {modelColor && <BabylonViewer modelUrl={MODELS[4].path} className="w-full h-full pointer-events-none" autoRotate color={modelColor} />}
-              </div>
-              <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent z-10 group-hover:from-black/90 group-hover:via-black/50 transition-colors duration-500" />
-              <div className="absolute bottom-0 left-0 p-6 z-20 translate-y-2 group-hover:translate-y-0 transition-transform">
-                <h3 className="text-2xl font-bold mb-2 text-primary group-hover:text-white transition-colors">Headwear</h3>
-                <p className="text-muted-foreground text-sm group-hover:text-white/80 transition-colors">Caps, hats, and custom embroidery options.</p>
-              </div>
-            </div>
-
+          {/* Other Industries - Text badges for performance */}
+          <div className="flex flex-wrap justify-center gap-3">
+            {["Packaging", "Jewelry", "Home Decor", "Appliances", "Kitchenware", "Signage", "Art & Prints", "Headwear"].map((industry) => (
+              <span
+                key={industry}
+                className="px-4 py-2 rounded-full bg-card border border-primary/10 text-muted-foreground text-sm hover:border-primary/50 hover:text-primary transition-all cursor-default"
+              >
+                {industry}
+              </span>
+            ))}
           </div>
         </div>
       </section>

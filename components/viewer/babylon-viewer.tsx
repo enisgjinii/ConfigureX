@@ -182,15 +182,16 @@ export function BabylonViewer({ modelUrl, className = "", autoRotate = false, co
         babylonRef.current = BABYLON
 
         const engine = new BABYLON.Engine(canvasRef.current, true, {
-          preserveDrawingBuffer: true,
-          stencil: true,
-          antialias: true
+          preserveDrawingBuffer: true, // Keep true for snapshot feature
+          stencil: false,
+          antialias: false,
+          powerPreference: "low-power"
         })
         engineRef.current = engine
+        engine.setHardwareScalingLevel(1.2) // Slight downscale for performance
 
         const scene = new BABYLON.Scene(engine)
-        scene.clearColor = new BABYLON.Color4(0, 0, 0, 0) // Transparent background
-        scene.ambientColor = new BABYLON.Color3(1, 1, 1)
+        scene.clearColor = new BABYLON.Color4(0, 0, 0, 0)
         sceneRef.current = scene
 
         // Initial camera setup
@@ -208,22 +209,24 @@ export function BabylonViewer({ modelUrl, className = "", autoRotate = false, co
         }
         cameraRef.current = camera
 
-        // Key light (warm)
-        const dirLight = new BABYLON.DirectionalLight("dirLight", new BABYLON.Vector3(-1, -2, -1), scene)
-        dirLight.intensity = 1.2
-        dirLight.position = new BABYLON.Vector3(5, 10, 5)
-
-        // Fill light (cool)
-        const fillLight = new BABYLON.DirectionalLight("fillLight", new BABYLON.Vector3(1, 0, 1), scene)
-        fillLight.intensity = 0.8
-
-        // Back light for rim effect
-        const backLight = new BABYLON.DirectionalLight("backLight", new BABYLON.Vector3(0, 0, -1), scene)
-        backLight.intensity = 0.6
-
-        // Hemispheric light for base illumination
+        // Optimization: Single Hemispheric Light instead of 3-point setup
+        // This is much cheaper for multiple viewers
         const hemiLight = new BABYLON.HemisphericLight("hemiLight", new BABYLON.Vector3(0, 1, 0), scene)
-        hemiLight.intensity = 0.6
+        hemiLight.intensity = 1.0
+        hemiLight.specular = new BABYLON.Color3(0.1, 0.1, 0.1) // Low specular
+
+        // Add a simple directional light for some depth, but keep it cheap
+        const dirLight = new BABYLON.DirectionalLight("dirLight", new BABYLON.Vector3(-1, -2, -1), scene)
+        dirLight.intensity = 0.8
+
+        // Remove expensive Env Texture if not crucial, or load a smaller one
+        // For now, we keep it but handle failure gracefully
+        try {
+          // Using a smaller blur or skipping env texture can save time
+          // scene.environmentTexture = BABYLON.CubeTexture.CreateFromPrefilteredData(...)
+        } catch (e) {
+          console.warn("Env texture failed to load", e)
+        }
 
         try {
           scene.environmentTexture = BABYLON.CubeTexture.CreateFromPrefilteredData(

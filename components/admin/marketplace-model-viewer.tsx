@@ -55,15 +55,18 @@ export function MarketplaceModelViewer({ modelUrl, className = "" }: Marketplace
 
         const initBabylon = async () => {
             try {
+                // Dynamic import to avoid SSR issues
                 const BABYLON = await import("@babylonjs/core")
                 await import("@babylonjs/loaders/glTF")
 
                 if (!mounted || !canvasRef.current) return
 
+                // Optimized engine - enable antialias for better quality
                 const engine = new BABYLON.Engine(canvasRef.current, true, {
-                    preserveDrawingBuffer: true,
-                    stencil: true,
-                    antialias: true
+                    preserveDrawingBuffer: false,
+                    stencil: false,
+                    antialias: true, // Better quality
+                    powerPreference: "default"
                 })
                 engineRef.current = engine
 
@@ -71,40 +74,40 @@ export function MarketplaceModelViewer({ modelUrl, className = "" }: Marketplace
                 scene.clearColor = new BABYLON.Color4(0, 0, 0, 0)
                 sceneRef.current = scene
 
-                // Camera
+                // Camera - slightly further back for better framing
                 const camera = new BABYLON.ArcRotateCamera(
                     "camera",
                     Math.PI / 2,
                     Math.PI / 2.5,
-                    4,
+                    5, // Increased radius for better view
                     BABYLON.Vector3.Zero(),
                     scene
                 )
-                // Disable controls for thumbnail, only auto-rotate
-                // camera.attachControl(canvasRef.current, true) 
+                camera.lowerRadiusLimit = 3
+                camera.upperRadiusLimit = 10
                 camera.useAutoRotationBehavior = true
                 if (camera.autoRotationBehavior) {
-                    camera.autoRotationBehavior.idleRotationSpeed = 1.0
+                    camera.autoRotationBehavior.idleRotationSpeed = 0.5
                 }
 
-                // Lights
+                // Better Lighting - Hemisphere + Directional for depth
                 const hemiLight = new BABYLON.HemisphericLight("hemi", new BABYLON.Vector3(0, 1, 0), scene)
                 hemiLight.intensity = 0.8
+                hemiLight.specular = new BABYLON.Color3(0.2, 0.2, 0.2)
 
                 const dirLight = new BABYLON.DirectionalLight("dir", new BABYLON.Vector3(-1, -2, -1), scene)
-                dirLight.position = new BABYLON.Vector3(20, 40, 20)
-                dirLight.intensity = 1.2
+                dirLight.intensity = 0.6
 
                 // Load Model
                 try {
                     const result = await BABYLON.SceneLoader.ImportMeshAsync("", "", modelUrl, scene)
                     const rootMesh = result.meshes[0]
 
-                    // Normalize Scale & Position
+                    // Normalize Scale & Position - auto-center
                     const hierarchy = rootMesh.getHierarchyBoundingVectors(true)
                     const size = hierarchy.max.subtract(hierarchy.min)
                     const maxDim = Math.max(size.x, size.y, size.z)
-                    const targetSize = 2.5
+                    const targetSize = 3 // Slightly larger for better visibility
                     const scale = targetSize / maxDim
                     const center = hierarchy.min.add(hierarchy.max).scale(0.5)
 
@@ -112,11 +115,24 @@ export function MarketplaceModelViewer({ modelUrl, className = "" }: Marketplace
                     rootMesh.position = center.scale(-scale)
                     rootMesh.rotation = BABYLON.Vector3.Zero()
 
+                    // Optimize meshes
+                    result.meshes.forEach(m => {
+                        m.isPickable = false
+                        m.doNotSyncBoundingInfo = true
+                        m.alwaysSelectAsActiveMesh = true
+                    })
+
+
                 } catch (err) {
                     console.error("Failed to load model", err)
                 }
 
                 setIsLoading(false)
+
+                // Start render loop immediately
+                engine.runRenderLoop(() => {
+                    scene.render()
+                })
 
                 const handleResize = () => engine.resize()
                 window.addEventListener("resize", handleResize)
