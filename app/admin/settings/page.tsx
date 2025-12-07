@@ -2,108 +2,203 @@
 
 import { useState } from "react"
 import { AdminHeader } from "@/components/admin/admin-header"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { Separator } from "@/components/ui/separator"
 import { Switch } from "@/components/ui/switch"
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import { useAuth } from "@/lib/auth-context"
 import { toast } from "sonner"
+import { Loader2, Palette, User, Bell, Shield } from "lucide-react"
+import { useTheme } from "next-themes"
 
 export default function SettingsPage() {
-  const [settings, setSettings] = useState({
-    appwriteEndpoint: process.env.NEXT_PUBLIC_APPWRITE_ENDPOINT || "",
-    appwriteProjectId: process.env.NEXT_PUBLIC_APPWRITE_PROJECT_ID || "",
-    enableRealtime: true,
-    enableSnapshots: true,
-    enableGifExport: false,
+  const { user } = useAuth()
+  const { setTheme, theme } = useTheme()
+  const [isLoading, setIsLoading] = useState(false)
+
+  // Mock state for notification settings
+  const [notifications, setNotifications] = useState({
+    emailResult: true,
+    emailMarketing: false,
+    securityAlerts: true,
   })
 
-  const handleSave = () => {
-    toast.success("Settings saved successfully")
+  // Mock state for profile
+  const [profile, setProfile] = useState({
+    name: user?.displayName || "",
+    email: user?.email || "",
+  })
+
+  const handleProfileUpdate = async () => {
+    setIsLoading(true)
+    // Simulate API call
+    await new Promise(resolve => setTimeout(resolve, 1000))
+    toast.success("Profile updated successfully")
+    setIsLoading(false)
   }
 
   return (
     <>
-      <AdminHeader title="Settings" description="Configure your platform settings" />
+      <AdminHeader
+        title="Settings"
+        description="Manage your account settings and preferences."
+      />
 
-      <div className="p-4 lg:p-6 space-y-6 max-w-3xl">
-        {/* Appwrite Configuration */}
-        <Card className="bg-card border-border">
+      <div className="flex-1 space-y-4 p-8 pt-6 max-w-5xl mx-auto w-full">
+        {/* Profile Section */}
+        <Card>
           <CardHeader>
-            <CardTitle>Appwrite Configuration</CardTitle>
-            <CardDescription>Configure your Appwrite backend connection</CardDescription>
+            <div className="flex items-center gap-2">
+              <User className="w-5 h-5 text-primary" />
+              <CardTitle>Profile</CardTitle>
+            </div>
+            <CardDescription>
+              Update your personal information.
+            </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="endpoint">Appwrite Endpoint</Label>
-              <Input
-                id="endpoint"
-                value={settings.appwriteEndpoint}
-                onChange={(e) => setSettings({ ...settings, appwriteEndpoint: e.target.value })}
-                placeholder="https://cloud.appwrite.io/v1"
-                className="bg-secondary border-border font-mono text-sm"
-              />
+            <div className="flex items-center gap-4">
+              <Avatar className="h-16 w-16">
+                <AvatarImage src={user?.photoURL || ""} />
+                <AvatarFallback className="text-lg">
+                  {user?.email?.charAt(0).toUpperCase() || "A"}
+                </AvatarFallback>
+              </Avatar>
+              <Button variant="outline" size="sm">Change Avatar</Button>
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="projectId">Project ID</Label>
-              <Input
-                id="projectId"
-                value={settings.appwriteProjectId}
-                onChange={(e) => setSettings({ ...settings, appwriteProjectId: e.target.value })}
-                placeholder="your-project-id"
-                className="bg-secondary border-border font-mono text-sm"
-              />
+            <Separator />
+            <div className="grid gap-4 md:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="name">Display Name</Label>
+                <Input
+                  id="name"
+                  value={profile.name}
+                  onChange={(e) => setProfile({ ...profile, name: e.target.value })}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="email">Email</Label>
+                <Input
+                  id="email"
+                  value={profile.email}
+                  disabled
+                  className="bg-muted"
+                />
+              </div>
             </div>
-            <p className="text-xs text-muted-foreground">
-              Set these values in your environment variables for production use.
-            </p>
           </CardContent>
+          <CardFooter>
+            <Button onClick={handleProfileUpdate} disabled={isLoading}>
+              {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              Save Changes
+            </Button>
+          </CardFooter>
         </Card>
 
-        {/* Feature Toggles */}
-        <Card className="bg-card border-border">
+        {/* Appearance Section */}
+        <Card>
           <CardHeader>
-            <CardTitle>Feature Toggles</CardTitle>
-            <CardDescription>Enable or disable platform features</CardDescription>
+            <div className="flex items-center gap-2">
+              <Palette className="w-5 h-5 text-primary" />
+              <CardTitle>Appearance</CardTitle>
+            </div>
+            <CardDescription>
+              Customize the look and feel of the dashboard.
+            </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-6">
+          <CardContent className="space-y-4">
             <div className="flex items-center justify-between">
-              <div>
-                <Label>Realtime Updates</Label>
-                <p className="text-sm text-muted-foreground">Sync configuration changes in real-time</p>
+              <div className="space-y-0.5">
+                <Label className="text-base">Theme Mode</Label>
+                <p className="text-sm text-muted-foreground">
+                  Select your preferred theme for the interface.
+                </p>
               </div>
-              <Switch
-                checked={settings.enableRealtime}
-                onCheckedChange={(checked) => setSettings({ ...settings, enableRealtime: checked })}
-              />
-            </div>
-            <div className="flex items-center justify-between">
-              <div>
-                <Label>Snapshot Export</Label>
-                <p className="text-sm text-muted-foreground">Allow users to download PNG snapshots</p>
+              <div className="flex items-center gap-2 bg-secondary p-1 rounded-lg border border-border">
+                <Button
+                  variant={theme === 'light' ? 'default' : 'ghost'}
+                  size="sm"
+                  onClick={() => setTheme('light')}
+                  className="h-8"
+                >
+                  Light
+                </Button>
+                <Button
+                  variant={theme === 'dark' ? 'default' : 'ghost'}
+                  size="sm"
+                  onClick={() => setTheme('dark')}
+                  className="h-8"
+                >
+                  Dark
+                </Button>
+                <Button
+                  variant={theme === 'system' ? 'default' : 'ghost'}
+                  size="sm"
+                  onClick={() => setTheme('system')}
+                  className="h-8"
+                >
+                  System
+                </Button>
               </div>
-              <Switch
-                checked={settings.enableSnapshots}
-                onCheckedChange={(checked) => setSettings({ ...settings, enableSnapshots: checked })}
-              />
-            </div>
-            <div className="flex items-center justify-between">
-              <div>
-                <Label>GIF Export (Pro)</Label>
-                <p className="text-sm text-muted-foreground">Allow users to export animated GIFs</p>
-              </div>
-              <Switch
-                checked={settings.enableGifExport}
-                onCheckedChange={(checked) => setSettings({ ...settings, enableGifExport: checked })}
-              />
             </div>
           </CardContent>
         </Card>
 
-        {/* Save Button */}
-        <div className="flex justify-end">
-          <Button onClick={handleSave}>Save Settings</Button>
-        </div>
+        {/* Notifications Section */}
+        <Card>
+          <CardHeader>
+            <div className="flex items-center gap-2">
+              <Bell className="w-5 h-5 text-primary" />
+              <CardTitle>Notifications</CardTitle>
+            </div>
+            <CardDescription>
+              Configure how you receive alerts.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="space-y-0.5">
+                <Label className="text-base">Result Emails</Label>
+                <p className="text-sm text-muted-foreground">
+                  Receive emails when a new model is ready.
+                </p>
+              </div>
+              <Switch
+                checked={notifications.emailResult}
+                onCheckedChange={(checked) => setNotifications({ ...notifications, emailResult: checked })}
+              />
+            </div>
+            <Separator />
+            <div className="flex items-center justify-between">
+              <div className="space-y-0.5">
+                <Label className="text-base">Security Alerts</Label>
+                <p className="text-sm text-muted-foreground">
+                  Receive emails about suspicious activity.
+                </p>
+              </div>
+              <Switch
+                checked={notifications.securityAlerts}
+                onCheckedChange={(checked) => setNotifications({ ...notifications, securityAlerts: checked })}
+              />
+            </div>
+            <Separator />
+            <div className="flex items-center justify-between">
+              <div className="space-y-0.5">
+                <Label className="text-base">Marketing Emails</Label>
+                <p className="text-sm text-muted-foreground">
+                  Receive emails about new features and offers.
+                </p>
+              </div>
+              <Switch
+                checked={notifications.emailMarketing}
+                onCheckedChange={(checked) => setNotifications({ ...notifications, emailMarketing: checked })}
+              />
+            </div>
+          </CardContent>
+        </Card>
       </div>
     </>
   )

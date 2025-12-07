@@ -1,6 +1,6 @@
 "use client"
 
-import { FadeIn } from "@/components/ui/motion-wrapper"
+import { FadeIn, FadeInStagger } from "@/components/ui/motion-wrapper"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
@@ -8,6 +8,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Label } from "@/components/ui/label"
 import Link from "next/link"
 import { FAQ } from "@/components/faq"
+import { FiverrIcon, CheckIcon } from "@/components/icons"
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 
 export default function ContactPage() {
     return (
@@ -15,26 +17,25 @@ export default function ContactPage() {
             <div className="max-w-6xl mx-auto grid md:grid-cols-2 gap-12">
 
                 <FadeIn>
-                    <h1 className="text-5xl font-bold mb-6">Let's build something amazing</h1>
-                    <p className="text-xl text-muted-foreground mb-12">
-                        I help businesses and individuals bring their ideas to life with high-quality web solutions.
+                    <h1 className="text-5xl font-bold mb-6 tracking-tight">Let's build something <span className="text-primary">extraordinary</span></h1>
+                    <p className="text-xl text-muted-foreground mb-12 leading-relaxed">
+                        I help businesses and individuals bring their ideas to life with high-quality, custom web solutions. From 3D configurators to full-scale e-commerce platforms.
                     </p>
 
                     <div className="space-y-8">
-                        <div className="flex items-start gap-6 p-6 rounded-2xl bg-secondary/5 border border-primary/10">
-                            <div className="w-20 h-20 rounded-full overflow-hidden border-2 border-primary/20 shrink-0">
-                                <img
-                                    src="https://enis-gjini.netlify.app/assets/profile.jpg"
-                                    alt="Enis Gjini"
-                                    className="w-full h-full object-cover"
-                                />
-                            </div>
-                            <div>
+                        <div className="flex items-start gap-6 p-6 rounded-2xl bg-secondary/5 border border-primary/10 relative overflow-hidden group">
+                            <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
+                            <Avatar className="w-20 h-20 border-2 border-primary/20 shrink-0 z-10">
+                                <AvatarImage src="https://enis-gjini.netlify.app/assets/profile.jpg" alt="Enis Gjini" />
+                                <AvatarFallback>EG</AvatarFallback>
+                            </Avatar>
+                            <div className="z-10">
                                 <h3 className="font-bold text-xl mb-1">Enis Gjini</h3>
                                 <p className="text-muted-foreground mb-4">Full Stack Developer</p>
                                 <div className="flex flex-wrap gap-3">
                                     <Link href="https://www.fiverr.com/enisgjini" target="_blank" rel="noopener noreferrer">
-                                        <Button size="sm" className="bg-[#1DBF73] hover:bg-[#19a463] text-white font-bold rounded-full">
+                                        <Button size="sm" className="bg-[#1DBF73] hover:bg-[#19a463] text-white font-bold rounded-full gap-2">
+                                            <FiverrIcon className="w-4 h-4" />
                                             Hire me on Fiverr
                                         </Button>
                                     </Link>
@@ -47,33 +48,48 @@ export default function ContactPage() {
                             </div>
                         </div>
 
-                        <div className="space-y-6">
+                        <div className="space-y-8">
                             <div>
-                                <h3 className="font-bold text-lg mb-2">Direct Contact</h3>
-                                <a href="mailto:egjini17@gmail.com" className="text-lg text-primary hover:underline">
-                                    egjini17@gmail.com
-                                </a>
+                                <h3 className="font-bold text-lg mb-4">What I can help you with:</h3>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    {[
+                                        "3D Configurator Development",
+                                        "Interactive Landing Pages",
+                                        "React / Next.js Web Apps",
+                                        "Custom E-commerce Solutions",
+                                        "UI/UX Design Implementation",
+                                        "Performance Optimization"
+                                    ].map((service) => (
+                                        <div key={service} className="flex items-center gap-2 text-muted-foreground">
+                                            <CheckIcon className="w-4 h-4 text-primary" />
+                                            <span className="text-sm">{service}</span>
+                                        </div>
+                                    ))}
+                                </div>
                             </div>
 
-                            <div>
-                                <h3 className="font-bold text-lg mb-2">Services</h3>
-                                <ul className="list-disc list-inside text-muted-foreground space-y-1">
-                                    <li>3D Configurator Development</li>
-                                    <li>Full Stack Web Applications</li>
-                                    <li>Interactive Landing Pages</li>
-                                    <li>Custom E-commerce Solutions</li>
-                                </ul>
+                            <div className="p-6 rounded-xl bg-card border border-border">
+                                <div className="flex items-center gap-4 mb-3">
+                                    <FiverrIcon className="w-8 h-8 text-[#1DBF73]" />
+                                    <div>
+                                        <p className="font-bold">Top Rated Service</p>
+                                        <p className="text-xs text-muted-foreground">Verified Freelancer on Fiverr</p>
+                                    </div>
+                                </div>
+                                <p className="text-sm text-muted-foreground">
+                                    Check out my profile for verified reviews and past project showcases.
+                                </p>
                             </div>
                         </div>
                     </div>
                 </FadeIn>
 
                 <FadeIn delay={0.2}>
-                    <Card className="bg-secondary/5 border-primary/10">
+                    <Card className="bg-secondary/5 border-primary/10 sticky top-32">
                         <CardHeader>
                             <CardTitle className="text-2xl">Request a Quote</CardTitle>
                             <CardDescription>
-                                Tell me about your project and I'll get back to you with an estimate.
+                                Tell me about your project and I'll get back to you with an estimate within 24 hours.
                             </CardDescription>
                         </CardHeader>
                         <CardContent>
@@ -134,7 +150,7 @@ export default function ContactPage() {
                                     />
                                 </div>
                                 <Button type="submit" className="w-full text-base font-bold h-12">
-                                    Get Quote
+                                    Get Free Quote
                                 </Button>
                             </form>
                         </CardContent>

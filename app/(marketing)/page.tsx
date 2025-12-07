@@ -427,14 +427,7 @@ export default function HomePage() {
       </section>
 
       {/* Testimonials (New) */}
-      <section className="py-24 px-4 bg-background border-t border-primary/5">
-        <div className="max-w-6xl mx-auto">
-          <FadeIn>
-            <h2 className="text-3xl md:text-5xl font-bold text-center mb-16">Loved by Innovators</h2>
-          </FadeIn>
-          <Testimonials />
-        </div>
-      </section>
+      <Testimonials />
 
       {/* FAQ (New) */}
       <section className="py-24 px-4 bg-secondary/5 border-t border-primary/5">

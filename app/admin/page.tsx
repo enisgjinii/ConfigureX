@@ -8,11 +8,15 @@ import { StatsCard } from "@/components/admin/stats-card"
 import { ModelCard } from "@/components/admin/model-card"
 import { ClientCard } from "@/components/admin/client-card"
 import { Button } from "@/components/ui/button"
-import { CubeIcon, UsersIcon, EyeIcon, CodeIcon } from "@/components/icons"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { CubeIcon, UsersIcon, EyeIcon, CodeIcon, PlusIcon } from "@/components/icons"
 import { toast } from "sonner"
 import { useAuth } from "@/lib/auth-context"
-import { Loader2 } from "lucide-react"
+import { Loader2, Users, FileBox, Cuboid, Activity, TrendingUp, CreditCard, DollarSign } from "lucide-react"
 import { firestoreService, type ClientData, type ModelData } from "@/lib/firestore"
+import { OverviewChart, ModelsDistributionChart } from "@/components/admin/analytics/charts"
+import { ActivityFeed } from "@/components/admin/activity-feed"
 import { parseModelData } from "@/lib/model-helpers"
 
 export default function AdminDashboard() {
@@ -30,21 +34,14 @@ export default function AdminDashboard() {
         // TODO: Migrating to Firestore. Appwrite services commented out.
         // const [clientsRes, modelsRes] = await Promise.all([clientService.list(user.uid), modelService.list()])
         // setClients(clientsRes.documents)
-        // setModels(modelsRes.documents)
-
-        // Mock data for now or empty
-        // setClients([])
-        // setModels([])
-
         const [clientsData, modelsData] = await Promise.all([
           firestoreService.getClients(user.uid),
-          firestoreService.getModels()
+          firestoreService.getModels(),
         ])
-
         setClients(clientsData)
         setModels(modelsData)
       } catch (error) {
-        console.log("[v0] Error fetching dashboard data:", error)
+        console.log("[v0] Error fetching data:", error)
         toast.error("Failed to load dashboard data")
       } finally {
         setIsLoading(false)
@@ -54,125 +51,134 @@ export default function AdminDashboard() {
     fetchData()
   }, [user])
 
-  const stats = {
-    totalModels: models.length,
-    totalClients: clients.length,
-    totalViews: "0",
-    embeds: clients.length,
-  }
-
-  const recentModels = models.slice(0, 3).map((model) => {
-    const parsed = parseModelData(model)
-    return {
-      id: model.id!,
-      name: model.name,
-      materialsCount: parsed.materials.length,
-      colorsCount: parsed.materials.reduce((acc, mat) => acc + mat.colors.length, 0),
-    }
-  })
-
-  const recentClients = clients.slice(0, 2).map((client) => ({
-    id: client.id!,
+  // Process data for charts
+  const modelsPerClient = clients.map(client => ({
     name: client.name,
-    email: client.email,
-    plan: client.subscriptionPlan,
-    modelsCount: models.filter((m) => m.clientId === client.id).length,
-  }))
-
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center h-96">
-        <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
-      </div>
-    )
-  }
+    value: models.filter(m => m.clientId === client.id).length
+  })).filter(item => item.value > 0).slice(0, 5) // Top 5 clients
 
   return (
     <>
-      <AdminHeader title="Dashboard" description="Overview of your 3D configurator platform" />
+      <AdminHeader title="Dashboard" description="Overview of your 3D configuration platform" />
 
-      <div className="p-4 lg:p-6 space-y-6">
-        {/* Stats */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <StatsCard title="Total Models" value={stats.totalModels} icon={CubeIcon} description="All uploaded models" />
-          <StatsCard title="Active Clients" value={stats.totalClients} icon={UsersIcon} description="Client accounts" />
-          <StatsCard title="Total Views" value={stats.totalViews} icon={EyeIcon} description="Last 30 days" />
-          <StatsCard title="Active Embeds" value={stats.embeds} icon={CodeIcon} />
-        </div>
+      <div className="flex-1 space-y-4 p-4 lg:p-6 pt-6">
+        <Tabs defaultValue="overview" className="space-y-4">
+          <TabsList>
+            <TabsTrigger value="overview">Overview</TabsTrigger>
+            <TabsTrigger value="analytics" disabled>
+              Analytics
+            </TabsTrigger>
+            <TabsTrigger value="reports" disabled>
+              Reports
+            </TabsTrigger>
+            <TabsTrigger value="notifications" disabled>
+              Notifications
+            </TabsTrigger>
+          </TabsList>
 
-        {/* Recent Models */}
-        <div>
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-lg font-semibold">Recent Models</h2>
-            <Link href="/admin/models">
-              <Button variant="ghost" size="sm">
-                View All
-              </Button>
-            </Link>
-          </div>
-          {recentModels.length > 0 ? (
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {recentModels.map((model) => (
-                <ModelCard
-                  key={model.id}
-                  id={model.id}
-                  name={model.name}
-                  materialsCount={model.materialsCount}
-                  colorsCount={model.colorsCount}
-                  onView={() => window.open(`/demo?model=${model.id}`, "_blank")}
-                  onEdit={() => router.push("/admin/models")}
-                />
-              ))}
+          <TabsContent value="overview" className="space-y-4">
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+              <Card className="bg-gradient-to-br from-card to-secondary/20">
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium">Total Revenue</CardTitle>
+                  <DollarSign className="h-4 w-4 text-muted-foreground" />
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold">$45,231.89</div>
+                  <p className="text-xs text-muted-foreground">+20.1% from last month</p>
+                </CardContent>
+              </Card>
+              <Card className="bg-gradient-to-br from-card to-secondary/20">
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium">Subscriptions</CardTitle>
+                  <Users className="h-4 w-4 text-muted-foreground" />
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold">+{clients.length}</div>
+                  <p className="text-xs text-muted-foreground">+180.1% from last month</p>
+                </CardContent>
+              </Card>
+              <Card className="bg-gradient-to-br from-card to-secondary/20">
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium">Active Models</CardTitle>
+                  <Cuboid className="h-4 w-4 text-muted-foreground" />
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold">+{models.length}</div>
+                  <p className="text-xs text-muted-foreground">+19% from last month</p>
+                </CardContent>
+              </Card>
+              <Card className="bg-gradient-to-br from-card to-secondary/20">
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium">Active Now</CardTitle>
+                  <Activity className="h-4 w-4 text-muted-foreground" />
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold">+573</div>
+                  <p className="text-xs text-muted-foreground">+201 since last hour</p>
+                </CardContent>
+              </Card>
             </div>
-          ) : (
-            <div className="text-center py-8 text-muted-foreground">
-              No models yet.{" "}
-              <Link href="/admin/models" className="text-primary hover:underline">
-                Upload your first model
-              </Link>
-            </div>
-          )}
-        </div>
 
-        {/* Recent Clients */}
-        <div>
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-lg font-semibold">Recent Clients</h2>
-            <Link href="/admin/clients">
-              <Button variant="ghost" size="sm">
-                View All
-              </Button>
-            </Link>
-          </div>
-          {recentClients.length > 0 ? (
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {recentClients.map((client) => (
-                <ClientCard
-                  key={client.id}
-                  id={client.id}
-                  name={client.name}
-                  email={client.email}
-                  plan={client.plan}
-                  modelsCount={client.modelsCount}
-                  onView={() => router.push(`/admin/clients/${client.id}`)}
-                  onEmbed={() => {
-                    navigator.clipboard.writeText(
-                      `<script src="${window.location.origin}/embed.js" data-client="${client.id}"></script>`,
-                    )
-                    toast.success("Embed code copied!")
-                  }}
-                />
-              ))}
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">
+              <Card className="col-span-4">
+                <CardHeader>
+                  <CardTitle>Overview</CardTitle>
+                  <CardDescription>Monthly revenue analysis for the current year.</CardDescription>
+                </CardHeader>
+                <CardContent className="pl-2">
+                  <OverviewChart />
+                </CardContent>
+              </Card>
+              <Card className="col-span-3">
+                <CardHeader>
+                  <CardTitle>Models Distribution</CardTitle>
+                  <CardDescription>
+                    Usage by top clients
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <ModelsDistributionChart data={modelsPerClient} />
+                </CardContent>
+              </Card>
             </div>
-          ) : (
-            <div className="text-center py-8 text-muted-foreground">
-              No clients yet.{" "}
-              <Link href="/admin/clients" className="text-primary hover:underline">
-                Add your first client
-              </Link>
+
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">
+              <Card className="col-span-4">
+                <CardHeader>
+                  <CardTitle>Recent Activity</CardTitle>
+                  <CardDescription>
+                    Latest actions across your platform.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <ActivityFeed />
+                </CardContent>
+              </Card>
+
+              <Card className="col-span-3">
+                <CardHeader>
+                  <CardTitle>Quick Actions</CardTitle>
+                  <CardDescription>Common tasks</CardDescription>
+                </CardHeader>
+                <CardContent className="grid gap-2">
+                  <Button variant="outline" className="w-full justify-start" onClick={() => window.location.href = '/admin/models'}>
+                    <Cuboid className="mr-2 h-4 w-4" />
+                    Upload New Model
+                  </Button>
+                  <Button variant="outline" className="w-full justify-start" onClick={() => window.location.href = '/admin/clients'}>
+                    <Users className="mr-2 h-4 w-4" />
+                    Add New Client
+                  </Button>
+                  <Button variant="outline" className="w-full justify-start" onClick={() => window.location.href = '/admin/settings'}>
+                    <CreditCard className="mr-2 h-4 w-4" />
+                    Manage Subscription
+                  </Button>
+                </CardContent>
+              </Card>
             </div>
-          )}
-        </div>
+          </TabsContent>
+        </Tabs>
       </div>
     </>
   )
