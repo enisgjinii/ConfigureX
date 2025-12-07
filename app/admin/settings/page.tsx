@@ -41,13 +41,17 @@ export default function SettingsPage() {
   }
 
   return (
-    <>
-      <AdminHeader
-        title="Settings"
-        description="Manage your account settings and preferences."
-      />
+    <div className="space-y-8">
+      <AdminHeader />
 
-      <div className="flex-1 space-y-4 p-8 pt-6 max-w-5xl mx-auto w-full">
+      <div className="flex flex-col md:flex-row justify-between items-end md:items-center gap-4 mb-8">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">Settings</h1>
+          <p className="text-muted-foreground mt-1">Manage your account settings and preferences.</p>
+        </div>
+      </div>
+
+      <div className="flex-1 space-y-4 max-w-5xl mx-auto w-full">
         {/* Profile Section */}
         <Card>
           <CardHeader>
@@ -200,6 +204,6 @@ export default function SettingsPage() {
           </CardContent>
         </Card>
       </div>
-    </>
+    </div>
   )
 }

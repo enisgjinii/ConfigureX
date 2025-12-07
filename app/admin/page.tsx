@@ -59,8 +59,14 @@ export default function AdminDashboard() {
 
   return (
     <>
-      <AdminHeader title="Dashboard" description="Overview of your 3D configuration platform" />
+      <AdminHeader />
 
+      <div className="mb-8">
+        <h1 className="text-3xl font-bold tracking-tight text-foreground">Dashboard</h1>
+        <p className="text-muted-foreground mt-1">Welcome back, {user?.displayName?.split(" ")[0] || "Admin"}! Here's what's happening today.</p>
+      </div>
+
+      {/* Stats Cards */}
       <div className="flex-1 space-y-4 p-4 lg:p-6 pt-6">
         <Tabs defaultValue="overview" className="space-y-4">
           <TabsList>

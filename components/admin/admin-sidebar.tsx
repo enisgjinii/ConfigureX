@@ -4,11 +4,16 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { cn } from "@/lib/utils"
 import { Logo, HomeIcon, CubeIcon, UsersIcon, SettingsIcon, CodeIcon } from "@/components/icons"
+import { ShoppingBag, BarChart3, Users, Download } from "lucide-react"
 
 const navItems = [
   { href: "/admin", label: "Dashboard", icon: HomeIcon },
   { href: "/admin/models", label: "Models", icon: CubeIcon },
   { href: "/admin/clients", label: "Clients", icon: UsersIcon },
+  { href: "/admin/marketplace", label: "Marketplace", icon: ShoppingBag },
+  { href: "/admin/analytics", label: "Analytics", icon: BarChart3 },
+  { href: "/admin/teams", label: "Teams", icon: Users },
+  { href: "/admin/export", label: "Export Studio", icon: Download },
   { href: "/admin/embed", label: "Embed", icon: CodeIcon },
   { href: "/admin/settings", label: "Settings", icon: SettingsIcon },
 ]
@@ -17,18 +22,23 @@ export function AdminSidebar() {
   const pathname = usePathname()
 
   return (
-    <aside className="w-64 border-r border-border bg-sidebar min-h-screen flex flex-col">
+    <aside className="w-64 h-[calc(100vh-2rem)] m-4 flex flex-col rounded-3xl border border-border/40 bg-white/80 backdrop-blur-xl shadow-2xl relative overflow-hidden">
+      {/* Glossy Overlay - Subtle for white */}
+      <div className="absolute inset-0 bg-gradient-to-br from-white/40 to-transparent pointer-events-none" />
+
       {/* Logo */}
-      <div className="p-4 border-b border-sidebar-border">
-        <Link href="/admin" className="flex items-center gap-2">
-          <Logo className="w-8 h-8 text-primary" />
-          <span className="font-bold text-lg text-sidebar-foreground">ConfigureX</span>
+      <div className="p-6 border-b border-border/10 relative z-10">
+        <Link href="/admin" className="flex items-center gap-3 group">
+          <div className="bg-gradient-to-br from-primary to-primary/80 p-2 rounded-xl group-hover:scale-105 transition-transform shadow-lg shadow-primary/20">
+            <Logo className="w-6 h-6 text-white" />
+          </div>
+          <span className="font-bold text-xl tracking-tight text-foreground group-hover:text-primary transition-colors">ConfigureX</span>
         </Link>
       </div>
 
       {/* Navigation */}
-      <nav className="flex-1 p-4">
-        <ul className="space-y-1">
+      <nav className="flex-1 px-4 py-6 relative z-10 overflow-y-auto">
+        <ul className="space-y-2">
           {navItems.map((item) => {
             const isActive = pathname === item.href || (item.href !== "/admin" && pathname.startsWith(item.href))
             return (
@@ -36,14 +46,15 @@ export function AdminSidebar() {
                 <Link
                   href={item.href}
                   className={cn(
-                    "flex items-center gap-3 px-3 py-2 rounded-lg transition-colors",
+                    "flex items-center gap-3 px-4 py-3 rounded-2xl transition-all duration-300 group relative overflow-hidden",
                     isActive
-                      ? "bg-sidebar-accent text-sidebar-accent-foreground"
-                      : "text-sidebar-foreground/70 hover:text-sidebar-foreground hover:bg-sidebar-accent/50",
+                      ? "bg-primary text-primary-foreground shadow-lg shadow-primary/25 font-semibold"
+                      : "text-muted-foreground hover:text-foreground hover:bg-black/5"
                   )}
                 >
-                  <item.icon className="w-5 h-5" />
-                  {item.label}
+                  <item.icon className={cn("w-5 h-5 transition-transform group-hover:scale-110", isActive && "animate-pulse")} />
+                  <span className="relative z-10">{item.label}</span>
+                  {isActive && <div className="absolute inset-0 bg-gradient-to-r from-white/20 to-transparent opacity-20" />}
                 </Link>
               </li>
             )
@@ -52,9 +63,9 @@ export function AdminSidebar() {
       </nav>
 
       {/* Footer */}
-      <div className="p-4 border-t border-sidebar-border">
-        <Link href="/" className="text-sm text-sidebar-foreground/50 hover:text-sidebar-foreground transition-colors">
-          ← Back to Website
+      <div className="p-6 border-t border-border/10 relative z-10 bg-black/5">
+        <Link href="/" className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors group">
+          <span className="group-hover:-translate-x-1 transition-transform">←</span> Back to Website
         </Link>
       </div>
     </aside>

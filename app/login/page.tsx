@@ -52,33 +52,44 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center p-4">
-      <Card className="w-full max-w-md bg-card border-border">
-        <CardHeader className="text-center">
-          <div className="flex justify-center mb-4">
-            <Logo className="w-12 h-12 text-primary" />
+    <div className="min-h-screen bg-black flex items-center justify-center p-4 relative overflow-hidden">
+      {/* Background decorations */}
+      <div className="absolute top-0 left-1/4 w-[500px] h-[500px] bg-primary/20 rounded-full blur-[100px] animate-pulse" />
+      <div className="absolute bottom-0 right-1/4 w-[500px] h-[500px] bg-blue-500/10 rounded-full blur-[100px] animate-pulse delay-1000" />
+
+      {/* Grid Pattern */}
+      <div className="absolute inset-0 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-20 pointer-events-none"></div>
+
+      <Card className="w-full max-w-md bg-zinc-900/50 backdrop-blur-xl border-white/10 shadow-2xl relative z-10 overflow-hidden">
+        <div className="absolute inset-0 bg-gradient-to-br from-white/5 to-transparent pointer-events-none" />
+
+        <CardHeader className="text-center pb-2 pt-8">
+          <div className="flex justify-center mb-6">
+            <div className="bg-primary/10 p-4 rounded-2xl shadow-lg shadow-primary/20 border border-primary/20">
+              <Logo className="w-10 h-10 text-primary" />
+            </div>
           </div>
-          <CardTitle className="text-2xl">Welcome back</CardTitle>
-          <CardDescription>Sign in to your ConfigureX account</CardDescription>
+          <CardTitle className="text-3xl font-bold tracking-tight text-white">Welcome back</CardTitle>
+          <CardDescription className="text-zinc-400">Sign in to your ConfigureX account</CardDescription>
         </CardHeader>
         <form onSubmit={handleSubmit}>
-          <CardContent className="space-y-4">
+          <CardContent className="space-y-5 px-8">
             <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
+              <Label htmlFor="email" className="text-zinc-300">Email</Label>
               <Input
                 id="email"
                 type="email"
                 placeholder="you@example.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="bg-secondary border-border"
+                className="bg-black/50 border-white/10 text-white placeholder:text-zinc-500 focus:border-primary/50 focus:ring-primary/20 transition-all h-11"
                 required
               />
             </div>
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <Label htmlFor="password">Password</Label>
-                <Link href="#" className="text-xs text-primary hover:underline">
+                <Label htmlFor="password" className="text-zinc-300">Password</Label>
+                <Link href="#" className="text-xs text-primary hover:text-primary/80 transition-colors">
                   Forgot password?
                 </Link>
               </div>
@@ -88,13 +99,13 @@ export default function LoginPage() {
                 placeholder="••••••••"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="bg-secondary border-border"
+                className="bg-black/50 border-white/10 text-white placeholder:text-zinc-500 focus:border-primary/50 focus:ring-primary/20 transition-all h-11"
                 required
               />
             </div>
           </CardContent>
-          <CardFooter className="flex flex-col gap-4">
-            <Button type="submit" className="w-full" disabled={isLoading || isGoogleLoading}>
+          <CardFooter className="flex flex-col gap-4 px-8 pb-8 pt-2">
+            <Button type="submit" className="w-full h-11 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold shadow-lg shadow-primary/20 transition-all hover:scale-[1.02]" disabled={isLoading || isGoogleLoading}>
               {isLoading ? (
                 <>
                   <Loader2 className="w-4 h-4 mr-2 animate-spin" />
@@ -105,19 +116,19 @@ export default function LoginPage() {
               )}
             </Button>
 
-            <div className="relative">
+            <div className="relative my-2">
               <div className="absolute inset-0 flex items-center">
-                <span className="w-full border-t border-muted" />
+                <span className="w-full border-t border-white/10" />
               </div>
               <div className="relative flex justify-center text-xs uppercase">
-                <span className="bg-card px-2 text-muted-foreground">Or continue with</span>
+                <span className="bg-zinc-900/50 px-2 text-zinc-500 backdrop-blur-sm">Or continue with</span>
               </div>
             </div>
 
             <Button
               type="button"
               variant="outline"
-              className="w-full border-border bg-secondary hover:bg-secondary/80"
+              className="w-full h-11 border-white/10 bg-white/5 hover:bg-white/10 text-white transition-all hover:scale-[1.02]"
               onClick={handleGoogleLogin}
               disabled={isLoading || isGoogleLoading}
             >
@@ -146,15 +157,22 @@ export default function LoginPage() {
               Google
             </Button>
 
-            <p className="text-sm text-muted-foreground text-center">
+            <p className="text-sm text-zinc-400 text-center mt-4">
               {"Don't have an account? "}
-              <Link href="/register" className="text-primary hover:underline">
+              <Link href="/register" className="text-primary hover:text-primary/80 font-medium transition-colors hover:underline">
                 Sign up
               </Link>
             </p>
           </CardFooter>
         </form>
       </Card>
+
+      {/* Footer Links */}
+      <div className="absolute bottom-6 flex gap-6 text-sm text-zinc-500 z-10">
+        <Link href="/" className="hover:text-zinc-300 transition-colors">Home</Link>
+        <Link href="#" className="hover:text-zinc-300 transition-colors">Privacy</Link>
+        <Link href="#" className="hover:text-zinc-300 transition-colors">Terms</Link>
+      </div>
     </div>
   )
 }

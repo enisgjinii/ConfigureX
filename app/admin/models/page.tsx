@@ -180,19 +180,21 @@ export default function ModelsPage() {
   }
 
   return (
-    <>
-      <AdminHeader
-        title="Models"
-        description="Manage your 3D models"
-        action={
-          <Button onClick={() => setUploadOpen(true)}>
-            <PlusIcon className="w-4 h-4 mr-2" />
-            Upload Model
-          </Button>
-        }
-      />
+    <div className="space-y-8">
+      <AdminHeader />
 
-      <div className="p-4 lg:p-6 space-y-6">
+      <div className="flex flex-col md:flex-row justify-between items-end md:items-center gap-4 mb-8">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">Models</h1>
+          <p className="text-muted-foreground mt-1">Manage your 3D models.</p>
+        </div>
+        <Button onClick={() => setUploadOpen(true)}>
+          <PlusIcon className="w-4 h-4 mr-2" />
+          Upload Model
+        </Button>
+      </div>
+
+      <div className="space-y-6">
         <div className="relative max-w-md">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input
@@ -232,6 +234,6 @@ export default function ModelsPage() {
         model={selectedModel}
         onSave={handleSaveConfig}
       />
-    </>
+    </div>
   )
 }

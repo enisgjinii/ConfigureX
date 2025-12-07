@@ -119,19 +119,21 @@ export default function ClientsPage() {
   }
 
   return (
-    <>
-      <AdminHeader
-        title="Clients"
-        description="Manage your client accounts"
-        action={
-          <Button onClick={() => setAddOpen(true)}>
-            <PlusIcon className="w-4 h-4 mr-2" />
-            Add Client
-          </Button>
-        }
-      />
+    <div className="space-y-8">
+      <AdminHeader />
 
-      <div className="p-4 lg:p-6 space-y-6">
+      <div className="flex flex-col md:flex-row justify-between items-end md:items-center gap-4 mb-8">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">Clients</h1>
+          <p className="text-muted-foreground mt-1">Manage your client accounts.</p>
+        </div>
+        <Button onClick={() => setAddOpen(true)}>
+          <PlusIcon className="w-4 h-4 mr-2" />
+          Add Client
+        </Button>
+      </div>
+
+      <div className="space-y-6">
         {/* Search */}
         <div className="relative max-w-md">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
@@ -173,6 +175,6 @@ export default function ClientsPage() {
       </div>
 
       <AddClientDialog open={addOpen} onOpenChange={setAddOpen} onAdd={handleAdd} />
-    </>
+    </div>
   )
 }

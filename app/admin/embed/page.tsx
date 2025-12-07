@@ -67,10 +67,17 @@ export default function EmbedPage() {
   }, [selectedClient, selectedModel])
 
   return (
-    <>
-      <AdminHeader title="Embed Generator" description="Generate embed codes for your clients' websites" />
+    <div className="space-y-8">
+      <AdminHeader />
 
-      <div className="p-4 lg:p-6 space-y-6">
+      <div className="flex flex-col md:flex-row justify-between items-end md:items-center gap-4 mb-8">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">Embed Generator</h1>
+          <p className="text-muted-foreground mt-1">Generate embed codes for your clients' websites.</p>
+        </div>
+      </div>
+
+      <div className="space-y-6">
         <div className="grid lg:grid-cols-2 gap-6">
           {/* Configuration */}
           <div className="space-y-6">
@@ -197,6 +204,6 @@ export default function EmbedPage() {
           </Card>
         </div>
       </div>
-    </>
+    </div>
   )
 }

@@ -8,6 +8,8 @@ import {
   signOut,
   signInWithPopup,
   updateProfile,
+  setPersistence,
+  browserLocalPersistence,
   type User
 } from "firebase/auth"
 import { auth, googleProvider } from "./firebase"
@@ -36,10 +38,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const login = async (email: string, password: string) => {
+    await setPersistence(auth, browserLocalPersistence)
     await signInWithEmailAndPassword(auth, email, password)
   }
 
   const loginWithGoogle = async () => {
+    await setPersistence(auth, browserLocalPersistence)
     await signInWithPopup(auth, googleProvider)
   }
 

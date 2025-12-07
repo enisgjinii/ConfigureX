@@ -1,115 +1,92 @@
-import { useState } from "react"
-import { useRouter } from "next/navigation"
+"use client"
+
 import { Button } from "@/components/ui/button"
-import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { Input } from "@/components/ui/input"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import { AdminSidebar } from "./admin-sidebar"
-import { MenuIcon } from "@/components/icons"
-import { Bell, User, Settings, LogOut } from "lucide-react"
 import { useAuth } from "@/lib/auth-context"
+import Link from "next/link"
+import { Separator } from "@/components/ui/separator"
+import { usePathname } from "next/navigation"
+import { Bell, Search, Settings, LogOut, User, Menu } from "lucide-react"
 
-interface AdminHeaderProps {
-  title: string
-  description?: string
-  action?: React.ReactNode
-}
-
-export function AdminHeader({ title, description, action }: AdminHeaderProps) {
-  const [mobileOpen, setMobileOpen] = useState(false)
+export function AdminHeader() {
   const { user, logout } = useAuth()
-  const router = useRouter()
+  const pathname = usePathname()
 
-  const handleLogout = async () => {
-    await logout()
-    router.push("/login")
-  }
+  // Simple breadcrumb logic
+  const segments = pathname.split('/').filter(Boolean)
+  const breadcrumbs = segments.map((segment, index) => {
+    const href = `/${segments.slice(0, index + 1).join('/')}`
+    return { label: segment.charAt(0).toUpperCase() + segment.slice(1), href }
+  })
 
   return (
-    <header className="border-b border-border bg-card px-4 py-4 lg:px-6">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-4">
-          {/* Mobile menu trigger */}
-          <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-            <SheetTrigger asChild className="lg:hidden">
-              <Button variant="ghost" size="icon">
-                <MenuIcon className="w-5 h-5" />
-              </Button>
-            </SheetTrigger>
-            <SheetContent side="left" className="p-0 w-64">
-              <AdminSidebar />
-            </SheetContent>
-          </Sheet>
-
-          <div>
-            <h1 className="text-xl font-semibold">{title}</h1>
-            {description && <p className="text-sm text-muted-foreground">{description}</p>}
+    <header className="flex items-center justify-between py-4 mb-6">
+      {/* Breadcrumbs (Floated & Rounded) */}
+      <div className="flex items-center gap-2 bg-white/50 backdrop-blur-md px-4 py-2 rounded-full border border-white/20 shadow-sm">
+        <Link href="/admin" className="text-sm font-medium text-muted-foreground hover:text-primary transition-colors">
+          Admin
+        </Link>
+        {breadcrumbs.length > 1 && breadcrumbs.slice(1).map((crumb, index) => (
+          <div key={crumb.href} className="flex items-center gap-2">
+            <span className="text-muted-foreground/40">/</span>
+            <Link href={crumb.href} className={`text-sm font-medium transition-colors ${index === breadcrumbs.length - 2 ? "text-foreground font-semibold" : "text-muted-foreground hover:text-primary"}`}>
+              {crumb.label}
+            </Link>
           </div>
+        ))}
+      </div>
+
+      <div className="flex items-center gap-4">
+        {/* Search */}
+        <div className="bg-white/50 backdrop-blur-sm rounded-full px-3 py-1.5 border border-white/20 shadow-sm flex items-center gap-2 w-64 focus-within:ring-2 focus-within:ring-primary/20 transition-all">
+          <Search className="w-4 h-4 text-muted-foreground" />
+          <input
+            type="text"
+            placeholder="Search..."
+            className="bg-transparent border-none outline-none text-sm w-full placeholder:text-muted-foreground/60"
+          />
         </div>
 
-        <div className="flex items-center gap-4">
-          {action && <div>{action}</div>}
+        {/* Notifications */}
+        <Button variant="ghost" size="icon" className="rounded-full w-10 h-10 bg-white/50 backdrop-blur-sm hover:bg-white/80 border border-white/20 shadow-sm relative">
+          <Bell className="w-5 h-5" />
+          <span className="absolute top-2 right-2 w-2 h-2 bg-red-500 rounded-full animate-pulse" />
+        </Button>
 
-          {/* Notifications */}
-          <Popover>
-            <PopoverTrigger asChild>
-              <Button variant="ghost" size="icon" className="relative">
-                <Bell className="w-5 h-5" />
-                <span className="absolute top-2 right-2 w-2 h-2 bg-red-500 rounded-full" />
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-80 p-0" align="end">
-              <div className="p-4 font-medium border-b border-border">Notifications</div>
-              <div className="p-2">
-                <div className="p-2 hover:bg-muted/50 rounded-md cursor-pointer transition-colors">
-                  <p className="text-sm font-medium">New Client Signed Up</p>
-                  <p className="text-xs text-muted-foreground">Acme Corp just registered.</p>
-                </div>
-                <div className="p-2 hover:bg-muted/50 rounded-md cursor-pointer transition-colors">
-                  <p className="text-sm font-medium">Model Uploaded</p>
-                  <p className="text-xs text-muted-foreground">Chair V2 was added by John.</p>
-                </div>
-              </div>
-            </PopoverContent>
-          </Popover>
-
-          {/* User Menu */}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" className="relative h-8 w-8 rounded-full">
-                <Avatar className="h-8 w-8">
-                  <AvatarImage src={user?.photoURL || ""} alt={user?.displayName || "User"} />
-                  <AvatarFallback>{user?.email?.charAt(0).toUpperCase()}</AvatarFallback>
-                </Avatar>
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent className="w-56" align="end" forceMount>
-              <DropdownMenuLabel className="font-normal">
-                <div className="flex flex-col space-y-1">
-                  <p className="text-sm font-medium leading-none">{user?.displayName || "Admin User"}</p>
-                  <p className="text-xs leading-none text-muted-foreground">
-                    {user?.email}
-                  </p>
-                </div>
-              </DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={() => router.push("/admin/settings")}>
-                <User className="mr-2 h-4 w-4" />
-                <span>Profile</span>
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => router.push("/admin/settings")}>
-                <Settings className="mr-2 h-4 w-4" />
-                <span>Settings</span>
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={handleLogout} className="text-red-500 focus:text-red-500">
+        {/* User Menu */}
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button variant="ghost" className="relative h-10 w-10 rounded-full p-0 overflow-hidden border-2 border-white/50 shadow-md">
+              <Avatar className="h-full w-full">
+                <AvatarImage src={user?.photoURL || ""} alt={user?.displayName || "User"} />
+                <AvatarFallback className="bg-gradient-to-br from-primary to-primary/60 text-white font-bold">
+                  {user?.displayName ? user.displayName.substring(0, 2).toUpperCase() : "AD"}
+                </AvatarFallback>
+              </Avatar>
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-56" align="end" forceMount>
+            <div className="flex flex-col space-y-1 p-2">
+              <p className="text-sm font-medium leading-none">{user?.displayName}</p>
+              <p className="text-xs leading-none text-muted-foreground truncate">{user?.email}</p>
+            </div>
+            <Separator className="my-2" />
+            <div className="p-2 space-y-1">
+              <Link href="/admin/settings">
+                <Button variant="ghost" className="w-full justify-start h-8 px-2 text-sm">
+                  <Settings className="mr-2 h-4 w-4" />
+                  Settings
+                </Button>
+              </Link>
+              <Button variant="ghost" className="w-full justify-start h-8 px-2 text-sm text-red-500 hover:text-red-600 hover:bg-red-50" onClick={logout}>
                 <LogOut className="mr-2 h-4 w-4" />
-                <span>Log out</span>
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
+                Log out
+              </Button>
+            </div>
+          </PopoverContent>
+        </Popover>
       </div>
     </header>
   )
