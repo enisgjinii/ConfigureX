@@ -4,6 +4,8 @@ import { Geist, Geist_Mono } from "next/font/google"
 import { Analytics } from "@vercel/analytics/next"
 import { Toaster } from "@/components/ui/sonner"
 import { AuthProvider } from "@/lib/auth-context"
+import { ThemeProvider } from "@/components/theme-provider"
+import { CursorProvider, CustomCursor } from "@/components/ui/custom-cursor"
 import "./globals.css"
 
 const _geist = Geist({ subsets: ["latin"] })
@@ -38,11 +40,21 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="en" className="dark">
-      <body className={`font-sans antialiased`}>
-        <AuthProvider>{children}</AuthProvider>
-        <Toaster />
-        <Analytics />
+    <html lang="en" className="dark scroll-smooth" suppressHydrationWarning>
+      <body className={`${_geist.className} ${(_geistMono as any).variable || _geistMono.className} font-sans antialiased min-h-screen flex flex-col`}>
+        <ThemeProvider
+          attribute="class"
+          defaultTheme="dark"
+          enableSystem
+          disableTransitionOnChange
+        >
+          <CursorProvider>
+            <CustomCursor />
+            <AuthProvider>{children}</AuthProvider>
+            <Toaster />
+            <Analytics />
+          </CursorProvider>
+        </ThemeProvider>
       </body>
     </html>
   )
