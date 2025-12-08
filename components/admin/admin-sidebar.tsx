@@ -18,13 +18,16 @@ const navItems = [
   { href: "/admin/settings", label: "Settings", icon: SettingsIcon },
 ]
 
-export function AdminSidebar() {
+export function AdminSidebar({ mobile = false }: { mobile?: boolean }) {
   const pathname = usePathname()
 
   return (
-    <aside className="w-64 h-[calc(100vh-2rem)] m-4 flex flex-col rounded-3xl border border-border/40 bg-white/80 backdrop-blur-xl shadow-2xl relative overflow-hidden">
-      {/* Glossy Overlay - Subtle for white */}
-      <div className="absolute inset-0 bg-gradient-to-br from-white/40 to-transparent pointer-events-none" />
+    <aside className={cn(
+      "flex flex-col relative overflow-hidden",
+      mobile ? "w-full h-full bg-background" : "w-64 h-[calc(100vh-2rem)] m-4 rounded-3xl border border-border/40 bg-white/80 backdrop-blur-xl shadow-2xl"
+    )}>
+      {/* Glossy Overlay - Subtle for white - Only on desktop */}
+      {!mobile && <div className="absolute inset-0 bg-gradient-to-br from-white/40 to-transparent pointer-events-none" />}
 
       {/* Logo */}
       <div className="p-6 border-b border-border/10 relative z-10">

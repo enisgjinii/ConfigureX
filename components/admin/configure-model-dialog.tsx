@@ -87,9 +87,9 @@ export function ConfigureModelDialog({ open, onOpenChange, model, onSave }: Conf
       materials.map((m) =>
         m.id === materialId
           ? {
-              ...m,
-              colors: [...m.colors, { id: Date.now().toString(), name: newColorName, hex: newColorHex }],
-            }
+            ...m,
+            colors: [...m.colors, { id: Date.now().toString(), name: newColorName, hex: newColorHex }],
+          }
           : m,
       ),
     )
@@ -155,7 +155,7 @@ export function ConfigureModelDialog({ open, onOpenChange, model, onSave }: Conf
                   </div>
                 </CardHeader>
                 <CardContent className="space-y-3">
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div className="space-y-1">
                       <Label className="text-xs">Display Name</Label>
                       <Input
@@ -236,7 +236,7 @@ export function ConfigureModelDialog({ open, onOpenChange, model, onSave }: Conf
               <Card key={area.id} className="bg-secondary border-border">
                 <CardContent className="pt-4">
                   <div className="flex items-start justify-between gap-4">
-                    <div className="grid grid-cols-2 gap-3 flex-1">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 flex-1">
                       <div className="space-y-1">
                         <Label className="text-xs">Area Name</Label>
                         <Input

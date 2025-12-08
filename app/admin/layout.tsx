@@ -51,7 +51,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               </Button>
             </SheetTrigger>
             <SheetContent side="left" className="p-0 w-[280px]">
-              <AdminSidebar />
+              <AdminSidebar mobile={true} />
             </SheetContent>
           </Sheet>
           <div className="font-bold text-lg">ConfigureX</div>
