@@ -1,56 +1,14 @@
 import { NextResponse } from 'next/server';
-import fs from 'fs';
-import path from 'path';
-
-// Helper to get category from filename
-const getCategory = (filename: string) => {
-    const lower = filename.toLowerCase();
-
-    const categories = {
-        "Furniture": ["sofa", "chair", "table", "desk", "stool", "cabinet", "shelf", "bed", "lamp", "couch", "seating"],
-        "Fashion": ["shirt", "pant", "hoodie", "skirt", "dress", "jacket", "shoe", "sneaker", "bra", "dungaree", "trench", "coat", "pullover", "jersey", "t-shirt", "shorts", "wear"],
-        "Accessories": ["bag", "backpack", "watch", "glasses", "ring", "chain", "necklace", "hat", "cap", "beanie", "jewelry", "purse", "wallet"],
-        "Electronics": ["phone", "laptop", "computer", "screen", "monitor", "tv", "camera", "console", "keyboard", "mouse", "air conditioner", "device"],
-        "Vehicles": ["car", "bike", "bicycle", "porsche", "truck", "van", "scooter", "motor", "vehicle", "wheel"],
-        "Sports": ["ball", "bat", "racket", "gym", "dumbell", "weight", "surf", "skate", "ski", "snowboard", "baseball", "soccer", "basketball", "volleyball", "football"],
-        "Food & Drink": ["cup", "mug", "bottle", "can", "fruit", "vegetable", "pizza", "burger", "drink", "food"],
-        "Architecture": ["house", "building", "room", "wall", "floor", "door", "window", "roof", "structure"],
-    }
-
-    for (const [category, keywords] of Object.entries(categories)) {
-        if (keywords.some(keyword => lower.includes(keyword))) {
-            return category;
-        }
-    }
-
-    return 'Misc';
-};
+// @ts-ignore
+import modelsData from '@/lib/models-data.json';
 
 export async function GET() {
     try {
-        const modelsDir = path.join(process.cwd(), 'public/models');
-
-        if (!fs.existsSync(modelsDir)) {
-            return NextResponse.json({ assets: [] });
-        }
-
-        const files = fs.readdirSync(modelsDir);
-        const supportedExtensions = ['.glb', '.gltf', '.obj', '.stl', '.fbx'];
-
-        const assets = files
-            .filter(file => supportedExtensions.some(ext => file.toLowerCase().endsWith(ext)))
-            .map((file, index) => ({
-                id: 100 + index,
-                title: file.replace(/-/g, ' ').replace(/\.[^/.]+$/, "").replace(/_/g, ' '), // Remove extension and replace separators
-                price: "25 EUR",
-                modelUrl: `/models/${file}`,
-                category: getCategory(file),
-                format: path.extname(file).toLowerCase().replace('.', '').toUpperCase()
-            }));
-
-        return NextResponse.json({ assets });
+        // Data is pre-generated at build time to avoid Vercel function size limits
+        // caused by bundling the entire public/models directory.
+        return NextResponse.json({ assets: modelsData });
     } catch (error) {
-        console.error('Error scanning models:', error);
-        return NextResponse.json({ error: 'Failed to scan models' }, { status: 500 });
+        console.error('Error serving models:', error);
+        return NextResponse.json({ error: 'Failed to load models' }, { status: 500 });
     }
 }
