@@ -1,26 +1,35 @@
-"use client"
+"use client";
 
-import { BabylonViewer } from "./babylon-viewer"
-import { ConfiguratorPanel } from "./configurator-panel"
-import { Logo } from "@/components/icons"
+import { BabylonViewer } from "./babylon-viewer";
+import { ConfiguratorPanel } from "./configurator-panel";
+import { Logo } from "@/components/icons";
 
 interface ProductConfiguratorProps {
-  modelUrl?: string
-  clientName?: string
-  brandColor?: string
+  modelUrl?: string;
+  clientName?: string;
+  brandColor?: string;
 }
 
-export function ProductConfigurator({ modelUrl, clientName = "ConfigureX", brandColor }: ProductConfiguratorProps) {
+export function ProductConfigurator({
+  modelUrl,
+  clientName = "ConfigureX",
+  brandColor,
+}: ProductConfiguratorProps) {
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
       <header className="border-b border-border px-4 py-3">
         <div className="max-w-7xl mx-auto flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Logo className="w-8 h-8" style={{ color: brandColor || "var(--primary)" }} />
+            <Logo
+              className="w-8 h-8"
+              style={{ color: brandColor || "var(--primary)" }}
+            />
             <span className="font-semibold text-lg">{clientName}</span>
           </div>
-          <p className="text-sm text-muted-foreground hidden sm:block">3D Product Configurator</p>
+          <p className="text-sm text-muted-foreground hidden sm:block">
+            3D Product Configurator
+          </p>
         </div>
       </header>
 
@@ -45,5 +54,5 @@ export function ProductConfigurator({ modelUrl, clientName = "ConfigureX", brand
         </div>
       </main>
     </div>
-  )
+  );
 }

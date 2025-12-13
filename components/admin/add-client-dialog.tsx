@@ -1,6 +1,6 @@
-"use client"
+"use client";
 
-import { useState } from "react"
+import { useState } from "react";
 import {
   Dialog,
   DialogContent,
@@ -8,41 +8,58 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 interface AddClientDialogProps {
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  onAdd: (data: { name: string; email: string; plan: "basic" | "pro" | "business"; themeColor: string }) => void
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onAdd: (data: {
+    name: string;
+    email: string;
+    plan: "basic" | "pro" | "business";
+    themeColor: string;
+  }) => void;
 }
 
-export function AddClientDialog({ open, onOpenChange, onAdd }: AddClientDialogProps) {
-  const [name, setName] = useState("")
-  const [email, setEmail] = useState("")
-  const [plan, setPlan] = useState<"basic" | "pro" | "business">("basic")
-  const [themeColor, setThemeColor] = useState("#000000")
+export function AddClientDialog({
+  open,
+  onOpenChange,
+  onAdd,
+}: AddClientDialogProps) {
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [plan, setPlan] = useState<"basic" | "pro" | "business">("basic");
+  const [themeColor, setThemeColor] = useState("#000000");
 
   const handleSubmit = () => {
     if (name && email) {
-      onAdd({ name, email, plan, themeColor })
-      setName("")
-      setEmail("")
-      setPlan("basic")
-      setThemeColor("#000000")
-      onOpenChange(false)
+      onAdd({ name, email, plan, themeColor });
+      setName("");
+      setEmail("");
+      setPlan("basic");
+      setThemeColor("#000000");
+      onOpenChange(false);
     }
-  }
+  };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Add New Client</DialogTitle>
-          <DialogDescription>Create a new client account to manage their configurators.</DialogDescription>
+          <DialogDescription>
+            Create a new client account to manage their configurators.
+          </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4 py-4">
@@ -71,7 +88,10 @@ export function AddClientDialog({ open, onOpenChange, onAdd }: AddClientDialogPr
 
           <div className="space-y-2">
             <Label htmlFor="plan">Subscription Plan</Label>
-            <Select value={plan} onValueChange={(v) => setPlan(v as "basic" | "pro" | "business")}>
+            <Select
+              value={plan}
+              onValueChange={(v) => setPlan(v as "basic" | "pro" | "business")}
+            >
               <SelectTrigger className="bg-secondary border-border">
                 <SelectValue placeholder="Select plan" />
               </SelectTrigger>
@@ -112,5 +132,5 @@ export function AddClientDialog({ open, onOpenChange, onAdd }: AddClientDialogPr
         </DialogFooter>
       </DialogContent>
     </Dialog>
-  )
+  );
 }

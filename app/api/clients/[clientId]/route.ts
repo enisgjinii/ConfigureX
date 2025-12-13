@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server"
+import { NextResponse } from "next/server";
 
 // Demo client data - in production this would query Appwrite
 const DEMO_CLIENTS: Record<string, any> = {
@@ -26,16 +26,19 @@ const DEMO_CLIENTS: Record<string, any> = {
     subscriptionPlan: "pro",
     models: ["ring-deluxe"],
   },
-}
+};
 
-export async function GET(request: Request, { params }: { params: Promise<{ clientId: string }> }) {
-  const { clientId } = await params
+export async function GET(
+  request: Request,
+  { params }: { params: Promise<{ clientId: string }> },
+) {
+  const { clientId } = await params;
 
-  const client = DEMO_CLIENTS[clientId]
+  const client = DEMO_CLIENTS[clientId];
 
   if (!client) {
-    return NextResponse.json({ error: "Client not found" }, { status: 404 })
+    return NextResponse.json({ error: "Client not found" }, { status: 404 });
   }
 
-  return NextResponse.json(client)
+  return NextResponse.json(client);
 }

@@ -1,5 +1,5 @@
-import { ProductConfigurator } from "@/components/viewer/product-configurator"
+import { ProductConfigurator } from "@/components/viewer/product-configurator";
 
 export default function DemoPage() {
-  return <ProductConfigurator clientName="Demo Store" />
+  return <ProductConfigurator clientName="Demo Store" />;
 }

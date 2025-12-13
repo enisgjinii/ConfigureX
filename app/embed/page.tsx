@@ -1,6 +1,6 @@
-import { redirect } from "next/navigation"
+import { redirect } from "next/navigation";
 
 export default function EmbedIndexPage() {
   // Redirect to demo embed if no client specified
-  redirect("/embed/default")
+  redirect("/embed/default");
 }

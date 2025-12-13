@@ -1,85 +1,100 @@
-"use client"
+"use client";
 
-import { useState, useEffect } from "react"
-import Link from "next/link"
-import { useParams, useRouter } from "next/navigation"
-import { AdminHeader } from "@/components/admin/admin-header"
-import { ModelCard } from "@/components/admin/model-card"
-import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { ChevronLeft, ArrowLeft, Mail, Calendar, Palette, CodeIcon, Loader2 } from "lucide-react"
-import { toast } from "sonner"
-import { useAuth } from "@/lib/auth-context"
-import { firestoreService, type ClientData, type ModelData } from "@/lib/firestore"
-import { parseModelData } from "@/lib/model-helpers"
+import { useState, useEffect } from "react";
+import Link from "next/link";
+import { useParams, useRouter } from "next/navigation";
+import { AdminHeader } from "@/components/admin/admin-header";
+import { ModelCard } from "@/components/admin/model-card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  ChevronLeft,
+  ArrowLeft,
+  Mail,
+  Calendar,
+  Palette,
+  CodeIcon,
+  Loader2,
+} from "lucide-react";
+import { toast } from "sonner";
+import { useAuth } from "@/lib/auth-context";
+import {
+  firestoreService,
+  type ClientData,
+  type ModelData,
+} from "@/lib/firestore";
+import { parseModelData } from "@/lib/model-helpers";
 
 interface ClientModelItem {
-  id: string
-  name: string
-  materialsCount: number
-  colorsCount: number
+  id: string;
+  name: string;
+  materialsCount: number;
+  colorsCount: number;
 }
 
 export default function ClientDetailPage() {
-  const params = useParams()
-  const router = useRouter()
-  const { user } = useAuth()
-  const clientId = params.clientId as string
+  const params = useParams();
+  const router = useRouter();
+  const { user } = useAuth();
+  const clientId = params.clientId as string;
 
-  const [client, setClient] = useState<ClientData | null>(null)
-  const [clientModels, setClientModels] = useState<ClientModelItem[]>([])
-  const [isLoading, setIsLoading] = useState(true)
+  const [client, setClient] = useState<ClientData | null>(null);
+  const [clientModels, setClientModels] = useState<ClientModelItem[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     const fetchData = async () => {
-      if (!user) return
+      if (!user) return;
 
       try {
         const [clientData, modelsData] = await Promise.all([
           firestoreService.getClient(clientId),
           firestoreService.getModelsByClientId(clientId),
-        ])
+        ]);
 
         if (!clientData) {
-          toast.error("Client not found")
-          router.push("/admin/clients")
-          return
+          toast.error("Client not found");
+          router.push("/admin/clients");
+          return;
         }
 
-        setClient(clientData)
+        setClient(clientData);
 
         const parsed = modelsData.map((model) => {
-          const data = parseModelData(model)
+          const data = parseModelData(model);
           return {
             id: model.id!,
             name: model.name,
             materialsCount: data.materials.length,
-            colorsCount: data.materials.reduce((acc, mat) => acc + mat.colors.length, 0),
-          }
-        })
+            colorsCount: data.materials.reduce(
+              (acc, mat) => acc + mat.colors.length,
+              0,
+            ),
+          };
+        });
 
-        setClientModels(parsed)
+        setClientModels(parsed);
       } catch (error) {
-        console.log("[v0] Error fetching client:", error)
-        toast.error("Failed to load client data")
+        console.log("[v0] Error fetching client:", error);
+        toast.error("Failed to load client data");
       } finally {
-        setIsLoading(false)
+        setIsLoading(false);
       }
-    }
+    };
 
-    fetchData()
-  }, [user, clientId, router])
+    fetchData();
+  }, [user, clientId, router]);
 
   if (isLoading) {
     return (
       <div className="flex items-center justify-center h-96">
         <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
       </div>
-    )
+    );
   }
 
-  if (!client) return null
+  if (!client) return null;
 
   return (
     <>
@@ -101,8 +116,8 @@ export default function ClientDetailPage() {
             onClick={() => {
               navigator.clipboard.writeText(
                 `<script src="${window.location.origin}/embed.js" data-client="${client.id}"></script>`,
-              )
-              toast.success("Embed code copied!")
+              );
+              toast.success("Embed code copied!");
             }}
           >
             <CodeIcon className="w-4 h-4 mr-2" />
@@ -133,7 +148,13 @@ export default function ClientDetailPage() {
               <div className="pt-4 border-t border-border space-y-3">
                 <div className="flex justify-between items-center">
                   <span className="text-sm text-muted-foreground">Plan</span>
-                  <Badge variant={client.subscriptionPlan === "business" ? "default" : "secondary"}>
+                  <Badge
+                    variant={
+                      client.subscriptionPlan === "business"
+                        ? "default"
+                        : "secondary"
+                    }
+                  >
                     {client.subscriptionPlan.toUpperCase()}
                   </Badge>
                 </div>
@@ -143,7 +164,9 @@ export default function ClientDetailPage() {
                   </span>
                   <span className="text-sm">
                     {client.createdAt?.seconds
-                      ? new Date(client.createdAt.seconds * 1000).toLocaleDateString()
+                      ? new Date(
+                          client.createdAt.seconds * 1000,
+                        ).toLocaleDateString()
                       : "Unknown"}
                   </span>
                 </div>
@@ -152,8 +175,13 @@ export default function ClientDetailPage() {
                     <Palette className="w-3 h-3" /> Theme
                   </span>
                   <div className="flex items-center gap-2">
-                    <div className="w-3 h-3 rounded-full" style={{ backgroundColor: client.themeColor }} />
-                    <span className="text-sm font-mono">{client.themeColor}</span>
+                    <div
+                      className="w-3 h-3 rounded-full"
+                      style={{ backgroundColor: client.themeColor }}
+                    />
+                    <span className="text-sm font-mono">
+                      {client.themeColor}
+                    </span>
                   </div>
                 </div>
               </div>
@@ -163,7 +191,9 @@ export default function ClientDetailPage() {
 
         <div className="lg:col-span-2 space-y-6">
           <div>
-            <h3 className="text-lg font-semibold mb-4">Assigned Models ({clientModels.length})</h3>
+            <h3 className="text-lg font-semibold mb-4">
+              Assigned Models ({clientModels.length})
+            </h3>
             {clientModels.length > 0 ? (
               <div className="grid sm:grid-cols-2 gap-4">
                 {clientModels.map((model) => (
@@ -173,7 +203,9 @@ export default function ClientDetailPage() {
                     name={model.name}
                     materialsCount={model.materialsCount}
                     colorsCount={model.colorsCount}
-                    onView={() => window.open(`/demo?model=${model.id}`, "_blank")}
+                    onView={() =>
+                      window.open(`/demo?model=${model.id}`, "_blank")
+                    }
                     onEdit={() => router.push("/admin/models")}
                     hideActions
                   />
@@ -181,7 +213,9 @@ export default function ClientDetailPage() {
               </div>
             ) : (
               <div className="text-center py-12 border border-dashed border-border rounded-lg">
-                <p className="text-muted-foreground">No models assigned to this client yet.</p>
+                <p className="text-muted-foreground">
+                  No models assigned to this client yet.
+                </p>
                 <Link href="/admin/models">
                   <Button variant="link">Go to Models to assign</Button>
                 </Link>
@@ -191,5 +225,5 @@ export default function ClientDetailPage() {
         </div>
       </div>
     </>
-  )
+  );
 }

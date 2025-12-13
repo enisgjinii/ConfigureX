@@ -1,55 +1,64 @@
-"use client"
+"use client";
 
-import type React from "react"
-import { useState } from "react"
-import { useRouter } from "next/navigation"
-import Link from "next/link"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
-import { Logo } from "@/components/icons"
-import { toast } from "sonner"
-import { Loader2 } from "lucide-react"
-import { useAuth } from "@/lib/auth-context"
+import type React from "react";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Logo } from "@/components/icons";
+import { toast } from "sonner";
+import { Loader2 } from "lucide-react";
+import { useAuth } from "@/lib/auth-context";
 
 export default function LoginPage() {
-  const router = useRouter()
-  const { login, loginWithGoogle } = useAuth()
-  const [email, setEmail] = useState("")
-  const [password, setPassword] = useState("")
-  const [isLoading, setIsLoading] = useState(false)
-  const [isGoogleLoading, setIsGoogleLoading] = useState(false)
+  const router = useRouter();
+  const { login, loginWithGoogle } = useAuth();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setIsLoading(true)
+    e.preventDefault();
+    setIsLoading(true);
 
     try {
-      await login(email, password)
-      toast.success("Welcome back!")
-      router.push("/admin")
+      await login(email, password);
+      toast.success("Welcome back!");
+      router.push("/admin");
     } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : "Invalid credentials"
-      toast.error(message)
+      const message =
+        error instanceof Error ? error.message : "Invalid credentials";
+      toast.error(message);
     } finally {
-      setIsLoading(false)
+      setIsLoading(false);
     }
-  }
+  };
 
   const handleGoogleLogin = async () => {
-    setIsGoogleLoading(true)
+    setIsGoogleLoading(true);
     try {
-      await loginWithGoogle()
-      toast.success("Welcome back!")
-      router.push("/admin")
+      await loginWithGoogle();
+      toast.success("Welcome back!");
+      router.push("/admin");
     } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : "Failed to login with Google"
-      toast.error(message)
+      const message =
+        error instanceof Error ? error.message : "Failed to login with Google";
+      toast.error(message);
     } finally {
-      setIsGoogleLoading(false)
+      setIsGoogleLoading(false);
     }
-  }
+  };
 
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-4 relative overflow-hidden transition-colors duration-300">
@@ -69,13 +78,19 @@ export default function LoginPage() {
               <Logo className="w-10 h-10 text-primary" />
             </div>
           </div>
-          <CardTitle className="text-3xl font-bold tracking-tight text-foreground">Welcome back</CardTitle>
-          <CardDescription className="text-muted-foreground">Sign in to your ConfigureX account</CardDescription>
+          <CardTitle className="text-3xl font-bold tracking-tight text-foreground">
+            Welcome back
+          </CardTitle>
+          <CardDescription className="text-muted-foreground">
+            Sign in to your ConfigureX account
+          </CardDescription>
         </CardHeader>
         <form onSubmit={handleSubmit}>
           <CardContent className="space-y-5 px-8">
             <div className="space-y-2">
-              <Label htmlFor="email" className="text-foreground">Email</Label>
+              <Label htmlFor="email" className="text-foreground">
+                Email
+              </Label>
               <Input
                 id="email"
                 type="email"
@@ -88,8 +103,13 @@ export default function LoginPage() {
             </div>
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <Label htmlFor="password" className="text-foreground">Password</Label>
-                <Link href="#" className="text-xs text-primary hover:text-primary/80 transition-colors">
+                <Label htmlFor="password" className="text-foreground">
+                  Password
+                </Label>
+                <Link
+                  href="#"
+                  className="text-xs text-primary hover:text-primary/80 transition-colors"
+                >
                   Forgot password?
                 </Link>
               </div>
@@ -105,7 +125,11 @@ export default function LoginPage() {
             </div>
           </CardContent>
           <CardFooter className="flex flex-col gap-4 px-8 pb-8 pt-2">
-            <Button type="submit" className="w-full h-11 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold shadow-lg shadow-primary/20 transition-all hover:scale-[1.02]" disabled={isLoading || isGoogleLoading}>
+            <Button
+              type="submit"
+              className="w-full h-11 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold shadow-lg shadow-primary/20 transition-all hover:scale-[1.02]"
+              disabled={isLoading || isGoogleLoading}
+            >
               {isLoading ? (
                 <>
                   <Loader2 className="w-4 h-4 mr-2 animate-spin" />
@@ -121,7 +145,9 @@ export default function LoginPage() {
                 <span className="w-full border-t border-border" />
               </div>
               <div className="relative flex justify-center text-xs uppercase">
-                <span className="bg-card px-2 text-muted-foreground backdrop-blur-sm rounded-full">Or continue with</span>
+                <span className="bg-card px-2 text-muted-foreground backdrop-blur-sm rounded-full">
+                  Or continue with
+                </span>
               </div>
             </div>
 
@@ -159,7 +185,10 @@ export default function LoginPage() {
 
             <p className="text-sm text-muted-foreground text-center mt-4">
               {"Don't have an account? "}
-              <Link href="/register" className="text-primary hover:text-primary/80 font-medium transition-colors hover:underline">
+              <Link
+                href="/register"
+                className="text-primary hover:text-primary/80 font-medium transition-colors hover:underline"
+              >
                 Sign up
               </Link>
             </p>
@@ -169,10 +198,16 @@ export default function LoginPage() {
 
       {/* Footer Links */}
       <div className="absolute bottom-6 flex gap-6 text-sm text-muted-foreground z-10">
-        <Link href="/" className="hover:text-foreground transition-colors">Home</Link>
-        <Link href="#" className="hover:text-foreground transition-colors">Privacy</Link>
-        <Link href="#" className="hover:text-foreground transition-colors">Terms</Link>
+        <Link href="/" className="hover:text-foreground transition-colors">
+          Home
+        </Link>
+        <Link href="#" className="hover:text-foreground transition-colors">
+          Privacy
+        </Link>
+        <Link href="#" className="hover:text-foreground transition-colors">
+          Terms
+        </Link>
       </div>
     </div>
-  )
+  );
 }

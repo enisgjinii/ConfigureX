@@ -1,45 +1,51 @@
-"use client"
+"use client";
 
-import { useRef, useState } from "react"
-import { motion } from "framer-motion"
-import { useCursor } from "./custom-cursor"
+import { useRef, useState } from "react";
+import { motion } from "framer-motion";
+import { useCursor } from "./custom-cursor";
 
-export const MagneticButton = ({ children, className }: { children: React.ReactNode, className?: string }) => {
-    const ref = useRef<HTMLDivElement>(null)
-    const [position, setPosition] = useState({ x: 0, y: 0 })
-    const { setCursorVariant } = useCursor()
+export const MagneticButton = ({
+  children,
+  className,
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) => {
+  const ref = useRef<HTMLDivElement>(null);
+  const [position, setPosition] = useState({ x: 0, y: 0 });
+  const { setCursorVariant } = useCursor();
 
-    const handleMouse = (e: React.MouseEvent<HTMLDivElement>) => {
-        const { clientX, clientY } = e
-        const { height, width, left, top } = ref.current!.getBoundingClientRect()
-        const middleX = clientX - (left + width / 2)
-        const middleY = clientY - (top + height / 2)
-        setPosition({ x: middleX * 0.2, y: middleY * 0.2 }) // Adjust multiplier for strength
-    }
+  const handleMouse = (e: React.MouseEvent<HTMLDivElement>) => {
+    const { clientX, clientY } = e;
+    const { height, width, left, top } = ref.current!.getBoundingClientRect();
+    const middleX = clientX - (left + width / 2);
+    const middleY = clientY - (top + height / 2);
+    setPosition({ x: middleX * 0.2, y: middleY * 0.2 }); // Adjust multiplier for strength
+  };
 
-    const reset = () => {
-        setPosition({ x: 0, y: 0 })
-        setCursorVariant("default")
-    }
+  const reset = () => {
+    setPosition({ x: 0, y: 0 });
+    setCursorVariant("default");
+  };
 
-    const handleMouseEnter = () => {
-        setCursorVariant("button")
-    }
+  const handleMouseEnter = () => {
+    setCursorVariant("button");
+  };
 
-    const { x, y } = position
+  const { x, y } = position;
 
-    return (
-        <motion.div
-            style={{ position: "relative" }}
-            ref={ref}
-            onMouseMove={handleMouse}
-            onMouseLeave={reset}
-            onMouseEnter={handleMouseEnter}
-            animate={{ x, y }}
-            transition={{ type: "spring", stiffness: 350, damping: 5, mass: 0.5 }}
-            className={className}
-        >
-            {children}
-        </motion.div>
-    )
-}
+  return (
+    <motion.div
+      style={{ position: "relative" }}
+      ref={ref}
+      onMouseMove={handleMouse}
+      onMouseLeave={reset}
+      onMouseEnter={handleMouseEnter}
+      animate={{ x, y }}
+      transition={{ type: "spring", stiffness: 350, damping: 5, mass: 0.5 }}
+      className={className}
+    >
+      {children}
+    </motion.div>
+  );
+};

@@ -1,31 +1,52 @@
-"use client"
+"use client";
 
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
-import { UsersIcon, EyeIcon, TrashIcon, SettingsIcon, CodeIcon } from "@/components/icons"
-import { MoreVertical } from "lucide-react"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  UsersIcon,
+  EyeIcon,
+  TrashIcon,
+  SettingsIcon,
+  CodeIcon,
+} from "@/components/icons";
+import { MoreVertical } from "lucide-react";
 
 interface ClientCardProps {
-  id: string
-  name: string
-  email: string
-  plan: "basic" | "pro" | "business"
-  modelsCount: number
-  onView?: () => void
-  onEdit?: () => void
-  onEmbed?: () => void
-  onDelete?: () => void
+  id: string;
+  name: string;
+  email: string;
+  plan: "basic" | "pro" | "business";
+  modelsCount: number;
+  onView?: () => void;
+  onEdit?: () => void;
+  onEmbed?: () => void;
+  onDelete?: () => void;
 }
 
 const planColors = {
   basic: "bg-secondary text-secondary-foreground",
   pro: "bg-primary/20 text-primary",
   business: "bg-chart-4/20 text-chart-4",
-}
+};
 
-export function ClientCard({ id, name, email, plan, modelsCount, onView, onEdit, onEmbed, onDelete }: ClientCardProps) {
+export function ClientCard({
+  id,
+  name,
+  email,
+  plan,
+  modelsCount,
+  onView,
+  onEdit,
+  onEmbed,
+  onDelete,
+}: ClientCardProps) {
   return (
     <Card className="bg-card border-border hover:border-primary/50 transition-colors">
       <CardHeader className="pb-2">
@@ -64,10 +85,14 @@ export function ClientCard({ id, name, email, plan, modelsCount, onView, onEdit,
       <CardContent>
         <p className="text-sm text-muted-foreground mb-3">{email}</p>
         <div className="flex items-center justify-between">
-          <Badge className={planColors[plan]}>{plan.charAt(0).toUpperCase() + plan.slice(1)}</Badge>
-          <span className="text-sm text-muted-foreground">{modelsCount} models</span>
+          <Badge className={planColors[plan]}>
+            {plan.charAt(0).toUpperCase() + plan.slice(1)}
+          </Badge>
+          <span className="text-sm text-muted-foreground">
+            {modelsCount} models
+          </span>
         </div>
       </CardContent>
     </Card>
-  )
+  );
 }

@@ -1,6 +1,6 @@
-"use client"
+"use client";
 
-import { useState } from "react"
+import { useState } from "react";
 import {
   Dialog,
   DialogContent,
@@ -8,57 +8,62 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { PlusIcon, TrashIcon } from "@/components/icons"
-import { toast } from "sonner"
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { PlusIcon, TrashIcon } from "@/components/icons";
+import { toast } from "sonner";
 
 interface ConfigureModelDialogProps {
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  model: { id: string; name: string } | null
-  onSave: (config: ModelConfiguration) => void
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  model: { id: string; name: string } | null;
+  onSave: (config: ModelConfiguration) => void;
 }
 
 export interface MaterialConfig {
-  id: string
-  name: string
-  meshName: string
-  colors: { id: string; name: string; hex: string }[]
+  id: string;
+  name: string;
+  meshName: string;
+  colors: { id: string; name: string; hex: string }[];
 }
 
 export interface SafeAreaConfig {
-  id: string
-  name: string
-  meshName: string
-  width: number
-  height: number
+  id: string;
+  name: string;
+  meshName: string;
+  width: number;
+  height: number;
 }
 
 export interface ModelConfiguration {
-  materials: MaterialConfig[]
-  safeAreas: SafeAreaConfig[]
-  maxTextLength: number
+  materials: MaterialConfig[];
+  safeAreas: SafeAreaConfig[];
+  maxTextLength: number;
 }
 
 const DEFAULT_COLORS = [
   { id: "1", name: "Black", hex: "#1a1a1a" },
   { id: "2", name: "White", hex: "#f5f5f5" },
   { id: "3", name: "Silver", hex: "#c0c0c0" },
-]
+];
 
-export function ConfigureModelDialog({ open, onOpenChange, model, onSave }: ConfigureModelDialogProps) {
+export function ConfigureModelDialog({
+  open,
+  onOpenChange,
+  model,
+  onSave,
+}: ConfigureModelDialogProps) {
   const [materials, setMaterials] = useState<MaterialConfig[]>([
     { id: "1", name: "Body", meshName: "body", colors: [...DEFAULT_COLORS] },
-  ])
-  const [safeAreas, setSafeAreas] = useState<SafeAreaConfig[]>([])
-  const [maxTextLength, setMaxTextLength] = useState(30)
-  const [newColorHex, setNewColorHex] = useState("#10b981")
-  const [newColorName, setNewColorName] = useState("")
+  ]);
+  const [safeAreas, setSafeAreas] = useState<SafeAreaConfig[]>([]);
+  const [maxTextLength, setMaxTextLength] = useState(30);
+  const [newColorHex, setNewColorHex] = useState("#10b981");
+  const [newColorName, setNewColorName] = useState("");
 
   const addMaterial = () => {
     const newMaterial: MaterialConfig = {
@@ -66,41 +71,54 @@ export function ConfigureModelDialog({ open, onOpenChange, model, onSave }: Conf
       name: `Material ${materials.length + 1}`,
       meshName: `mesh_${materials.length + 1}`,
       colors: [...DEFAULT_COLORS],
-    }
-    setMaterials([...materials, newMaterial])
-  }
+    };
+    setMaterials([...materials, newMaterial]);
+  };
 
   const removeMaterial = (id: string) => {
-    setMaterials(materials.filter((m) => m.id !== id))
-  }
+    setMaterials(materials.filter((m) => m.id !== id));
+  };
 
   const updateMaterial = (id: string, updates: Partial<MaterialConfig>) => {
-    setMaterials(materials.map((m) => (m.id === id ? { ...m, ...updates } : m)))
-  }
+    setMaterials(
+      materials.map((m) => (m.id === id ? { ...m, ...updates } : m)),
+    );
+  };
 
   const addColorToMaterial = (materialId: string) => {
     if (!newColorName.trim()) {
-      toast.error("Please enter a color name")
-      return
+      toast.error("Please enter a color name");
+      return;
     }
     setMaterials(
       materials.map((m) =>
         m.id === materialId
           ? {
-            ...m,
-            colors: [...m.colors, { id: Date.now().toString(), name: newColorName, hex: newColorHex }],
-          }
+              ...m,
+              colors: [
+                ...m.colors,
+                {
+                  id: Date.now().toString(),
+                  name: newColorName,
+                  hex: newColorHex,
+                },
+              ],
+            }
           : m,
       ),
-    )
-    setNewColorName("")
-  }
+    );
+    setNewColorName("");
+  };
 
   const removeColorFromMaterial = (materialId: string, colorId: string) => {
     setMaterials(
-      materials.map((m) => (m.id === materialId ? { ...m, colors: m.colors.filter((c) => c.id !== colorId) } : m)),
-    )
-  }
+      materials.map((m) =>
+        m.id === materialId
+          ? { ...m, colors: m.colors.filter((c) => c.id !== colorId) }
+          : m,
+      ),
+    );
+  };
 
   const addSafeArea = () => {
     const newSafeArea: SafeAreaConfig = {
@@ -109,26 +127,28 @@ export function ConfigureModelDialog({ open, onOpenChange, model, onSave }: Conf
       meshName: `safe_area_${safeAreas.length + 1}`,
       width: 100,
       height: 50,
-    }
-    setSafeAreas([...safeAreas, newSafeArea])
-  }
+    };
+    setSafeAreas([...safeAreas, newSafeArea]);
+  };
 
   const removeSafeArea = (id: string) => {
-    setSafeAreas(safeAreas.filter((s) => s.id !== id))
-  }
+    setSafeAreas(safeAreas.filter((s) => s.id !== id));
+  };
 
   const handleSave = () => {
-    onSave({ materials, safeAreas, maxTextLength })
-    toast.success("Model configuration saved")
-    onOpenChange(false)
-  }
+    onSave({ materials, safeAreas, maxTextLength });
+    toast.success("Model configuration saved");
+    onOpenChange(false);
+  };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Configure Model: {model?.name}</DialogTitle>
-          <DialogDescription>Set up materials, colors, and text safe areas for this 3D model.</DialogDescription>
+          <DialogDescription>
+            Set up materials, colors, and text safe areas for this 3D model.
+          </DialogDescription>
         </DialogHeader>
 
         <Tabs defaultValue="materials" className="mt-4">
@@ -143,7 +163,9 @@ export function ConfigureModelDialog({ open, onOpenChange, model, onSave }: Conf
               <Card key={material.id} className="bg-secondary border-border">
                 <CardHeader className="pb-3">
                   <div className="flex items-center justify-between">
-                    <CardTitle className="text-sm font-medium">{material.name}</CardTitle>
+                    <CardTitle className="text-sm font-medium">
+                      {material.name}
+                    </CardTitle>
                     <Button
                       variant="ghost"
                       size="icon"
@@ -160,7 +182,9 @@ export function ConfigureModelDialog({ open, onOpenChange, model, onSave }: Conf
                       <Label className="text-xs">Display Name</Label>
                       <Input
                         value={material.name}
-                        onChange={(e) => updateMaterial(material.id, { name: e.target.value })}
+                        onChange={(e) =>
+                          updateMaterial(material.id, { name: e.target.value })
+                        }
                         className="h-8 bg-card border-border"
                       />
                     </div>
@@ -168,7 +192,11 @@ export function ConfigureModelDialog({ open, onOpenChange, model, onSave }: Conf
                       <Label className="text-xs">Mesh Name</Label>
                       <Input
                         value={material.meshName}
-                        onChange={(e) => updateMaterial(material.id, { meshName: e.target.value })}
+                        onChange={(e) =>
+                          updateMaterial(material.id, {
+                            meshName: e.target.value,
+                          })
+                        }
                         className="h-8 bg-card border-border font-mono text-xs"
                       />
                     </div>
@@ -186,7 +214,9 @@ export function ConfigureModelDialog({ open, onOpenChange, model, onSave }: Conf
                         >
                           <button
                             className="absolute -top-1 -right-1 w-4 h-4 bg-destructive text-destructive-foreground rounded-full opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center"
-                            onClick={() => removeColorFromMaterial(material.id, color.id)}
+                            onClick={() =>
+                              removeColorFromMaterial(material.id, color.id)
+                            }
                           >
                             <span className="text-xs">×</span>
                           </button>
@@ -223,14 +253,20 @@ export function ConfigureModelDialog({ open, onOpenChange, model, onSave }: Conf
               </Card>
             ))}
 
-            <Button variant="outline" className="w-full bg-transparent" onClick={addMaterial}>
+            <Button
+              variant="outline"
+              className="w-full bg-transparent"
+              onClick={addMaterial}
+            >
               <PlusIcon className="w-4 h-4 mr-2" />
               Add Material
             </Button>
           </TabsContent>
 
           <TabsContent value="safe-areas" className="space-y-4 mt-4">
-            <p className="text-sm text-muted-foreground">Define areas on the model where text engraving is allowed.</p>
+            <p className="text-sm text-muted-foreground">
+              Define areas on the model where text engraving is allowed.
+            </p>
 
             {safeAreas.map((area) => (
               <Card key={area.id} className="bg-secondary border-border">
@@ -242,7 +278,13 @@ export function ConfigureModelDialog({ open, onOpenChange, model, onSave }: Conf
                         <Input
                           value={area.name}
                           onChange={(e) =>
-                            setSafeAreas(safeAreas.map((s) => (s.id === area.id ? { ...s, name: e.target.value } : s)))
+                            setSafeAreas(
+                              safeAreas.map((s) =>
+                                s.id === area.id
+                                  ? { ...s, name: e.target.value }
+                                  : s,
+                              ),
+                            )
                           }
                           className="h-8 bg-card border-border"
                         />
@@ -253,7 +295,11 @@ export function ConfigureModelDialog({ open, onOpenChange, model, onSave }: Conf
                           value={area.meshName}
                           onChange={(e) =>
                             setSafeAreas(
-                              safeAreas.map((s) => (s.id === area.id ? { ...s, meshName: e.target.value } : s)),
+                              safeAreas.map((s) =>
+                                s.id === area.id
+                                  ? { ...s, meshName: e.target.value }
+                                  : s,
+                              ),
                             )
                           }
                           className="h-8 bg-card border-border font-mono text-xs"
@@ -267,7 +313,13 @@ export function ConfigureModelDialog({ open, onOpenChange, model, onSave }: Conf
                           onChange={(e) =>
                             setSafeAreas(
                               safeAreas.map((s) =>
-                                s.id === area.id ? { ...s, width: Number.parseInt(e.target.value) || 0 } : s,
+                                s.id === area.id
+                                  ? {
+                                      ...s,
+                                      width:
+                                        Number.parseInt(e.target.value) || 0,
+                                    }
+                                  : s,
                               ),
                             )
                           }
@@ -282,7 +334,13 @@ export function ConfigureModelDialog({ open, onOpenChange, model, onSave }: Conf
                           onChange={(e) =>
                             setSafeAreas(
                               safeAreas.map((s) =>
-                                s.id === area.id ? { ...s, height: Number.parseInt(e.target.value) || 0 } : s,
+                                s.id === area.id
+                                  ? {
+                                      ...s,
+                                      height:
+                                        Number.parseInt(e.target.value) || 0,
+                                    }
+                                  : s,
                               ),
                             )
                           }
@@ -303,7 +361,11 @@ export function ConfigureModelDialog({ open, onOpenChange, model, onSave }: Conf
               </Card>
             ))}
 
-            <Button variant="outline" className="w-full bg-transparent" onClick={addSafeArea}>
+            <Button
+              variant="outline"
+              className="w-full bg-transparent"
+              onClick={addSafeArea}
+            >
               <PlusIcon className="w-4 h-4 mr-2" />
               Add Safe Area
             </Button>
@@ -315,12 +377,16 @@ export function ConfigureModelDialog({ open, onOpenChange, model, onSave }: Conf
               <Input
                 type="number"
                 value={maxTextLength}
-                onChange={(e) => setMaxTextLength(Number.parseInt(e.target.value) || 0)}
+                onChange={(e) =>
+                  setMaxTextLength(Number.parseInt(e.target.value) || 0)
+                }
                 className="bg-secondary border-border"
                 min={1}
                 max={100}
               />
-              <p className="text-xs text-muted-foreground">Maximum number of characters allowed for text engraving.</p>
+              <p className="text-xs text-muted-foreground">
+                Maximum number of characters allowed for text engraving.
+              </p>
             </div>
           </TabsContent>
         </Tabs>
@@ -333,5 +399,5 @@ export function ConfigureModelDialog({ open, onOpenChange, model, onSave }: Conf
         </DialogFooter>
       </DialogContent>
     </Dialog>
-  )
+  );
 }

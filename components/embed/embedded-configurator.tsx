@@ -1,41 +1,49 @@
-"use client"
+"use client";
 
-import type React from "react"
+import type React from "react";
 
-import { useEffect, useState } from "react"
-import { BabylonViewer } from "@/components/viewer/babylon-viewer"
-import { EmbedConfigPanel } from "./embed-config-panel"
-import { Logo } from "@/components/icons"
-import { Loader2 } from "lucide-react"
+import { useEffect, useState } from "react";
+import { BabylonViewer } from "@/components/viewer/babylon-viewer";
+import { EmbedConfigPanel } from "./embed-config-panel";
+import { Logo } from "@/components/icons";
+import { Loader2 } from "lucide-react";
 
 interface EmbeddedConfiguratorProps {
-  clientId: string
-  modelId?: string
+  clientId: string;
+  modelId?: string;
 }
 
 // Demo client data - in production this would come from Appwrite
-const DEMO_CLIENTS: Record<string, { name: string; themeColor: string; logoUrl?: string }> = {
+const DEMO_CLIENTS: Record<
+  string,
+  { name: string; themeColor: string; logoUrl?: string }
+> = {
   "1": { name: "Luxury Watches Co", themeColor: "#10b981" },
   "2": { name: "SportGear Inc", themeColor: "#0ea5e9" },
   "3": { name: "Fashion Forward", themeColor: "#f97316" },
   default: { name: "ConfigureX Demo", themeColor: "#10b981" },
-}
+};
 
-export function EmbeddedConfigurator({ clientId, modelId }: EmbeddedConfiguratorProps) {
-  const [isLoading, setIsLoading] = useState(true)
-  const [clientData, setClientData] = useState<(typeof DEMO_CLIENTS)[string] | null>(null)
+export function EmbeddedConfigurator({
+  clientId,
+  modelId,
+}: EmbeddedConfiguratorProps) {
+  const [isLoading, setIsLoading] = useState(true);
+  const [clientData, setClientData] = useState<
+    (typeof DEMO_CLIENTS)[string] | null
+  >(null);
 
   useEffect(() => {
     // Simulate fetching client data from Appwrite
     const fetchClientData = async () => {
-      await new Promise((resolve) => setTimeout(resolve, 500))
-      const data = DEMO_CLIENTS[clientId] || DEMO_CLIENTS["default"]
-      setClientData(data)
-      setIsLoading(false)
-    }
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      const data = DEMO_CLIENTS[clientId] || DEMO_CLIENTS["default"];
+      setClientData(data);
+      setIsLoading(false);
+    };
 
-    fetchClientData()
-  }, [clientId])
+    fetchClientData();
+  }, [clientId]);
 
   // Listen for postMessage events from parent window
   useEffect(() => {
@@ -52,26 +60,30 @@ export function EmbeddedConfigurator({ clientId, modelId }: EmbeddedConfigurator
             },
           },
           "*",
-        )
+        );
       }
-    }
+    };
 
-    window.addEventListener("message", handleMessage)
-    return () => window.removeEventListener("message", handleMessage)
-  }, [clientId, modelId])
+    window.addEventListener("message", handleMessage);
+    return () => window.removeEventListener("message", handleMessage);
+  }, [clientId, modelId]);
 
   if (isLoading) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <Loader2 className="w-8 h-8 animate-spin text-primary" />
       </div>
-    )
+    );
   }
 
   return (
     <div
       className="min-h-screen bg-background"
-      style={{ "--client-theme-color": clientData?.themeColor } as React.CSSProperties}
+      style={
+        {
+          "--client-theme-color": clientData?.themeColor,
+        } as React.CSSProperties
+      }
     >
       {/* Minimal header for embed */}
       <header className="border-b border-border px-4 py-2">
@@ -111,5 +123,5 @@ export function EmbeddedConfigurator({ clientId, modelId }: EmbeddedConfigurator
         </a>
       </footer>
     </div>
-  )
+  );
 }

@@ -1,19 +1,19 @@
-"use client"
+"use client";
 
-import type React from "react"
+import type React from "react";
 
-import { useState } from "react"
-import { useConfiguratorStore } from "@/lib/store"
-import { viewerEvents, VIEWER_EVENTS } from "@/lib/viewer-events"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { cn } from "@/lib/utils"
-import { toast } from "sonner"
+import { useState } from "react";
+import { useConfiguratorStore } from "@/lib/store";
+import { viewerEvents, VIEWER_EVENTS } from "@/lib/viewer-events";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
+import { toast } from "sonner";
 
 interface EmbedConfigPanelProps {
-  themeColor?: string
+  themeColor?: string;
 }
 
 // Demo color options
@@ -24,25 +24,26 @@ const DEMO_COLORS = [
   { id: "rose", name: "Rose", hex: "#f43f5e" },
   { id: "slate", name: "Slate", hex: "#64748b" },
   { id: "gold", name: "Gold", hex: "#eab308" },
-]
+];
 
 export function EmbedConfigPanel({ themeColor }: EmbedConfigPanelProps) {
-  const { engravingText, setEngravingText, setMaterialColor } = useConfiguratorStore()
-  const [selectedColor, setSelectedColor] = useState<string | null>(null)
+  const { engravingText, setEngravingText, setMaterialColor } =
+    useConfiguratorStore();
+  const [selectedColor, setSelectedColor] = useState<string | null>(null);
 
   const handleColorSelect = (colorId: string) => {
-    setSelectedColor(colorId)
-    setMaterialColor("body", colorId)
-    viewerEvents.emit(VIEWER_EVENTS.SET_COLOR, colorId)
-  }
+    setSelectedColor(colorId);
+    setMaterialColor("body", colorId);
+    viewerEvents.emit(VIEWER_EVENTS.SET_COLOR, colorId);
+  };
 
   const handleAddToCart = () => {
-    toast.success("Configuration saved! Redirecting to checkout...")
-  }
+    toast.success("Configuration saved! Redirecting to checkout...");
+  };
 
   const handleSaveConfig = () => {
-    toast.success("Configuration saved!")
-  }
+    toast.success("Configuration saved!");
+  };
 
   return (
     <Card className="bg-card border-border">
@@ -59,7 +60,8 @@ export function EmbedConfigPanel({ themeColor }: EmbedConfigPanelProps) {
                 key={color.id}
                 className={cn(
                   "w-8 h-8 rounded-md transition-all hover:scale-110",
-                  selectedColor === color.id && "ring-2 ring-offset-2 ring-offset-card",
+                  selectedColor === color.id &&
+                    "ring-2 ring-offset-2 ring-offset-card",
                 )}
                 style={
                   {
@@ -81,7 +83,9 @@ export function EmbedConfigPanel({ themeColor }: EmbedConfigPanelProps) {
 
         {/* Text Input */}
         <div className="space-y-2">
-          <Label className="text-xs text-muted-foreground">Custom Engraving</Label>
+          <Label className="text-xs text-muted-foreground">
+            Custom Engraving
+          </Label>
           <Input
             placeholder="Enter your text..."
             value={engravingText}
@@ -89,7 +93,9 @@ export function EmbedConfigPanel({ themeColor }: EmbedConfigPanelProps) {
             maxLength={20}
             className="bg-secondary border-border h-9 text-sm"
           />
-          <p className="text-xs text-muted-foreground">{engravingText.length}/20 characters</p>
+          <p className="text-xs text-muted-foreground">
+            {engravingText.length}/20 characters
+          </p>
         </div>
 
         {/* Preview */}
@@ -102,14 +108,22 @@ export function EmbedConfigPanel({ themeColor }: EmbedConfigPanelProps) {
 
         {/* Actions */}
         <div className="pt-2 space-y-2">
-          <Button className="w-full h-10" style={{ backgroundColor: themeColor }} onClick={handleAddToCart}>
+          <Button
+            className="w-full h-10"
+            style={{ backgroundColor: themeColor }}
+            onClick={handleAddToCart}
+          >
             Add to Cart
           </Button>
-          <Button variant="outline" className="w-full h-9 text-sm bg-transparent" onClick={handleSaveConfig}>
+          <Button
+            variant="outline"
+            className="w-full h-9 text-sm bg-transparent"
+            onClick={handleSaveConfig}
+          >
             Save Configuration
           </Button>
         </div>
       </CardContent>
     </Card>
-  )
+  );
 }

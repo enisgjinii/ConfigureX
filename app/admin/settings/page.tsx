@@ -1,51 +1,66 @@
-"use client"
+"use client";
 
-import { useState } from "react"
-import { AdminHeader } from "@/components/admin/admin-header"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Separator } from "@/components/ui/separator"
-import { Switch } from "@/components/ui/switch"
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import { useAuth } from "@/lib/auth-context"
-import { toast } from "sonner"
-import { Loader2, Palette, User, Bell, Shield, Upload, Sparkles } from "lucide-react"
-import { useTheme } from "next-themes"
+import { useState } from "react";
+import { AdminHeader } from "@/components/admin/admin-header";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Separator } from "@/components/ui/separator";
+import { Switch } from "@/components/ui/switch";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { useAuth } from "@/lib/auth-context";
+import { toast } from "sonner";
+import {
+  Loader2,
+  Palette,
+  User,
+  Bell,
+  Shield,
+  Upload,
+  Sparkles,
+} from "lucide-react";
+import { useTheme } from "next-themes";
 
 export default function SettingsPage() {
-  const { user } = useAuth()
-  const { setTheme, theme } = useTheme()
-  const [isLoading, setIsLoading] = useState(false)
+  const { user } = useAuth();
+  const { setTheme, theme } = useTheme();
+  const [isLoading, setIsLoading] = useState(false);
 
   // Mock state for notification settings
   const [notifications, setNotifications] = useState({
     emailResult: true,
     emailMarketing: false,
     securityAlerts: true,
-  })
+  });
 
   // Mock state for profile
   const [profile, setProfile] = useState({
     name: user?.displayName || "",
     email: user?.email || "",
-  })
+  });
 
   // Mock state for branding
   const [branding, setBranding] = useState({
     customLogo: null as string | null,
     brandColor: "#000000",
-    removeBranding: false
-  })
+    removeBranding: false,
+  });
 
   const handleProfileUpdate = async () => {
-    setIsLoading(true)
+    setIsLoading(true);
     // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 1000))
-    toast.success("Profile updated successfully")
-    setIsLoading(false)
-  }
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    toast.success("Profile updated successfully");
+    setIsLoading(false);
+  };
 
   return (
     <div className="space-y-8">
@@ -54,7 +69,9 @@ export default function SettingsPage() {
       <div className="flex flex-col md:flex-row justify-between items-end md:items-center gap-4 mb-8">
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Settings</h1>
-          <p className="text-muted-foreground mt-1">Manage your account settings and preferences.</p>
+          <p className="text-muted-foreground mt-1">
+            Manage your account settings and preferences.
+          </p>
         </div>
       </div>
 
@@ -66,9 +83,7 @@ export default function SettingsPage() {
               <User className="w-5 h-5 text-primary" />
               <CardTitle>Profile</CardTitle>
             </div>
-            <CardDescription>
-              Update your personal information.
-            </CardDescription>
+            <CardDescription>Update your personal information.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="flex items-center gap-4">
@@ -78,7 +93,9 @@ export default function SettingsPage() {
                   {user?.email?.charAt(0).toUpperCase() || "A"}
                 </AvatarFallback>
               </Avatar>
-              <Button variant="outline" size="sm">Change Avatar</Button>
+              <Button variant="outline" size="sm">
+                Change Avatar
+              </Button>
             </div>
             <Separator />
             <div className="grid gap-4 md:grid-cols-2">
@@ -87,7 +104,9 @@ export default function SettingsPage() {
                 <Input
                   id="name"
                   value={profile.name}
-                  onChange={(e) => setProfile({ ...profile, name: e.target.value })}
+                  onChange={(e) =>
+                    setProfile({ ...profile, name: e.target.value })
+                  }
                 />
               </div>
               <div className="space-y-2">
@@ -130,25 +149,25 @@ export default function SettingsPage() {
               </div>
               <div className="flex items-center gap-2 bg-secondary p-1 rounded-lg border border-border">
                 <Button
-                  variant={theme === 'light' ? 'default' : 'ghost'}
+                  variant={theme === "light" ? "default" : "ghost"}
                   size="sm"
-                  onClick={() => setTheme('light')}
+                  onClick={() => setTheme("light")}
                   className="h-8"
                 >
                   Light
                 </Button>
                 <Button
-                  variant={theme === 'dark' ? 'default' : 'ghost'}
+                  variant={theme === "dark" ? "default" : "ghost"}
                   size="sm"
-                  onClick={() => setTheme('dark')}
+                  onClick={() => setTheme("dark")}
                   className="h-8"
                 >
                   Dark
                 </Button>
                 <Button
-                  variant={theme === 'system' ? 'default' : 'ghost'}
+                  variant={theme === "system" ? "default" : "ghost"}
                   size="sm"
-                  onClick={() => setTheme('system')}
+                  onClick={() => setTheme("system")}
                   className="h-8"
                 >
                   System
@@ -165,9 +184,7 @@ export default function SettingsPage() {
               <Bell className="w-5 h-5 text-primary" />
               <CardTitle>Notifications</CardTitle>
             </div>
-            <CardDescription>
-              Configure how you receive alerts.
-            </CardDescription>
+            <CardDescription>Configure how you receive alerts.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="flex items-center justify-between">
@@ -179,7 +196,9 @@ export default function SettingsPage() {
               </div>
               <Switch
                 checked={notifications.emailResult}
-                onCheckedChange={(checked) => setNotifications({ ...notifications, emailResult: checked })}
+                onCheckedChange={(checked) =>
+                  setNotifications({ ...notifications, emailResult: checked })
+                }
               />
             </div>
             <Separator />
@@ -192,7 +211,12 @@ export default function SettingsPage() {
               </div>
               <Switch
                 checked={notifications.securityAlerts}
-                onCheckedChange={(checked) => setNotifications({ ...notifications, securityAlerts: checked })}
+                onCheckedChange={(checked) =>
+                  setNotifications({
+                    ...notifications,
+                    securityAlerts: checked,
+                  })
+                }
               />
             </div>
             <Separator />
@@ -205,7 +229,12 @@ export default function SettingsPage() {
               </div>
               <Switch
                 checked={notifications.emailMarketing}
-                onCheckedChange={(checked) => setNotifications({ ...notifications, emailMarketing: checked })}
+                onCheckedChange={(checked) =>
+                  setNotifications({
+                    ...notifications,
+                    emailMarketing: checked,
+                  })
+                }
               />
             </div>
           </CardContent>
@@ -229,26 +258,43 @@ export default function SettingsPage() {
                 <div className="flex items-center gap-4">
                   <div className="h-12 w-12 rounded-lg border border-dashed border-primary/50 flex items-center justify-center bg-background">
                     {branding.customLogo ? (
-                      <img src={branding.customLogo} alt="Logo" className="max-h-8 max-w-8" />
+                      <img
+                        src={branding.customLogo}
+                        alt="Logo"
+                        className="max-h-8 max-w-8"
+                      />
                     ) : (
                       <Upload className="w-5 h-5 text-muted-foreground" />
                     )}
                   </div>
-                  <Button variant="outline" size="sm" onClick={() => toast.info("Logo upload simulated")}>Upload Logo</Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => toast.info("Logo upload simulated")}
+                  >
+                    Upload Logo
+                  </Button>
                 </div>
               </div>
               <div className="space-y-2">
                 <Label>Brand Color</Label>
                 <div className="flex items-center gap-4">
                   <div className="h-10 w-full rounded-md border border-input bg-background flex items-center px-3 gap-2">
-                    <div className="w-4 h-4 rounded-full" style={{ backgroundColor: branding.brandColor }} />
-                    <span className="text-sm font-mono">{branding.brandColor}</span>
+                    <div
+                      className="w-4 h-4 rounded-full"
+                      style={{ backgroundColor: branding.brandColor }}
+                    />
+                    <span className="text-sm font-mono">
+                      {branding.brandColor}
+                    </span>
                   </div>
                   <Input
                     type="color"
                     className="w-12 h-10 p-1 cursor-pointer"
                     value={branding.brandColor}
-                    onChange={(e) => setBranding({ ...branding, brandColor: e.target.value })}
+                    onChange={(e) =>
+                      setBranding({ ...branding, brandColor: e.target.value })
+                    }
                   />
                 </div>
               </div>
@@ -258,19 +304,23 @@ export default function SettingsPage() {
 
             <div className="flex items-center justify-between">
               <div className="space-y-0.5">
-                <Label className="text-base">Remove "Powered by ConfigureX"</Label>
+                <Label className="text-base">
+                  Remove "Powered by ConfigureX"
+                </Label>
                 <p className="text-sm text-muted-foreground">
                   Hide the platform branding from the 3D viewer footer.
                 </p>
               </div>
               <Switch
                 checked={branding.removeBranding}
-                onCheckedChange={(checked) => setBranding({ ...branding, removeBranding: checked })}
+                onCheckedChange={(checked) =>
+                  setBranding({ ...branding, removeBranding: checked })
+                }
               />
             </div>
           </CardContent>
         </Card>
       </div>
     </div>
-  )
+  );
 }

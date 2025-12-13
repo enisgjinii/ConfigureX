@@ -1,18 +1,18 @@
-import type React from "react"
-import type { Metadata } from "next"
-import { Outfit } from "next/font/google"
-import { Analytics } from "@vercel/analytics/next"
-import { Toaster } from "@/components/ui/sonner"
-import { AuthProvider } from "@/lib/auth-context"
-import { ThemeProvider } from "@/components/theme-provider"
-import { CursorProvider, CustomCursor } from "@/components/ui/custom-cursor"
-import "./globals.css"
+import type React from "react";
+import type { Metadata } from "next";
+import { Outfit } from "next/font/google";
+import { Analytics } from "@vercel/analytics/next";
+import { Toaster } from "@/components/ui/sonner";
+import { AuthProvider } from "@/lib/auth-context";
+import { ThemeProvider } from "@/components/theme-provider";
+import { CursorProvider, CustomCursor } from "@/components/ui/custom-cursor";
+import "./globals.css";
 
 const outfit = Outfit({
   subsets: ["latin"],
   variable: "--font-outfit",
-  display: "swap"
-})
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: "ConfigureX - 3D Product Configurator",
@@ -35,16 +35,18 @@ export const metadata: Metadata = {
     ],
     apple: "/apple-icon.png",
   },
-}
+};
 
 export default function RootLayout({
   children,
 }: Readonly<{
-  children: React.ReactNode
+  children: React.ReactNode;
 }>) {
   return (
     <html lang="en" className="dark scroll-smooth" suppressHydrationWarning>
-      <body className={`${outfit.variable} font-sans antialiased min-h-screen flex flex-col`}>
+      <body
+        className={`${outfit.variable} font-sans antialiased min-h-screen flex flex-col`}
+      >
         <ThemeProvider
           attribute="class"
           defaultTheme="dark"
@@ -53,14 +55,12 @@ export default function RootLayout({
         >
           <CursorProvider>
             <CustomCursor />
-            <AuthProvider>
-              {children}
-            </AuthProvider>
+            <AuthProvider>{children}</AuthProvider>
             <Toaster />
             <Analytics />
           </CursorProvider>
         </ThemeProvider>
       </body>
     </html>
-  )
+  );
 }

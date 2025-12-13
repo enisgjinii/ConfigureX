@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server"
+import { NextResponse } from "next/server";
 
 // Demo model data - in production this would query Appwrite
 const DEMO_MODELS: Record<string, any> = {
@@ -77,16 +77,19 @@ const DEMO_MODELS: Record<string, any> = {
     safeAreas: [],
     textOptions: [],
   },
-}
+};
 
-export async function GET(request: Request, { params }: { params: Promise<{ modelId: string }> }) {
-  const { modelId } = await params
+export async function GET(
+  request: Request,
+  { params }: { params: Promise<{ modelId: string }> },
+) {
+  const { modelId } = await params;
 
-  const model = DEMO_MODELS[modelId]
+  const model = DEMO_MODELS[modelId];
 
   if (!model) {
-    return NextResponse.json({ error: "Model not found" }, { status: 404 })
+    return NextResponse.json({ error: "Model not found" }, { status: 404 });
   }
 
-  return NextResponse.json(model)
+  return NextResponse.json(model);
 }
