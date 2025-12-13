@@ -1,0 +1,14 @@
+fastapi==0.104.1
+uvicorn==0.24.0
+python-multipart==0.0.6
+torch --index-url https://download.pytorch.org/whl/cu118
+torchvision --index-url https://download.pytorch.org/whl/cu118
+# Meta SAM 3D dependencies (requires manual install usually, but listing for context)
+# git+https://github.com/facebookresearch/segment-anything.git
+# git+https://github.com/facebookresearch/sam-3d-body.git
+diffusers==0.24.0
+transformers==4.35.2
+accelerate==0.24.1
+opencv-python==4.8.1.78
+trimesh==3.23.5
+numpy<2

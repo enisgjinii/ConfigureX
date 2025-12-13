@@ -11,7 +11,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { useAuth } from "@/lib/auth-context"
 import { toast } from "sonner"
-import { Loader2, Palette, User, Bell, Shield } from "lucide-react"
+import { Loader2, Palette, User, Bell, Shield, Upload, Sparkles } from "lucide-react"
 import { useTheme } from "next-themes"
 
 export default function SettingsPage() {
@@ -30,6 +30,13 @@ export default function SettingsPage() {
   const [profile, setProfile] = useState({
     name: user?.displayName || "",
     email: user?.email || "",
+  })
+
+  // Mock state for branding
+  const [branding, setBranding] = useState({
+    customLogo: null as string | null,
+    brandColor: "#000000",
+    removeBranding: false
   })
 
   const handleProfileUpdate = async () => {
@@ -199,6 +206,66 @@ export default function SettingsPage() {
               <Switch
                 checked={notifications.emailMarketing}
                 onCheckedChange={(checked) => setNotifications({ ...notifications, emailMarketing: checked })}
+              />
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Branding Section - NEW FEATURE */}
+        <Card className="border-primary/20 bg-primary/5">
+          <CardHeader>
+            <div className="flex items-center gap-2">
+              <Sparkles className="w-5 h-5 text-primary" />
+              <CardTitle>Branding & White-label</CardTitle>
+            </div>
+            <CardDescription>
+              Customize the viewer with your own brand identity.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            <div className="grid gap-4 md:grid-cols-2">
+              <div className="space-y-2">
+                <Label>Custom Logo</Label>
+                <div className="flex items-center gap-4">
+                  <div className="h-12 w-12 rounded-lg border border-dashed border-primary/50 flex items-center justify-center bg-background">
+                    {branding.customLogo ? (
+                      <img src={branding.customLogo} alt="Logo" className="max-h-8 max-w-8" />
+                    ) : (
+                      <Upload className="w-5 h-5 text-muted-foreground" />
+                    )}
+                  </div>
+                  <Button variant="outline" size="sm" onClick={() => toast.info("Logo upload simulated")}>Upload Logo</Button>
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label>Brand Color</Label>
+                <div className="flex items-center gap-4">
+                  <div className="h-10 w-full rounded-md border border-input bg-background flex items-center px-3 gap-2">
+                    <div className="w-4 h-4 rounded-full" style={{ backgroundColor: branding.brandColor }} />
+                    <span className="text-sm font-mono">{branding.brandColor}</span>
+                  </div>
+                  <Input
+                    type="color"
+                    className="w-12 h-10 p-1 cursor-pointer"
+                    value={branding.brandColor}
+                    onChange={(e) => setBranding({ ...branding, brandColor: e.target.value })}
+                  />
+                </div>
+              </div>
+            </div>
+
+            <Separator className="bg-primary/20" />
+
+            <div className="flex items-center justify-between">
+              <div className="space-y-0.5">
+                <Label className="text-base">Remove "Powered by ConfigureX"</Label>
+                <p className="text-sm text-muted-foreground">
+                  Hide the platform branding from the 3D viewer footer.
+                </p>
+              </div>
+              <Switch
+                checked={branding.removeBranding}
+                onCheckedChange={(checked) => setBranding({ ...branding, removeBranding: checked })}
               />
             </div>
           </CardContent>

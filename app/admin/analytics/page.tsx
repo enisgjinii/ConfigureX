@@ -2,6 +2,7 @@
 
 import { AdminHeader } from "@/components/admin/admin-header"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { OverviewChart, ModelsDistributionChart } from "@/components/admin/analytics/charts"
 import { Button } from "@/components/ui/button"
 import { CalendarDateRangePicker } from "@/components/admin/date-range-picker"
@@ -69,56 +70,96 @@ export default function AnalyticsPage() {
                 </Card>
             </div>
 
-            {/* Main Charts */}
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">
-                <Card className="col-span-4">
-                    <CardHeader>
-                        <CardTitle>Engagement Over Time</CardTitle>
-                        <CardDescription>Daily active users and session duration.</CardDescription>
-                    </CardHeader>
-                    <CardContent className="pl-2">
-                        <OverviewChart />
-                    </CardContent>
-                </Card>
-                <Card className="col-span-3">
-                    <CardHeader>
-                        <CardTitle>Popular Models</CardTitle>
-                        <CardDescription>Top viewed and configured products.</CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                        <ModelsDistributionChart data={[
-                            { name: 'Chair V1', value: 400 },
-                            { name: 'Table X', value: 300 },
-                            { name: 'Lamp Pro', value: 300 },
-                            { name: 'Sofa K', value: 200 },
-                        ]} />
-                    </CardContent>
-                </Card>
-            </div>
+            <Tabs defaultValue="overview" className="space-y-4">
+                <TabsList>
+                    <TabsTrigger value="overview">Overview</TabsTrigger>
+                    <TabsTrigger value="geographic">Geographic</TabsTrigger>
+                    <TabsTrigger value="engagement">Engagement</TabsTrigger>
+                    <TabsTrigger value="devices">Devices</TabsTrigger>
+                </TabsList>
 
-            <div className="grid gap-4 md:grid-cols-2">
-                <Card>
-                    <CardHeader>
-                        <CardTitle>Geographic Distribution</CardTitle>
-                        <CardDescription>Where your users are coming from.</CardDescription>
-                    </CardHeader>
-                    <CardContent className="h-[300px] flex items-center justify-center bg-muted/20 rounded-lg">
-                        <p className="text-muted-foreground">Map Visualization Placeholder</p>
-                    </CardContent>
-                </Card>
-                <Card>
-                    <CardHeader>
-                        <CardTitle>Device Usage</CardTitle>
-                        <CardDescription>Desktop vs Mobile vs Tablet.</CardDescription>
-                    </CardHeader>
-                    <CardContent className="h-[300px] flex items-center justify-center bg-muted/20 rounded-lg">
-                        <div className="text-center space-y-2">
-                            <div className="text-4xl font-bold text-primary">65%</div>
-                            <div className="text-sm text-muted-foreground">Desktop Users</div>
-                        </div>
-                    </CardContent>
-                </Card>
-            </div>
+                <TabsContent value="overview" className="space-y-4">
+                    {/* Main Charts */}
+                    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">
+                        <Card className="col-span-4">
+                            <CardHeader>
+                                <CardTitle>Engagement Over Time</CardTitle>
+                                <CardDescription>Daily active users and session duration.</CardDescription>
+                            </CardHeader>
+                            <CardContent className="pl-2">
+                                <OverviewChart />
+                            </CardContent>
+                        </Card>
+                        <Card className="col-span-3">
+                            <CardHeader>
+                                <CardTitle>Popular Models</CardTitle>
+                                <CardDescription>Top viewed and configured products.</CardDescription>
+                            </CardHeader>
+                            <CardContent>
+                                <ModelsDistributionChart data={[
+                                    { name: 'Chair V1', value: 400 },
+                                    { name: 'Table X', value: 300 },
+                                    { name: 'Lamp Pro', value: 300 },
+                                    { name: 'Sofa K', value: 200 },
+                                ]} />
+                            </CardContent>
+                        </Card>
+                    </div>
+                </TabsContent>
+
+                <TabsContent value="geographic" className="space-y-4">
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Global Traffic</CardTitle>
+                            <CardDescription>User locations by country.</CardDescription>
+                        </CardHeader>
+                        <CardContent className="h-[400px] flex items-center justify-center bg-muted/20 rounded-lg">
+                            <p className="text-muted-foreground">Map Visualization Component (Coming Soon)</p>
+                        </CardContent>
+                    </Card>
+                </TabsContent>
+
+                <TabsContent value="engagement" className="space-y-4">
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Heatmaps</CardTitle>
+                            <CardDescription>Where users are clicking on your models.</CardDescription>
+                        </CardHeader>
+                        <CardContent className="h-[400px] flex items-center justify-center bg-muted/20 rounded-lg">
+                            <p className="text-muted-foreground">Heatmap Component (Coming Soon)</p>
+                        </CardContent>
+                    </Card>
+                </TabsContent>
+
+                <TabsContent value="devices">
+                    <div className="grid gap-4 md:grid-cols-2">
+                        <Card>
+                            <CardHeader>
+                                <CardTitle>Device Usage</CardTitle>
+                                <CardDescription>Desktop vs Mobile vs Tablet.</CardDescription>
+                            </CardHeader>
+                            <CardContent className="h-[300px] flex items-center justify-center bg-muted/20 rounded-lg">
+                                <div className="text-center space-y-2">
+                                    <div className="text-4xl font-bold text-primary">65%</div>
+                                    <div className="text-sm text-muted-foreground">Desktop Users</div>
+                                </div>
+                            </CardContent>
+                        </Card>
+                        <Card>
+                            <CardHeader>
+                                <CardTitle>Browser Usage</CardTitle>
+                                <CardDescription>Chrome vs Safari vs Firefox.</CardDescription>
+                            </CardHeader>
+                            <CardContent className="h-[300px] flex items-center justify-center bg-muted/20 rounded-lg">
+                                <div className="text-center space-y-2">
+                                    <div className="text-4xl font-bold text-primary">82%</div>
+                                    <div className="text-sm text-muted-foreground">Chrome Users</div>
+                                </div>
+                            </CardContent>
+                        </Card>
+                    </div>
+                </TabsContent>
+            </Tabs>
         </div>
     )
 }

@@ -7,6 +7,13 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
 import { PlusIcon, UserPlus, Mail, Shield, MoreHorizontal } from "lucide-react"
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "@/components/ui/select"
 
 const members = [
     { id: 1, name: "Enis Gjini", email: "enis@example.com", role: "Owner", avatar: "EG", status: "Active" },
@@ -58,10 +65,24 @@ export default function TeamsPage() {
                                         </div>
                                         <div className="flex items-center gap-4">
                                             <Badge variant={member.status === "Active" ? "default" : "secondary"}>{member.status}</Badge>
-                                            <div className="flex items-center gap-2 text-sm text-muted-foreground bg-muted px-2 py-1 rounded">
-                                                <Shield className="w-3 h-3" />
-                                                {member.role}
+
+                                            <div className="w-32">
+                                                <Select defaultValue={member.role}>
+                                                    <SelectTrigger className="h-8">
+                                                        <div className="flex items-center gap-2">
+                                                            <Shield className="w-3 h-3 text-muted-foreground" />
+                                                            <SelectValue placeholder="Role" />
+                                                        </div>
+                                                    </SelectTrigger>
+                                                    <SelectContent>
+                                                        <SelectItem value="Owner">Owner</SelectItem>
+                                                        <SelectItem value="Admin">Admin</SelectItem>
+                                                        <SelectItem value="Editor">Editor</SelectItem>
+                                                        <SelectItem value="Viewer">Viewer</SelectItem>
+                                                    </SelectContent>
+                                                </Select>
                                             </div>
+
                                             <Button variant="ghost" size="icon">
                                                 <MoreHorizontal className="w-4 h-4" />
                                             </Button>

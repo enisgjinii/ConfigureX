@@ -4,17 +4,21 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { cn } from "@/lib/utils"
 import { Logo, HomeIcon, CubeIcon, UsersIcon, SettingsIcon, CodeIcon } from "@/components/icons"
-import { ShoppingBag, BarChart3, Users, Download } from "lucide-react"
+import { ShoppingBag, BarChart3, Users, Download, Terminal, Sun, TrendingUp, HelpCircle, List, Sparkles } from "lucide-react"
 
 const navItems = [
   { href: "/admin", label: "Dashboard", icon: HomeIcon },
+  { href: "/admin/ai-studio", label: "AI Studio", icon: Sparkles },
+  { href: "/admin/analytics", label: "Analytics", icon: BarChart3 },
+  { href: "/admin/campaigns", label: "Campaigns", icon: TrendingUp },
   { href: "/admin/models", label: "Models", icon: CubeIcon },
+  { href: "/admin/textures", label: "Textures", icon: List },
+  { href: "/admin/environments", label: "Environments", icon: Sun },
   { href: "/admin/clients", label: "Clients", icon: UsersIcon },
   { href: "/admin/marketplace", label: "Marketplace", icon: ShoppingBag },
-  { href: "/admin/analytics", label: "Analytics", icon: BarChart3 },
+  { href: "/admin/developers", label: "Developers", icon: Terminal },
+  { href: "/admin/support", label: "Support", icon: HelpCircle },
   { href: "/admin/teams", label: "Teams", icon: Users },
-  { href: "/admin/export", label: "Export Studio", icon: Download },
-  { href: "/admin/embed", label: "Embed", icon: CodeIcon },
   { href: "/admin/settings", label: "Settings", icon: SettingsIcon },
 ]
 

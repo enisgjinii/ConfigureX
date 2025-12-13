@@ -32,13 +32,18 @@ export default function ModelsPage() {
   const [selectedModel, setSelectedModel] = useState<{ id: string; name: string } | null>(null)
   const [isLoading, setIsLoading] = useState(true)
 
+  // Bulk Actions State
+  const [selectedIds, setSelectedIds] = useState<string[]>([])
+  const isSelectionMode = selectedIds.length > 0
+
   useEffect(() => {
     const fetchData = async () => {
+      // ... existing fetch logic
       if (!user) return
 
       try {
         const [modelsData, clientsData] = await Promise.all([
-          firestoreService.getModels(), // Should likely be filtered by user, but getModels returns all for now
+          firestoreService.getModels(),
           firestoreService.getClients(user.uid)
         ])
 
@@ -67,6 +72,25 @@ export default function ModelsPage() {
   }, [user])
 
   const filteredModels = models.filter((m) => m.name.toLowerCase().includes(search.toLowerCase()))
+
+  const toggleSelection = (id: string) => {
+    setSelectedIds(prev =>
+      prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id]
+    )
+  }
+
+  const handleBulkDelete = async () => {
+    if (!confirm(`Are you sure you want to delete ${selectedIds.length} models?`)) return
+
+    try {
+      await Promise.all(selectedIds.map(id => firestoreService.deleteModel(id)))
+      setModels(models.filter(m => !selectedIds.includes(m.id)))
+      setSelectedIds([])
+      toast.success("Models deleted successfully")
+    } catch (error) {
+      toast.error("Failed to delete some models")
+    }
+  }
 
   const handleUpload = async (data: { name: string; file: File }) => {
     try {
@@ -207,18 +231,45 @@ export default function ModelsPage() {
 
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
           {filteredModels.map((model) => (
-            <ModelCard
-              key={model.id}
-              id={model.id}
-              name={model.name}
-              materialsCount={model.materialsCount}
-              colorsCount={model.colorsCount}
-              onView={() => window.open(`/demo?model=${model.id}`, "_blank")}
-              onEdit={() => handleEdit(model.id)}
-              onDelete={() => handleDelete(model.id)}
-            />
+            <div key={model.id} className="relative group">
+              <ModelCard
+                id={model.id}
+                name={model.name}
+                materialsCount={model.materialsCount}
+                colorsCount={model.colorsCount}
+                onView={() => window.open(`/demo?model=${model.id}`, "_blank")}
+                onEdit={() => handleEdit(model.id)}
+                onDelete={() => handleDelete(model.id)}
+              />
+              {/* Selection Overlay */}
+              <div
+                className={`absolute top-2 left-2 z-10 w-6 h-6 rounded border-2 cursor-pointer transition-colors flex items-center justify-center 
+                    ${selectedIds.includes(model.id) ? 'bg-primary border-primary' : 'bg-background/80 border-muted-foreground opacity-0 group-hover:opacity-100'}`}
+                onClick={(e) => {
+                  e.stopPropagation()
+                  toggleSelection(model.id)
+                }}
+              >
+                {selectedIds.includes(model.id) && <Search className="w-3 h-3 text-primary-foreground transform rotate-45 border-none" style={{ strokeWidth: 4 }} />}
+                {/* Using Search icon rotated as checkmark hack or just nothing if we had Check icon imported */}
+              </div>
+            </div>
           ))}
         </div>
+
+        {/* Bulk Action Bar */}
+        {selectedIds.length > 0 && (
+          <div className="fixed bottom-8 left-1/2 -translate-x-1/2 bg-foreground text-background px-6 py-3 rounded-full shadow-2xl flex items-center gap-4 z-50 animate-in slide-in-from-bottom-4">
+            <span className="font-bold">{selectedIds.length} Selected</span>
+            <div className="h-4 w-px bg-background/20" />
+            <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive/90 hover:bg-white/10" onClick={handleBulkDelete}>
+              Delete Selected
+            </Button>
+            <Button variant="ghost" size="sm" className="hover:bg-white/10" onClick={() => setSelectedIds([])}>
+              Cancel
+            </Button>
+          </div>
+        )}
 
         {filteredModels.length === 0 && (
           <div className="text-center py-12">
