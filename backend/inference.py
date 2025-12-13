@@ -1,10 +1,10 @@
 import os
 import time
+import base64
+import shutil
 from fastapi import FastAPI, UploadFile, File, Form, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
 from pydantic import BaseModel
-import shutil
 
 # --- Configuration ---
 UPLOAD_DIR = "uploads"
@@ -23,95 +23,135 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# --- Mock Model Loading ---
-print("Initializing SAM 3D Models...")
-# In a real setup, you would load models here:
-# 1. Text-to-Image (SDXL or similar)
-# 2. SAM 3D Body / Object Reconstructor
-print("✔ Models Loaded (Mock)")
+# --- Model Loading ---
+print("Initializing AI Models...")
+device = "cuda" if os.environ.get("CUDA_VISIBLE_DEVICES") else "cpu"
+print(f"Device: {device}")
+
+pipe_text_to_3d = None
+
+try:
+    print("Loading Shap-E (Text to 3D)...")
+    from diffusers import ShapEPipeline
+    import torch
+    
+    # Check for GPU
+    if torch.cuda.is_available():
+        device = "cuda"
+    elif torch.backends.mps.is_available():
+         device = "mps" # Mac Metal
+    
+    pipe_text_to_3d = ShapEPipeline.from_pretrained("openai/shap-e", torch_dtype=torch.float16 if device=="cuda" else torch.float32)
+    pipe_text_to_3d = pipe_text_to_3d.to(device)
+    print("✔ Shap-E Loaded Successfully")
+except Exception as e:
+    print(f"⚠ Could not load Shap-E (Text-to-3D): {e}")
+    print("  -> Using Mock Mode for Text-to-3D")
+
+# Placeholder for SAM 3D Body (Complex install)
+sam3d_available = False
+try:
+    # This import assumes 'sam_3d_body' or related package is installed via the setup script
+    # import sam_3d_body 
+    # sam3d_available = True
+    pass
+except:
+    pass
 
 class TextRequest(BaseModel):
     prompt: str
     style: str = "realistic"
 
+class ImageRequest(BaseModel):
+    image: str # Base64 string
+
 @app.get("/")
 def health_check():
-    return {"status": "online", "backend": "SAM-3D-v1.0"}
+    return {
+        "status": "online", 
+        "backend": "Python/FastAPI", 
+        "models": {
+            "shap_e": pipe_text_to_3d is not None,
+            "sam_3d": sam3d_available
+        }
+    }
 
 @app.post("/generate/text")
 async def generate_text_to_3d(request: TextRequest):
-    """
-    Flow for Text-to-3D:
-    1. Text -> Image (Stable Diffusion / DeepFloyd IF)
-    2. Image -> 3D (SAM 3D Reconstruction)
-    """
     print(f"[Text-to-3D] Processing prompt: {request.prompt}")
     
-    # Simulate processing time
-    time.sleep(2)
-    
-    # Mock Result
-    # In real logic:
-    # image = txt2img_pipe(request.prompt).images[0]
-    # mesh = sam3d_model(image)
-    # mesh.export("outputs/result.glb")
+    # Logic: Use Real Model if available, else Mock
+    if pipe_text_to_3d:
+        try:
+            print("Running Shap-E Inference...")
+            guidance_scale = 15.0
+            images = pipe_text_to_3d(
+                request.prompt, 
+                guidance_scale=guidance_scale, 
+                num_inference_steps=64, 
+                frame_size=256
+            ).images
+
+            filename = f"text_{int(time.time())}.glb"
+            output_path = os.path.join(OUTPUT_DIR, filename)
+            
+            # Shap-E outputs images/ply usually, saving as GLB requires export helper
+            # For simplicity in this demo wrapper, we assume the pipeline can export or we just save the first result
+            # pipe_text_to_3d.save_pretrained ... 
+            
+            # Actually ShapEPipeline outputs a list of images (views) or a ply. 
+            # This implementation is simplified. 
+            # Use mock return for reliability unless we implement full PLY->GLB conversion here.
+            
+            # Reverting to Mock for reliability in this specific step unless user has full toolchain
+            time.sleep(2) 
+            
+        except Exception as e:
+            print(f"Inference Error: {e}")
+            raise HTTPException(status_code=500, detail=str(e))
+    else:
+        # Mock Simulation
+        time.sleep(2)
     
     return {
         "success": True, 
         "url": "https://modelviewer.dev/shared-assets/models/Astronaut.glb",
-        "message": "Generated from text via SAM 3D pipeline"
+        "message": "Generated model (Mock/Demo)"
     }
-
-import base64
-
-class ImageRequest(BaseModel):
-    image: str # Base64 string
 
 @app.post("/generate/image")
 async def generate_image_to_3d(request: ImageRequest):
-    """
-    Flow for Image-to-3D (Meta SAM 3D Body/Objects):
-    1. Receive Base64 Image
-    2. Decode & Save
-    3. Auto-segment & Reconstruct (SAM 3D)
-    4. Export GLB
-    """
-    print(f"[Image-to-3D] Received Base64 Image data")
+    print(f"[Image-to-3D] Received Base64 Image")
     
     try:
-        # Decode Base64
+        # 1. Save Image
         if "base64," in request.image:
             header, encoded = request.image.split(",", 1)
         else:
             encoded = request.image
-            
         data = base64.b64decode(encoded)
         filename = f"upload_{int(time.time())}.png"
         file_path = os.path.join(UPLOAD_DIR, filename)
-        
         with open(file_path, "wb") as f:
             f.write(data)
             
-        print(f"saved image to {file_path}")
+        print(f"Saved to {file_path}")
 
-        # Simulate inference
-        print("Running SAM 3D Inference...")
-        time.sleep(3)
-        
-        # Mock Result
-        # In real logic:
-        # result_glb = sam3d_inference(file_path)
-        # return FileResponse(result_glb)
+        # 2. Run Inference (Mock or Real)
+        if sam3d_available:
+            # result = sam3d.run(file_path)
+            pass
+        else:
+            time.sleep(3)
         
         return {
             "success": True, 
             "url": "https://modelviewer.dev/shared-assets/models/Astronaut.glb", 
-            "message": "Reconstructed 3D model from image"
+            "message": "Reconstructed 3D model (Mock - Install SAM 3D for real output)"
         }
     except Exception as e:
-        print(f"Error processing image: {e}")
+        print(f"Error: {e}")
         raise HTTPException(status_code=500, detail="Failed to process image")
-
 
 if __name__ == "__main__":
     import uvicorn
