@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, useTransition } from "react";
 import {
   FadeIn,
   ScaleIn,
@@ -16,16 +16,34 @@ import {
   CardFooter,
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { CheckIcon, XIcon } from "lucide-react"; // Using lucide-react for check/x
-import Link from "next/link";
+import { CheckIcon, XIcon, Loader2 } from "lucide-react";
 import { FAQ } from "@/components/faq";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { createCheckout } from "@/app/actions/polar-checkout";
+import { toast } from "sonner"; // Assuming sonner is used for toasts based on package.json
 
 gsap.registerPlugin(ScrollTrigger);
 
 export default function PricingPage() {
+  const [isPending, startTransition] = useTransition();
+
+  const handleCheckout = (productId: string) => {
+    if (!productId) {
+      toast.error("Product ID not configured");
+      return;
+    }
+
+    startTransition(async () => {
+      try {
+        await createCheckout(productId);
+      } catch (error) {
+        toast.error("Failed to start checkout");
+      }
+    });
+  };
+
   return (
     <div className="min-h-screen pt-32 pb-20 px-4 bg-background">
       <div className="max-w-7xl mx-auto">
@@ -82,11 +100,14 @@ export default function PricingPage() {
               </ul>
             </CardContent>
             <CardFooter>
-              <Link href="/register?plan=basic" className="w-full">
-                <Button variant="outline" className="w-full">
-                  Get Started
-                </Button>
-              </Link>
+              <Button
+                variant="outline"
+                className="w-full"
+                disabled={isPending}
+                onClick={() => handleCheckout(process.env.NEXT_PUBLIC_POLAR_PRODUCT_BASIC || "")}
+              >
+                {isPending ? <Loader2 className="animate-spin" /> : "Get Started"}
+              </Button>
             </CardFooter>
           </Card>
 
@@ -133,9 +154,13 @@ export default function PricingPage() {
               </ul>
             </CardContent>
             <CardFooter>
-              <Link href="/register?plan=pro" className="w-full">
-                <Button className="w-full font-bold">Get Started</Button>
-              </Link>
+              <Button
+                className="w-full font-bold"
+                disabled={isPending}
+                onClick={() => handleCheckout(process.env.NEXT_PUBLIC_POLAR_PRODUCT_PRO || "")}
+              >
+                {isPending ? <Loader2 className="animate-spin" /> : "Get Started"}
+              </Button>
             </CardFooter>
           </Card>
 
@@ -179,11 +204,14 @@ export default function PricingPage() {
               </ul>
             </CardContent>
             <CardFooter>
-              <Link href="/register?plan=business" className="w-full">
-                <Button variant="outline" className="w-full">
-                  Contact Sales
-                </Button>
-              </Link>
+              <Button
+                variant="outline"
+                className="w-full"
+                disabled={isPending}
+                onClick={() => handleCheckout(process.env.NEXT_PUBLIC_POLAR_PRODUCT_BUSINESS || "")}
+              >
+                Contact Sales
+              </Button>
             </CardFooter>
           </Card>
         </StaggerContainer>
