@@ -337,59 +337,67 @@ export default function MarketplacePage() {
 
             {/* PREVIEW MODAL */}
             <Dialog open={!!selectedAsset} onOpenChange={(open) => !open && setSelectedAsset(null)}>
-                <DialogContent className="max-w-6xl w-[90vw] h-[80vh] flex flex-col p-0 gap-0 overflow-hidden bg-background">
-                    <div className="flex flex-1 overflow-hidden">
-                        {/* Left: 3D Viewer */}
-                        <div className="flex-1 bg-muted/20 relative">
+                <DialogContent className="max-w-4xl w-[90vw] h-[85vh] p-0 gap-0 overflow-hidden bg-background/95 backdrop-blur-xl border-none shadow-2xl rounded-3xl outline-none">
+                    <div className="flex flex-col w-full h-full">
+
+                        {/* TOP: Immersive 3D Viewer Area */}
+                        <div className="relative flex-1 bg-muted/5 w-full min-h-0">
                             {selectedAsset && (
                                 <MarketplaceModelViewer modelUrl={selectedAsset.modelUrl} />
                             )}
-                            {/* Controls hint */}
-                            <div className="absolute bottom-4 left-4 right-4 flex justify-between pointer-events-none">
-                                <Badge variant="secondary" className="bg-black/50 text-white backdrop-blur-md">Left Click to Rotate</Badge>
-                                <Badge variant="secondary" className="bg-black/50 text-white backdrop-blur-md">Scroll to Zoom</Badge>
+
+                            {/* Overlay Badge */}
+                            <div className="absolute top-6 left-6 z-20">
+                                <Badge variant="secondary" className="bg-white/90 backdrop-blur-md text-foreground border border-black/5 shadow-sm px-3 py-1.5 font-medium">
+                                    {selectedAsset?.category}
+                                </Badge>
+                            </div>
+
+                            {/* Center Controls Hint */}
+                            <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex gap-3 pointer-events-none opacity-60">
+                                <div className="bg-white/80 backdrop-blur-md text-xs px-3 py-1.5 rounded-full border border-black/5 flex items-center gap-1.5 shadow-sm">
+                                    <span className="w-1.5 h-1.5 rounded-full bg-primary" /> Rotate
+                                </div>
+                                <div className="bg-white/80 backdrop-blur-md text-xs px-3 py-1.5 rounded-full border border-black/5 flex items-center gap-1.5 shadow-sm">
+                                    <span className="w-1.5 h-1.5 rounded-full bg-primary" /> Zoom
+                                </div>
                             </div>
                         </div>
 
-                        {/* Right: Details */}
-                        <div className="w-[350px] border-l border-border p-6 flex flex-col bg-card">
-                            <DialogHeader>
-                                <DialogTitle className="text-2xl font-bold">{selectedAsset?.title}</DialogTitle>
-                                <DialogDescription className="text-muted-foreground">
-                                    {selectedAsset?.category} • {selectedAsset?.format || 'GLB'}
-                                </DialogDescription>
-                            </DialogHeader>
+                        {/* BOTTOM: Footer Details Panel */}
+                        <div className="w-full bg-card border-t border-border/50 flex flex-col shrink-0 h-auto">
 
-                            <div className="flex-1 py-8 space-y-6">
-                                <div className="space-y-1">
-                                    <label className="text-xs font-semibold text-muted-foreground uppercase">License Type</label>
-                                    <p className="font-medium">Standard Commercial</p>
-                                </div>
-                                <div className="space-y-1">
-                                    <label className="text-xs font-semibold text-muted-foreground uppercase">File Size</label>
-                                    <p className="font-medium">Optimized (Low Poly)</p>
-                                </div>
-                                <div className="space-y-1">
-                                    <label className="text-xs font-semibold text-muted-foreground uppercase">Compatibility</label>
-                                    <div className="flex flex-wrap gap-2">
-                                        <Badge variant="outline">Unity</Badge>
-                                        <Badge variant="outline">Unreal</Badge>
-                                        <Badge variant="outline">Web</Badge>
-                                        <Badge variant="outline">Blender</Badge>
+                            {/* Main Info Row */}
+                            <div className="p-6 pb-4 flex justify-between items-start">
+                                <div>
+                                    <h2 className="text-2xl font-bold tracking-tight">{selectedAsset?.title}</h2>
+                                    <div className="flex items-center gap-3 mt-2 text-sm text-muted-foreground">
+                                        <Badge variant="outline" className="font-normal">{selectedAsset?.format || 'GLB'}</Badge>
+                                        <span>24.5 MB</span>
+                                        <span>Standard License</span>
                                     </div>
+                                </div>
+                                <div className="text-right">
+                                    <div className="text-3xl font-bold text-primary">{selectedAsset?.price}</div>
                                 </div>
                             </div>
 
-                            <div className="pt-6 border-t border-border mt-auto">
-                                <div className="flex items-baseline justify-between mb-4">
-                                    <span className="text-muted-foreground">Price</span>
-                                    <span className="text-2xl font-bold text-primary">{selectedAsset?.price}</span>
+                            {/* Tags + Button Row */}
+                            <div className="px-6 pb-6 pt-2 flex flex-col sm:flex-row gap-6 items-center justify-between mt-auto">
+                                <div className="flex flex-wrap gap-2 text-sm text-muted-foreground">
+                                    <span className="font-medium mr-2">Compatible:</span>
+                                    {["Unity", "Unreal", "Blender", "Web"].map(tag => (
+                                        <span key={tag} className="bg-muted px-2 py-1 rounded text-xs">{tag}</span>
+                                    ))}
                                 </div>
+
                                 <Button
-                                    className="w-full gap-2 py-6 text-lg"
+                                    size="lg"
+                                    className="w-full sm:w-auto px-8 h-12 text-base shadow-lg shadow-primary/20"
                                     onClick={() => selectedAsset && handleBuy(selectedAsset.id, selectedAsset.title)}
                                 >
-                                    <ShoppingBag className="w-5 h-5" /> Buy Now
+                                    <ShoppingBag className="w-4 h-4 mr-2" />
+                                    {purchasing === selectedAsset?.id ? "Processing..." : "Purchase License"}
                                 </Button>
                             </div>
                         </div>

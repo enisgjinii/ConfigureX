@@ -142,6 +142,11 @@ export function BabylonViewer({ modelUrl, className = "", autoRotate = false, co
 
     let mounted = true
 
+    const handleResize = () => {
+      if (engineRef.current) engineRef.current.resize()
+    }
+    window.addEventListener("resize", handleResize)
+
     const initBabylon = async () => {
       try {
         const BABYLON = await import("@babylonjs/core")
@@ -211,6 +216,9 @@ export function BabylonViewer({ modelUrl, className = "", autoRotate = false, co
         if (modelUrl) {
           try {
             const result = await BABYLON.SceneLoader.ImportMeshAsync("", "", modelUrl, scene)
+
+            if (!mounted) return
+
             const rootMesh = result.meshes[0]
 
             // Normalize transformations
@@ -256,14 +264,9 @@ export function BabylonViewer({ modelUrl, className = "", autoRotate = false, co
         // But we kick it off once to ensure first frame render if visible
         scene.render()
 
-        const handleResize = () => engine.resize()
-        window.addEventListener("resize", handleResize)
-
         setIsLoading(false)
 
-        return () => {
-          window.removeEventListener("resize", handleResize)
-        }
+
       } catch (err) {
         console.error("Babylon.js initialization error:", err)
         setError("Failed to initialize 3D viewer")
@@ -300,6 +303,7 @@ export function BabylonViewer({ modelUrl, className = "", autoRotate = false, co
 
     return () => {
       mounted = false
+      window.removeEventListener("resize", handleResize)
       if (engineRef.current) {
         engineRef.current.dispose()
         engineRef.current = null

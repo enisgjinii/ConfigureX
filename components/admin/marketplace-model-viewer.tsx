@@ -3,7 +3,8 @@
 import * as BABYLON from "@babylonjs/core"
 import "@babylonjs/loaders" // Enables all loaders (GLTF, OBJ, STL)
 import { useEffect, useRef, useState } from "react"
-import { Loader2 } from "lucide-react"
+import { Loader2, Box } from "lucide-react"
+import { useIsMobile } from "@/hooks/use-mobile"
 
 interface MarketplaceModelViewerProps {
     modelUrl: string
@@ -17,6 +18,30 @@ export function MarketplaceModelViewer({ modelUrl, className = "" }: Marketplace
     const [isLoading, setIsLoading] = useState(true)
     const [isInView, setIsInView] = useState(false)
     const [hasInited, setHasInited] = useState(false)
+    const isMobile = useIsMobile()
+    const [isARSupported, setIsARSupported] = useState(false)
+
+    const handleEnterAR = async () => {
+        if (!sceneRef.current) return
+        try {
+            setIsLoading(true)
+            const xr = await sceneRef.current.createDefaultXRExperienceAsync({
+                uiOptions: {
+                    sessionMode: "immersive-ar",
+                    referenceSpaceType: "local-floor"
+                },
+                optionalFeatures: true
+            })
+            // Enter AR immediately
+            if (xr && xr.baseExperience) {
+                await xr.baseExperience.enterXRAsync("immersive-ar", "local-floor")
+            }
+        } catch (e) {
+            console.error("AR Not supported or failed", e)
+        } finally {
+            setIsLoading(false)
+        }
+    }
 
     // Intersection Observer for Lazy Loading
     useEffect(() => {
@@ -54,6 +79,14 @@ export function MarketplaceModelViewer({ modelUrl, className = "" }: Marketplace
         if (!hasInited || !canvasRef.current) return
 
         let mounted = true
+
+        const handleResize = () => {
+            if (engineRef.current) {
+                engineRef.current.resize()
+            }
+        }
+
+        window.addEventListener("resize", handleResize)
 
         const initBabylon = async () => {
             try {
@@ -129,17 +162,17 @@ export function MarketplaceModelViewer({ modelUrl, className = "" }: Marketplace
                     console.error("Failed to load model", err)
                 }
 
+                if (!mounted) return
+
                 setIsLoading(false)
 
                 // Start render loop immediately
+                if (engine.isDisposed) return
                 engine.runRenderLoop(() => {
                     scene.render()
                 })
 
-                const handleResize = () => engine.resize()
-                window.addEventListener("resize", handleResize)
 
-                return () => window.removeEventListener("resize", handleResize)
             } catch (err) {
                 console.error("Babylon init error", err)
                 setIsLoading(false)
@@ -150,6 +183,7 @@ export function MarketplaceModelViewer({ modelUrl, className = "" }: Marketplace
 
         return () => {
             mounted = false
+            window.removeEventListener("resize", handleResize)
             if (engineRef.current) {
                 engineRef.current.dispose()
                 engineRef.current = null
@@ -169,6 +203,16 @@ export function MarketplaceModelViewer({ modelUrl, className = "" }: Marketplace
                 className="w-full h-full outline-none"
                 style={{ touchAction: "none" }}
             />
+
+            {isMobile && !isLoading && (
+                <button
+                    onClick={handleEnterAR}
+                    className="absolute bottom-4 right-4 z-20 flex items-center gap-2 px-4 py-2 bg-black/50 hover:bg-black/70 backdrop-blur-md text-white rounded-full transition-all"
+                >
+                    <Box className="w-4 h-4" />
+                    <span className="text-sm font-medium">View in AR</span>
+                </button>
+            )}
         </div>
     )
 }
