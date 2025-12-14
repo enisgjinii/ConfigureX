@@ -166,6 +166,7 @@ function generateModelsJson() {
         modelUrl: `/models/${file}`,
         category: getCategory(file),
         format: path.extname(file).toLowerCase().replace(".", "").toUpperCase(),
+        polarId: "polar_prod_mock_123", // Mock ID for testing
       }));
 
     if (!fs.existsSync(outputDir)) {

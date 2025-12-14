@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { AdminHeader } from "@/components/admin/admin-header";
 import { MarketplaceModelViewer } from "@/components/admin/marketplace-model-viewer";
+import { createCheckout } from "@/app/actions/polar-checkout";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -51,6 +52,7 @@ interface Asset {
   modelUrl: string;
   category: string;
   format?: string;
+  polarId?: string;
 }
 
 type ViewMode = "grid" | "compact" | "list" | "table" | "gallery";
@@ -83,14 +85,24 @@ export default function MarketplacePage() {
     fetchAssets();
   }, []);
 
-  const handleBuy = (id: number, title: string) => {
-    setPurchasing(id);
-    setTimeout(() => {
-      setPurchasing(null);
-      toast.success(`Purchased ${title}`, {
-        description: "Added to your library",
+  const handleBuy = async (id: number, title: string, polarId?: string) => {
+    if (!polarId) {
+      toast.error("Product not available for purchase", {
+        description: "This item hasn't been linked to a Polar product yet.",
       });
-    }, 1500);
+      return;
+    }
+
+    setPurchasing(id);
+    try {
+      await createCheckout(polarId);
+    } catch (error) {
+      console.error("Checkout error:", error);
+      toast.error("Checkout Failed", {
+        description: "Could not initiate payment session.",
+      });
+      setPurchasing(null);
+    }
   };
 
   // Pagination Logic
@@ -256,7 +268,7 @@ export default function MarketplacePage() {
               <CardFooter className="p-4 pt-0">
                 <Button
                   className="w-full gap-2 transition-all hover:scale-105"
-                  onClick={() => handleBuy(asset.id, asset.title)}
+                  onClick={() => handleBuy(asset.id, asset.title, asset.polarId)}
                   disabled={purchasing === asset.id}
                 >
                   {purchasing === asset.id ? (
@@ -300,7 +312,7 @@ export default function MarketplacePage() {
                     size="icon"
                     variant="ghost"
                     className="h-6 w-6"
-                    onClick={() => handleBuy(asset.id, asset.title)}
+                    onClick={() => handleBuy(asset.id, asset.title, asset.polarId)}
                   >
                     <ShoppingBag className="w-3 h-3" />
                   </Button>
@@ -336,7 +348,7 @@ export default function MarketplacePage() {
                 </div>
                 <div className="flex items-center gap-4 mt-6">
                   <Button
-                    onClick={() => handleBuy(asset.id, asset.title)}
+                    onClick={() => handleBuy(asset.id, asset.title, asset.polarId)}
                     className="gap-2"
                   >
                     <ShoppingBag className="w-4 h-4" /> Buy License
@@ -387,7 +399,7 @@ export default function MarketplacePage() {
                     <Button
                       size="sm"
                       variant="default"
-                      onClick={() => handleBuy(asset.id, asset.title)}
+                      onClick={() => handleBuy(asset.id, asset.title, asset.polarId)}
                     >
                       Buy
                     </Button>
@@ -430,7 +442,7 @@ export default function MarketplacePage() {
                       className="bg-white text-black hover:bg-white/90"
                       onClick={(e) => {
                         e.stopPropagation();
-                        handleBuy(asset.id, asset.title);
+                        handleBuy(asset.id, asset.title, asset.polarId);
                       }}
                     >
                       Add to Cart
@@ -522,7 +534,7 @@ export default function MarketplacePage() {
                   className="w-full sm:w-auto px-8 h-12 text-base shadow-lg shadow-primary/20"
                   onClick={() =>
                     selectedAsset &&
-                    handleBuy(selectedAsset.id, selectedAsset.title)
+                    handleBuy(selectedAsset.id, selectedAsset.title, selectedAsset.polarId)
                   }
                 >
                   <ShoppingBag className="w-4 h-4 mr-2" />

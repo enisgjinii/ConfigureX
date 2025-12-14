@@ -49,12 +49,12 @@ export function AdminSidebar({ mobile = false }: { mobile?: boolean }) {
         "flex flex-col relative overflow-hidden",
         mobile
           ? "w-full h-full bg-background"
-          : "w-64 h-[calc(100vh-2rem)] m-4 rounded-3xl border border-border/40 bg-white/80 backdrop-blur-xl shadow-2xl",
+          : "w-64 h-[calc(100vh-2rem)] m-4 rounded-3xl border border-border/40 bg-card/80 backdrop-blur-xl shadow-2xl",
       )}
     >
       {/* Glossy Overlay - Subtle for white - Only on desktop */}
       {!mobile && (
-        <div className="absolute inset-0 bg-gradient-to-br from-white/40 to-transparent pointer-events-none" />
+        <div className="absolute inset-0 bg-gradient-to-br from-background/40 to-transparent pointer-events-none" />
       )}
 
       {/* Logo */}
@@ -84,7 +84,7 @@ export function AdminSidebar({ mobile = false }: { mobile?: boolean }) {
                     "flex items-center gap-3 px-4 py-3 rounded-2xl transition-all duration-300 group relative overflow-hidden",
                     isActive
                       ? "bg-primary text-primary-foreground shadow-lg shadow-primary/25 font-semibold"
-                      : "text-muted-foreground hover:text-foreground hover:bg-black/5",
+                      : "text-muted-foreground hover:text-foreground hover:bg-muted",
                   )}
                 >
                   <item.icon
@@ -105,7 +105,7 @@ export function AdminSidebar({ mobile = false }: { mobile?: boolean }) {
       </nav>
 
       {/* Footer */}
-      <div className="p-6 border-t border-border/10 relative z-10 bg-black/5">
+      <div className="p-6 border-t border-border/10 relative z-10 bg-muted/20">
         <Link
           href="/"
           className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors group"
