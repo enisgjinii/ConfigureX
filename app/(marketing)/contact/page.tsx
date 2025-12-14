@@ -1,6 +1,6 @@
 "use client";
 
-import { FadeIn, FadeInStagger } from "@/components/ui/motion-wrapper";
+import { FadeIn } from "@/components/ui/motion-wrapper";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -20,7 +20,8 @@ import {
 import { Label } from "@/components/ui/label";
 import Link from "next/link";
 import { FAQ } from "@/components/faq";
-import { FiverrIcon, CheckIcon } from "@/components/icons";
+import { CheckIcon } from "@/components/icons";
+import Image from "next/image";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 export default function ContactPage() {
@@ -63,7 +64,13 @@ export default function ContactPage() {
                       size="sm"
                       className="bg-[#1DBF73] hover:bg-[#19a463] text-white font-bold rounded-full gap-2"
                     >
-                      <FiverrIcon className="w-4 h-4" />
+                      <Image
+                        src="/fiverr-logo.jpg"
+                        alt="Fiverr"
+                        width={16}
+                        height={16}
+                        className="rounded-full"
+                      />
                       Hire me on Fiverr
                     </Button>
                   </Link>
@@ -107,7 +114,13 @@ export default function ContactPage() {
 
               <div className="p-6 rounded-xl bg-card border border-border">
                 <div className="flex items-center gap-4 mb-3">
-                  <FiverrIcon className="w-8 h-8 text-[#1DBF73]" />
+                  <Image
+                    src="/fiverr-logo.jpg"
+                    alt="Fiverr"
+                    width={32}
+                    height={32}
+                    className="rounded-sm"
+                  />
                   <div>
                     <p className="font-bold">Top Rated Service</p>
                     <p className="text-xs text-muted-foreground">

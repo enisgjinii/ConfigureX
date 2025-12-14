@@ -2,7 +2,7 @@
 
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { FiverrIcon } from "@/components/icons";
+import Image from "next/image";
 import { FadeIn, StaggerContainer } from "@/components/ui/motion-wrapper";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
@@ -66,7 +66,7 @@ export function Testimonials() {
         <FadeIn>
           <div className="flex flex-col items-center justify-center text-center space-y-6 mb-20">
             <div className="inline-flex items-center rounded-full border border-primary/20 px-4 py-1.5 text-sm font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 bg-primary/10 text-primary hover:bg-primary/20 backdrop-blur-sm">
-              <FiverrIcon className="mr-2 h-4 w-4" />
+              <Image src="/fiverr-logo.jpg" alt="Fiverr" width={16} height={16} className="mr-2 rounded-full" />
               Verified Fiverr Reviews
             </div>
             <h2 className="text-4xl font-bold tracking-tight md:text-5xl lg:text-6xl text-foreground max-w-2xl bg-clip-text text-transparent bg-gradient-to-b from-foreground to-foreground/50">
@@ -149,7 +149,7 @@ export function Testimonials() {
             <Link href="https://www.fiverr.com/enisgjini" target="_blank">
               <Card className="h-full bg-primary/5 border-dashed border-primary/30 hover:bg-primary/10 transition-colors cursor-pointer flex flex-col items-center justify-center p-8 text-center min-h-[250px] group">
                 <div className="h-16 w-16 rounded-full bg-primary/10 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform duration-300">
-                  <FiverrIcon className="w-8 h-8 text-primary" />
+                  <Image src="/fiverr-logo.jpg" alt="Fiverr" width={32} height={32} className="rounded-full" />
                 </div>
                 <h3 className="font-bold text-lg mb-2">See all 12 reviews</h3>
                 <p className="text-muted-foreground text-sm max-w-[200px]">

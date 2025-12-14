@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { Logo, FiverrIcon } from "@/components/icons";
+import { Logo } from "@/components/icons";
+import Image from "next/image";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 export function Footer() {
@@ -23,7 +24,7 @@ export function Footer() {
               target="_blank"
               className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center hover:bg-[#1DBF73] hover:text-white transition-colors"
             >
-              <FiverrIcon className="w-4 h-4" />
+              <Image src="/fiverr-logo.jpg" alt="Fiverr" width={16} height={16} className="rounded-full" />
             </Link>
             {/* Twitter/X Placeholder */}
             <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center hover:bg-primary hover:text-black transition-colors cursor-pointer">
