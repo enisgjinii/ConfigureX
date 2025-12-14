@@ -78,24 +78,24 @@ export default function PricingPage() {
             <CardContent className="flex-1">
               <ul className="space-y-4 text-sm">
                 <li className="flex items-center gap-3">
-                  <CheckIcon className="w-5 h-5 text-primary" /> 1 Active Model
+                  <CheckIcon className="w-5 h-5 text-primary" /> 3 Active
+                  Projects
                 </li>
                 <li className="flex items-center gap-3">
-                  <CheckIcon className="w-5 h-5 text-primary" /> 1,000 Views/mo
+                  <CheckIcon className="w-5 h-5 text-primary" /> Low-Res Exports
                 </li>
                 <li className="flex items-center gap-3">
-                  <CheckIcon className="w-5 h-5 text-primary" /> Basic
-                  Customization
+                  <CheckIcon className="w-5 h-5 text-primary" /> Standard
+                  Die-lines
                 </li>
                 <li className="flex items-center gap-3">
-                  <CheckIcon className="w-5 h-5 text-primary" /> ConfigureX
-                  Branding
+                  <CheckIcon className="w-5 h-5 text-primary" /> Watermarked
                 </li>
                 <li className="flex items-center gap-3 text-muted-foreground">
                   <XIcon className="w-5 h-5" /> Analytics
                 </li>
                 <li className="flex items-center gap-3 text-muted-foreground">
-                  <XIcon className="w-5 h-5" /> API Access
+                  <XIcon className="w-5 h-5" /> Commercial License
                 </li>
               </ul>
             </CardContent>
@@ -104,9 +104,17 @@ export default function PricingPage() {
                 variant="outline"
                 className="w-full"
                 disabled={isPending}
-                onClick={() => handleCheckout(process.env.NEXT_PUBLIC_POLAR_PRODUCT_BASIC || "")}
+                onClick={() =>
+                  handleCheckout(
+                    process.env.NEXT_PUBLIC_POLAR_PRODUCT_BASIC || "",
+                  )
+                }
               >
-                {isPending ? <Loader2 className="animate-spin" /> : "Get Started"}
+                {isPending ? (
+                  <Loader2 className="animate-spin" />
+                ) : (
+                  "Get Started"
+                )}
               </Button>
             </CardFooter>
           </Card>
@@ -121,7 +129,7 @@ export default function PricingPage() {
             <CardHeader>
               <CardTitle className="text-xl">Pro</CardTitle>
               <CardDescription>
-                For growing brands needing more power.
+                For professional designers and brands.
               </CardDescription>
               <div className="text-4xl font-bold mt-4 mb-2">
                 €59
@@ -133,23 +141,26 @@ export default function PricingPage() {
             <CardContent className="flex-1">
               <ul className="space-y-4 text-sm">
                 <li className="flex items-center gap-3">
-                  <CheckIcon className="w-5 h-5 text-primary" /> 5 Active Models
+                  <CheckIcon className="w-5 h-5 text-primary" /> Unlimited
+                  Projects
                 </li>
                 <li className="flex items-center gap-3">
-                  <CheckIcon className="w-5 h-5 text-primary" /> 10,000 Views/mo
+                  <CheckIcon className="w-5 h-5 text-primary" /> 4K Renders
                 </li>
                 <li className="flex items-center gap-3">
-                  <CheckIcon className="w-5 h-5 text-primary" /> Advanced
-                  Customization
+                  <CheckIcon className="w-5 h-5 text-primary" /> Vector Die-line
+                  (SVG/PDF)
                 </li>
                 <li className="flex items-center gap-3">
-                  <CheckIcon className="w-5 h-5 text-primary" /> Remove Branding
+                  <CheckIcon className="w-5 h-5 text-primary" /> No Watermark
                 </li>
                 <li className="flex items-center gap-3">
-                  <CheckIcon className="w-5 h-5 text-primary" /> Basic Analytics
+                  <CheckIcon className="w-5 h-5 text-primary" /> AI Texture
+                  Credits
                 </li>
-                <li className="flex items-center gap-3 text-muted-foreground">
-                  <XIcon className="w-5 h-5" /> API Access
+                <li className="flex items-center gap-3">
+                  <CheckIcon className="w-5 h-5 text-primary" /> Commercial
+                  License
                 </li>
               </ul>
             </CardContent>
@@ -157,9 +168,17 @@ export default function PricingPage() {
               <Button
                 className="w-full font-bold"
                 disabled={isPending}
-                onClick={() => handleCheckout(process.env.NEXT_PUBLIC_POLAR_PRODUCT_PRO || "")}
+                onClick={() =>
+                  handleCheckout(
+                    process.env.NEXT_PUBLIC_POLAR_PRODUCT_PRO || "",
+                  )
+                }
               >
-                {isPending ? <Loader2 className="animate-spin" /> : "Get Started"}
+                {isPending ? (
+                  <Loader2 className="animate-spin" />
+                ) : (
+                  "Get Started"
+                )}
               </Button>
             </CardFooter>
           </Card>
@@ -167,9 +186,9 @@ export default function PricingPage() {
           {/* Business */}
           <Card className="flex flex-col h-full bg-card/10 border-primary/10 backdrop-blur-sm hover:border-primary/30 transition-colors">
             <CardHeader>
-              <CardTitle className="text-xl">Business</CardTitle>
+              <CardTitle className="text-xl">Empire</CardTitle>
               <CardDescription>
-                For large enterprises and high volume.
+                For agencies and automated workflows.
               </CardDescription>
               <div className="text-4xl font-bold mt-4 mb-2">
                 €99
@@ -181,25 +200,27 @@ export default function PricingPage() {
             <CardContent className="flex-1">
               <ul className="space-y-4 text-sm">
                 <li className="flex items-center gap-3">
-                  <CheckIcon className="w-5 h-5 text-primary" /> Unlimited
-                  Models
+                  <CheckIcon className="w-5 h-5 text-primary" /> Everything in
+                  Pro
                 </li>
                 <li className="flex items-center gap-3">
-                  <CheckIcon className="w-5 h-5 text-primary" /> Unlimited Views
+                  <CheckIcon className="w-5 h-5 text-primary" /> 8K & Video
+                  Renders
                 </li>
                 <li className="flex items-center gap-3">
-                  <CheckIcon className="w-5 h-5 text-primary" /> Full
-                  Customization Suit
-                </li>
-                <li className="flex items-center gap-3">
-                  <CheckIcon className="w-5 h-5 text-primary" /> Custom Branding
-                </li>
-                <li className="flex items-center gap-3">
-                  <CheckIcon className="w-5 h-5 text-primary" /> Advanced
-                  Analytics
+                  <CheckIcon className="w-5 h-5 text-primary" /> Team
+                  Collaboration
                 </li>
                 <li className="flex items-center gap-3">
                   <CheckIcon className="w-5 h-5 text-primary" /> API Access
+                </li>
+                <li className="flex items-center gap-3">
+                  <CheckIcon className="w-5 h-5 text-primary" /> White-label
+                  Embedding
+                </li>
+                <li className="flex items-center gap-3">
+                  <CheckIcon className="w-5 h-5 text-primary" /> Priority
+                  Support
                 </li>
               </ul>
             </CardContent>
@@ -208,7 +229,11 @@ export default function PricingPage() {
                 variant="outline"
                 className="w-full"
                 disabled={isPending}
-                onClick={() => handleCheckout(process.env.NEXT_PUBLIC_POLAR_PRODUCT_BUSINESS || "")}
+                onClick={() =>
+                  handleCheckout(
+                    process.env.NEXT_PUBLIC_POLAR_PRODUCT_BUSINESS || "",
+                  )
+                }
               >
                 Contact Sales
               </Button>

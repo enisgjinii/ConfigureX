@@ -5,6 +5,13 @@ import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/icons";
 import { ModeToggle } from "@/components/mode-toggle";
 import { MagneticButton } from "@/components/ui/magnetic-button";
+import { Globe } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 export function Navbar() {
   return (
@@ -17,17 +24,52 @@ export function Navbar() {
           </div>
           <span className="font-bold text-xl tracking-tight">ConfigureX</span>
         </Link>
-        <div className="flex items-center gap-2 sm:gap-4">
-          <ModeToggle />
-          <Link href="/demo" className="hidden sm:inline-flex">
-            <Button
-              variant="ghost"
-              size="sm"
-              className="hover:bg-primary/10 hover:text-primary transition-colors"
-            >
-              Demo
-            </Button>
+        <div className="hidden md:flex items-center gap-6">
+          <Link
+            href="/mockups"
+            className="text-sm font-medium text-muted-foreground hover:text-primary transition-colors"
+          >
+            Mockups
           </Link>
+          <Link
+            href="/tools"
+            className="text-sm font-medium text-muted-foreground hover:text-primary transition-colors"
+          >
+            Tools
+          </Link>
+          <Link
+            href="/business"
+            className="text-sm font-medium text-muted-foreground hover:text-primary transition-colors"
+          >
+            Business
+          </Link>
+          <Link
+            href="/pricing"
+            className="text-sm font-medium text-muted-foreground hover:text-primary transition-colors"
+          >
+            Pricing
+          </Link>
+        </div>
+
+        <div className="flex items-center gap-2 sm:gap-4">
+          {/* Language Switcher */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="sm" className="gap-1">
+                <Globe className="w-4 h-4" />
+                <span className="hidden sm:inline">EN</span>
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem>English (EN)</DropdownMenuItem>
+              <DropdownMenuItem>Albanian (SQ)</DropdownMenuItem>
+              <DropdownMenuItem>German (DE)</DropdownMenuItem>
+              <DropdownMenuItem>French (FR)</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+
+          <ModeToggle />
+
           <Link href="/login" className="hidden sm:inline-flex">
             <Button variant="ghost" size="sm" className="hover:bg-primary/10">
               Sign in
@@ -42,15 +84,6 @@ export function Navbar() {
                 Get Started
               </Button>
             </MagneticButton>
-          </Link>
-          <Link href="/showcase" className="hidden sm:inline-flex">
-            <Button
-              variant="ghost"
-              size="sm"
-              className="hover:bg-primary/10 hover:text-primary transition-colors"
-            >
-              Showcase
-            </Button>
           </Link>
         </div>
       </div>

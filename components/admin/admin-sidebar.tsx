@@ -22,10 +22,12 @@ import {
   HelpCircle,
   List,
   Sparkles,
+  Box,
 } from "lucide-react";
 
 const navItems = [
   { href: "/admin", label: "Dashboard", icon: HomeIcon },
+  { href: "/admin/packaging", label: "Packaging", icon: Box },
   { href: "/admin/ai-studio", label: "AI Studio", icon: Sparkles },
   { href: "/admin/analytics", label: "Analytics", icon: BarChart3 },
   { href: "/admin/campaigns", label: "Campaigns", icon: TrendingUp },

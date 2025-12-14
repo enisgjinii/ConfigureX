@@ -268,7 +268,9 @@ export default function MarketplacePage() {
               <CardFooter className="p-4 pt-0">
                 <Button
                   className="w-full gap-2 transition-all hover:scale-105"
-                  onClick={() => handleBuy(asset.id, asset.title, asset.polarId)}
+                  onClick={() =>
+                    handleBuy(asset.id, asset.title, asset.polarId)
+                  }
                   disabled={purchasing === asset.id}
                 >
                   {purchasing === asset.id ? (
@@ -312,7 +314,9 @@ export default function MarketplacePage() {
                     size="icon"
                     variant="ghost"
                     className="h-6 w-6"
-                    onClick={() => handleBuy(asset.id, asset.title, asset.polarId)}
+                    onClick={() =>
+                      handleBuy(asset.id, asset.title, asset.polarId)
+                    }
                   >
                     <ShoppingBag className="w-3 h-3" />
                   </Button>
@@ -348,7 +352,9 @@ export default function MarketplacePage() {
                 </div>
                 <div className="flex items-center gap-4 mt-6">
                   <Button
-                    onClick={() => handleBuy(asset.id, asset.title, asset.polarId)}
+                    onClick={() =>
+                      handleBuy(asset.id, asset.title, asset.polarId)
+                    }
                     className="gap-2"
                   >
                     <ShoppingBag className="w-4 h-4" /> Buy License
@@ -399,7 +405,9 @@ export default function MarketplacePage() {
                     <Button
                       size="sm"
                       variant="default"
-                      onClick={() => handleBuy(asset.id, asset.title, asset.polarId)}
+                      onClick={() =>
+                        handleBuy(asset.id, asset.title, asset.polarId)
+                      }
                     >
                       Buy
                     </Button>
@@ -534,7 +542,11 @@ export default function MarketplacePage() {
                   className="w-full sm:w-auto px-8 h-12 text-base shadow-lg shadow-primary/20"
                   onClick={() =>
                     selectedAsset &&
-                    handleBuy(selectedAsset.id, selectedAsset.title, selectedAsset.polarId)
+                    handleBuy(
+                      selectedAsset.id,
+                      selectedAsset.title,
+                      selectedAsset.polarId,
+                    )
                   }
                 >
                   <ShoppingBag className="w-4 h-4 mr-2" />
