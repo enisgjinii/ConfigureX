@@ -368,25 +368,94 @@ export const BabylonViewer = forwardRef<BabylonViewerRef, BabylonViewerProps>(
       updateMaterial(mainMeshRef.current);
     }, []);
 
-    // Helper to find model texture
+    // Helper to find model texture - Enhanced for robustness and selection priority
+    // Returns texture URL OR a generated canvas data URL for solid-color materials
     const findModelTexture = useCallback((): string | null => {
-      if (!mainMeshRef.current || !babylonRef.current) return null;
+      if (!mainMeshRef.current || !babylonRef.current) {
+        console.log("findModelTexture: No mainMesh or babylon ref");
+        return null;
+      }
       const BABYLON = babylonRef.current;
 
-      const allMeshes = mainMeshRef.current.getChildMeshes(false);
-      allMeshes.unshift(mainMeshRef.current as any);
-
-      for (const mesh of allMeshes) {
-        if (!mesh.material) continue;
-        const mat = mesh.material as any;
-
-        // PBR
-        if (mat.albedoTexture?.url) return mat.albedoTexture.url;
-        // Standard
-        if (mat.diffuseTexture?.url) return mat.diffuseTexture.url;
-        // Generic/Other
-        if (mat._albedoTexture?.url) return mat._albedoTexture.url;
+      const meshesToSearch: any[] = [];
+      // 1. Prioritize SELECTED mesh
+      if (selectedMeshRef.current) {
+        meshesToSearch.push(selectedMeshRef.current);
       }
+
+      // 2. Add all other meshes
+      const allMeshes = mainMeshRef.current.getChildMeshes(true);
+      meshesToSearch.push(...allMeshes);
+
+      // Ensure we don't have duplicates and unshift root
+      const uniqueMeshes = Array.from(new Set(meshesToSearch));
+      if (!uniqueMeshes.includes(mainMeshRef.current as any)) {
+        uniqueMeshes.unshift(mainMeshRef.current as any);
+      }
+
+      console.log("findModelTexture: Searching", uniqueMeshes.length, "meshes");
+
+      let fallbackColor: string | null = null;
+
+      for (const mesh of uniqueMeshes) {
+        // Only consider meshes that are visible and enabled
+        if (!mesh.material || !mesh.isEnabled() || !mesh.isVisible) continue;
+
+        const mat = mesh.material as any;
+        console.log("Checking mesh:", mesh.name, "Material:", mat?.name);
+
+        // Try standard property names first
+        const textures = [
+          mat.albedoTexture,
+          mat.diffuseTexture,
+          mat.emissiveTexture,
+          mat.map,
+          mat._albedoTexture,
+          mat._diffuseTexture,
+        ];
+
+        for (const tex of textures) {
+          if (tex && tex.url) {
+            console.log("Found texture URL on mesh:", mesh.name, tex.url);
+            return tex.url;
+          }
+          if (tex && tex._canvas) {
+            try {
+              return tex._canvas.toDataURL();
+            } catch (e) {
+              console.warn("Failed to convert canvas to data URL", e);
+            }
+          }
+        }
+
+        // Capture fallback color from first material with a base color
+        if (!fallbackColor) {
+          const baseColor = mat.albedoColor || mat.diffuseColor;
+          if (baseColor) {
+            const r = Math.round(baseColor.r * 255);
+            const g = Math.round(baseColor.g * 255);
+            const b = Math.round(baseColor.b * 255);
+            fallbackColor = `rgb(${r},${g},${b})`;
+            console.log("Captured fallback color:", fallbackColor, "from", mesh.name);
+          }
+        }
+      }
+
+      // No texture found - generate a solid color canvas as fallback
+      if (fallbackColor) {
+        console.log("No texture found. Generating solid canvas with color:", fallbackColor);
+        const canvas = document.createElement("canvas");
+        canvas.width = 1024;
+        canvas.height = 1024;
+        const ctx = canvas.getContext("2d");
+        if (ctx) {
+          ctx.fillStyle = fallbackColor;
+          ctx.fillRect(0, 0, 1024, 1024);
+          return canvas.toDataURL("image/png");
+        }
+      }
+
+      console.log("findModelTexture: No texture or color found");
       return null;
     }, []);
 
@@ -521,8 +590,8 @@ export const BabylonViewer = forwardRef<BabylonViewerRef, BabylonViewerProps>(
           .getChildMeshes(false)
           .forEach((child) => updateWireframe(child));
       },
-      toggleShadows: () => {},
-      toggleReflections: () => {},
+      toggleShadows: () => { },
+      toggleReflections: () => { },
       toggleGround: () => {
         if (!sceneRef.current || !babylonRef.current) return;
         const BABYLON = babylonRef.current;
@@ -641,7 +710,39 @@ export const BabylonViewer = forwardRef<BabylonViewerRef, BabylonViewerProps>(
       setLightIntensity: (intensity: number) => {
         if (lightRef.current) lightRef.current.intensity = intensity;
       },
-      setEnvironment: (env: string) => {},
+      setEnvironment: (env: string) => {
+        if (!sceneRef.current || !babylonRef.current) return;
+        const BABYLON = babylonRef.current;
+        const scene = sceneRef.current;
+
+        // Clean up old environment
+        if (scene.environmentTexture) {
+          scene.environmentTexture.dispose();
+        }
+
+        if (env === "none") {
+          scene.environmentTexture = null;
+          return;
+        }
+
+        let envUrl = env;
+        if (env === "studio")
+          envUrl = "https://assets.babylonjs.com/environments/studio.env";
+        if (env === "parking")
+          envUrl = "https://assets.babylonjs.com/environments/parking.env";
+        if (env === "room")
+          envUrl = "https://assets.babylonjs.com/environments/room.env";
+
+        const envTexture = BABYLON.CubeTexture.CreateFromPrefilteredData(
+          envUrl,
+          scene,
+        );
+        scene.environmentTexture = envTexture;
+
+        if (stateRef.current.environment) {
+          scene.createDefaultSkybox(envTexture, true, 1000, 0.1);
+        }
+      },
       addImageLayer: (url: string) => {
         Konva.Image.fromURL(url, (imgNode) => {
           imgNode.width(200);
@@ -694,10 +795,11 @@ export const BabylonViewer = forwardRef<BabylonViewerRef, BabylonViewerProps>(
       },
 
       attachKonvaTo: (container: HTMLDivElement | null) => {
-        if (container) {
-          initKonva(container);
+        if (!container) return;
+        initKonva(container);
 
-          // Load model's existing texture as background if not already loaded
+        // DELAY to ensure textures are settled
+        setTimeout(() => {
           if (layerRef.current && mainMeshRef.current && babylonRef.current) {
             // Check if we already have a background
             const existingBg = layerRef.current.findOne(
@@ -706,7 +808,6 @@ export const BabylonViewer = forwardRef<BabylonViewerRef, BabylonViewerProps>(
             if (existingBg) return;
 
             const textureUrl = findModelTexture();
-
             if (textureUrl) {
               console.log("Found texture:", textureUrl);
               Konva.Image.fromURL(textureUrl, (bgImage) => {
@@ -723,6 +824,8 @@ export const BabylonViewer = forwardRef<BabylonViewerRef, BabylonViewerProps>(
                 layerRef.current.add(bgImage);
                 bgImage.moveToBottom();
                 layerRef.current.draw();
+              }, (err) => {
+                console.error("Konva failed to load texture:", err);
               });
             } else {
               console.log("No texture found");
@@ -766,7 +869,7 @@ export const BabylonViewer = forwardRef<BabylonViewerRef, BabylonViewerProps>(
               layerRef.current.draw();
             }
           }
-        }
+        }, 100);
       },
       getModelTextureUrl: () => findModelTexture(),
       getStats: () => {

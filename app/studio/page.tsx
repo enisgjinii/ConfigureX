@@ -90,6 +90,8 @@ import {
   List,
   Type,
   ScanFace,
+  Building,
+  Home,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useTheme } from "next-themes";
@@ -134,6 +136,9 @@ const BG_COLORS = [
   { name: "Warm", value: "#fff7ed" },
   { name: "Cool", value: "#f0f9ff" },
   { name: "Mint", value: "#f0fdf4" },
+  { name: "Sunset", value: "#fef2f2" },
+  { name: "Midnight", value: "#020617" },
+  { name: "Forest", value: "#052e16" },
 ];
 
 // Toolbar button component with Tooltip
@@ -352,6 +357,7 @@ export default function StudioPage() {
 
   const [libraryTab, setLibraryTab] = useState<"all" | "favorites">("all");
   const [isTryOnActive, setIsTryOnActive] = useState(false);
+  const [lightIntensity, setLightIntensity] = useState(1);
 
   const viewerRef = useRef<BabylonViewerRef>(null);
 
@@ -444,6 +450,15 @@ export default function StudioPage() {
 
   const prevStep = () => {
     if (currentStep > 0) setCurrentStep((p) => p - 1);
+  };
+
+  const handleRandomModel = () => {
+    const allModels = Object.values(modelsData).flat();
+    const randomModel = allModels[Math.floor(Math.random() * allModels.length)];
+    if (randomModel) {
+      loadSampleModel(randomModel as Model);
+      setCurrentStep(1);
+    }
   };
 
   const clearModel = () => {
@@ -990,7 +1005,7 @@ export default function StudioPage() {
                       initial={{ opacity: 0, x: -20 }}
                       animate={{ opacity: 1, x: 0 }}
                       exit={{ opacity: 0, x: -20 }}
-                      className="absolute top-4 left-20 z-30 w-[520px] h-[520px] bg-background border border-border rounded-xl shadow-2xl flex flex-col overflow-hidden"
+                      className="absolute bottom-4 left-4 z-30 w-80 h-80 sm:w-[400px] sm:h-[400px] bg-background/95 backdrop-blur-xl border border-border/50 rounded-2xl shadow-2xl flex flex-col overflow-hidden"
                     >
                       <div className="p-2 border-b border-border flex items-center justify-between bg-muted/30">
                         <div className="flex items-center gap-2">
@@ -1028,6 +1043,21 @@ export default function StudioPage() {
                               <TooltipContent>Add Image</TooltipContent>
                             </Tooltip>
                           </TooltipProvider>
+                          <TooltipProvider delayDuration={100}>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  className="h-7 w-7"
+                                  onClick={() => viewerRef.current?.attachKonvaTo(uvEditorContainerRef.current)}
+                                >
+                                  <RotateCcw className="w-4 h-4" />
+                                </Button>
+                              </TooltipTrigger>
+                              <TooltipContent>Refresh Texture</TooltipContent>
+                            </Tooltip>
+                          </TooltipProvider>
                           <div className="w-px h-5 bg-border mx-1" />
                           <Button
                             variant="ghost"
@@ -1051,7 +1081,7 @@ export default function StudioPage() {
                         <div
                           ref={uvEditorContainerRef}
                           className="w-full h-full"
-                          style={{ minHeight: "460px" }}
+                          style={{ minHeight: "340px" }}
                         />
                       </div>
                       <div className="p-2 border-t border-border flex items-center gap-2 justify-between text-xs bg-muted/30">
@@ -1201,20 +1231,78 @@ export default function StudioPage() {
 
                         {/* === LIGHTING SECTION === */}
                         <SidebarSection title="Lighting" icon={Sun}>
+                          <div className="px-3 py-2 space-y-3">
+                            <div className="flex flex-col gap-2">
+                              <span className="text-[10px] text-muted-foreground uppercase font-bold tracking-tighter">Intensity</span>
+                              <div className="flex items-center gap-2">
+                                <button
+                                  onClick={() => {
+                                    const newInt = Math.max(0.1, lightIntensity - 0.1);
+                                    setLightIntensity(newInt);
+                                    viewerRef.current?.setLightIntensity(newInt);
+                                  }}
+                                  className="p-1 hover:bg-muted rounded border border-border"
+                                >
+                                  <ZoomOut className="w-3 h-3" />
+                                </button>
+                                <span className="text-xs font-mono w-8 text-center">{lightIntensity.toFixed(1)}</span>
+                                <button
+                                  onClick={() => {
+                                    const newInt = Math.min(3, lightIntensity + 0.1);
+                                    setLightIntensity(newInt);
+                                    viewerRef.current?.setLightIntensity(newInt);
+                                  }}
+                                  className="p-1 hover:bg-muted rounded border border-border"
+                                >
+                                  <ZoomIn className="w-3 h-3" />
+                                </button>
+                              </div>
+                            </div>
+
+                            <div className="w-full h-px bg-border/40" />
+
+                            <div className="grid grid-cols-2 gap-2">
+                              <ToolButton
+                                icon={Sun}
+                                label="Bright"
+                                onClick={() => {
+                                  setLightIntensity(1.5);
+                                  viewerRef.current?.setLightIntensity(1.5);
+                                }}
+                              />
+                              <ToolButton
+                                icon={Lightbulb}
+                                label="Normal"
+                                onClick={() => {
+                                  setLightIntensity(1);
+                                  viewerRef.current?.setLightIntensity(1);
+                                }}
+                              />
+                            </div>
+                          </div>
+                        </SidebarSection>
+
+                        {/* === ENVIRONMENT SECTION === */}
+                        <SidebarSection title="Environment" icon={Boxes}>
+                          <ToolButton
+                            icon={Box}
+                            label="None"
+                            onClick={() => viewerRef.current?.setEnvironment("none")}
+                          />
                           <ToolButton
                             icon={Sun}
-                            label="Bright Studio"
-                            onClick={() => viewerRef.current?.setLightIntensity(1.5)}
+                            label="Studio"
+                            onClick={() => viewerRef.current?.setEnvironment("studio")}
                           />
                           <ToolButton
-                            icon={Lightbulb}
-                            label="Normal Lighting"
-                            onClick={() => viewerRef.current?.setLightIntensity(1)}
+                            icon={Building}
+                            label="Parking"
+                            onClick={() => viewerRef.current?.setEnvironment("parking")}
                           />
                           <ToolButton
-                            icon={SunDim}
-                            label="Dim Lighting"
-                            onClick={() => viewerRef.current?.setLightIntensity(0.5)}
+                            icon={Home}
+                            label="Interior"
+                            onClick={() => viewerRef.current?.setEnvironment("room")}
                           />
                         </SidebarSection>
 
@@ -1322,6 +1410,15 @@ export default function StudioPage() {
                     disabled={currentStep === 0}
                   >
                     <ChevronLeft className="w-4 h-4" />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-9 px-3 gap-2 text-muted-foreground hover:text-primary transition-colors"
+                    onClick={handleRandomModel}
+                  >
+                    <Star className="w-4 h-4 fill-current" />
+                    <span className="text-xs font-semibold">Random Model</span>
                   </Button>
                 </div>
 
