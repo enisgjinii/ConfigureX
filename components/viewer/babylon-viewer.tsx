@@ -369,7 +369,7 @@ export const BabylonViewer = forwardRef<BabylonViewerRef, BabylonViewerProps>(
     }, []);
 
     // Helper to find model texture - Enhanced for robustness and selection priority
-    // Returns texture URL OR a generated canvas data URL for solid-color materials
+    // Returns texture URL OR generates a UV wireframe visualization
     const findModelTexture = useCallback((): string | null => {
       if (!mainMeshRef.current || !babylonRef.current) {
         console.log("findModelTexture: No mainMesh or babylon ref");
@@ -395,16 +395,11 @@ export const BabylonViewer = forwardRef<BabylonViewerRef, BabylonViewerProps>(
 
       console.log("findModelTexture: Searching", uniqueMeshes.length, "meshes");
 
-      let fallbackColor: string | null = null;
-
+      // First, try to find an existing texture
       for (const mesh of uniqueMeshes) {
-        // Only consider meshes that are visible and enabled
         if (!mesh.material || !mesh.isEnabled() || !mesh.isVisible) continue;
-
         const mat = mesh.material as any;
-        console.log("Checking mesh:", mesh.name, "Material:", mat?.name);
 
-        // Try standard property names first
         const textures = [
           mat.albedoTexture,
           mat.diffuseTexture,
@@ -422,41 +417,120 @@ export const BabylonViewer = forwardRef<BabylonViewerRef, BabylonViewerProps>(
           if (tex && tex._canvas) {
             try {
               return tex._canvas.toDataURL();
-            } catch (e) {
-              console.warn("Failed to convert canvas to data URL", e);
-            }
+            } catch (e) { }
+          }
+        }
+      }
+
+      // No texture found - Generate UV wireframe visualization
+      console.log("No texture found. Generating UV wireframe map...");
+      const canvas = document.createElement("canvas");
+      canvas.width = 1024;
+      canvas.height = 1024;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return null;
+
+      // Background
+      ctx.fillStyle = "#f0f0f0";
+      ctx.fillRect(0, 0, 1024, 1024);
+
+      // Draw UV wireframe for each visible mesh
+      ctx.strokeStyle = "#333";
+      ctx.lineWidth = 1;
+
+      let drawnAnyTriangles = false;
+
+      for (const mesh of uniqueMeshes) {
+        if (!mesh.isEnabled() || !mesh.isVisible) continue;
+
+        // Check if this is actually a Mesh with geometry data (not just TransformNode)
+        const meshAsAny = mesh as any;
+
+        // Try multiple ways to get UV data
+        let uvs: number[] | Float32Array | null = null;
+        let indices: number[] | Uint32Array | Uint16Array | null = null;
+
+        // Method 1: Direct getVerticesData (for Mesh instances)
+        if (typeof meshAsAny.getVerticesData === "function") {
+          uvs = meshAsAny.getVerticesData(BABYLON.VertexBuffer.UVKind);
+          // Also try UV2 if UV1 doesn't exist
+          if (!uvs || uvs.length === 0) {
+            uvs = meshAsAny.getVerticesData(BABYLON.VertexBuffer.UV2Kind);
           }
         }
 
-        // Capture fallback color from first material with a base color
-        if (!fallbackColor) {
+        // Method 2: Check _geometry for vertex data
+        if ((!uvs || uvs.length === 0) && meshAsAny._geometry) {
+          const geo = meshAsAny._geometry;
+          if (geo.getVerticesData) {
+            uvs = geo.getVerticesData(BABYLON.VertexBuffer.UVKind);
+          }
+        }
+
+        // Get indices
+        if (typeof meshAsAny.getIndices === "function") {
+          indices = meshAsAny.getIndices();
+        } else if (meshAsAny._geometry?.getIndices) {
+          indices = meshAsAny._geometry.getIndices();
+        }
+
+        if (!uvs || !indices || uvs.length === 0) {
+          console.log("Mesh", mesh.name, "- getVerticesData:", typeof meshAsAny.getVerticesData, "UVs:", uvs?.length || 0);
+          continue;
+        }
+
+        console.log("Drawing UVs for mesh:", mesh.name, "UVs:", uvs.length / 2, "Indices:", indices.length);
+
+        // Get material color for fill
+        let fillColor = "rgba(200, 200, 200, 0.3)";
+        if (mesh.material) {
+          const mat = mesh.material as any;
           const baseColor = mat.albedoColor || mat.diffuseColor;
           if (baseColor) {
             const r = Math.round(baseColor.r * 255);
             const g = Math.round(baseColor.g * 255);
             const b = Math.round(baseColor.b * 255);
-            fallbackColor = `rgb(${r},${g},${b})`;
-            console.log("Captured fallback color:", fallbackColor, "from", mesh.name);
+            fillColor = `rgba(${r},${g},${b}, 0.4)`;
           }
         }
-      }
 
-      // No texture found - generate a solid color canvas as fallback
-      if (fallbackColor) {
-        console.log("No texture found. Generating solid canvas with color:", fallbackColor);
-        const canvas = document.createElement("canvas");
-        canvas.width = 1024;
-        canvas.height = 1024;
-        const ctx = canvas.getContext("2d");
-        if (ctx) {
-          ctx.fillStyle = fallbackColor;
-          ctx.fillRect(0, 0, 1024, 1024);
-          return canvas.toDataURL("image/png");
+        ctx.fillStyle = fillColor;
+
+        // Draw triangles
+        for (let i = 0; i < indices.length; i += 3) {
+          const i0 = indices[i];
+          const i1 = indices[i + 1];
+          const i2 = indices[i + 2];
+
+          // UV coordinates (0-1 range) -> canvas coordinates (0-1024)
+          const u0 = uvs[i0 * 2] * 1024;
+          const v0 = (1 - uvs[i0 * 2 + 1]) * 1024; // Flip V
+          const u1 = uvs[i1 * 2] * 1024;
+          const v1 = (1 - uvs[i1 * 2 + 1]) * 1024;
+          const u2 = uvs[i2 * 2] * 1024;
+          const v2 = (1 - uvs[i2 * 2 + 1]) * 1024;
+
+          ctx.beginPath();
+          ctx.moveTo(u0, v0);
+          ctx.lineTo(u1, v1);
+          ctx.lineTo(u2, v2);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          drawnAnyTriangles = true;
         }
       }
 
-      console.log("findModelTexture: No texture or color found");
-      return null;
+      if (!drawnAnyTriangles) {
+        // Fallback text if no UVs found
+        ctx.fillStyle = "#666";
+        ctx.font = "48px Arial";
+        ctx.textAlign = "center";
+        ctx.fillText("No UV Data Available", 512, 512);
+      }
+
+      return canvas.toDataURL("image/png");
     }, []);
 
     useImperativeHandle(ref, () => ({
