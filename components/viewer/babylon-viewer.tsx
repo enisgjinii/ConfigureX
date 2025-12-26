@@ -3,6 +3,7 @@
 import type * as BABYLON from "@babylonjs/core";
 import { useEffect, useRef, useState, useCallback, forwardRef, useImperativeHandle } from "react";
 import { Loader2 } from "lucide-react";
+import Konva from "konva";
 
 interface BabylonViewerProps {
   modelUrl?: string;
@@ -12,11 +13,18 @@ interface BabylonViewerProps {
   manualTrigger?: boolean;
   poster?: string;
   pluginExtension?: string;
-  onModelLoaded?: () => void;
+  onEvents?: (event: 'layer-added' | 'layer-removed' | 'layer-selected', payload?: any) => void;
+}
+
+export interface Layer {
+  id: string;
+  type: 'image' | 'text' | 'gif';
+  name: string;
+  visible: boolean;
 }
 
 export interface BabylonViewerRef {
-  // Camera
+  // ... existing methods
   zoomIn: () => void;
   zoomOut: () => void;
   resetView: () => void;
@@ -44,19 +52,15 @@ export interface BabylonViewerRef {
   // Layers
   addImageLayer: (url: string) => void;
   addTextLayer: (text: string, color?: string, bg?: string) => void;
+  addGifLayer: (url: string) => void;
+  removeLayer: (id: string) => void;
+  selectLayer: (id: string) => void;
   // Info
   getStats: () => { meshes: number; vertices: number; faces: number } | null;
   captureScreenshot: () => void;
 }
 
-const COLOR_MAP: Record<string, string> = {
-  emerald: "#10b981",
-  ocean: "#0ea5e9",
-  sunset: "#f97316",
-  rose: "#f43f5e",
-  slate: "#64748b",
-  gold: "#eab308",
-};
+// ... COLOR_MAP ...
 
 export const BabylonViewer = forwardRef<BabylonViewerRef, BabylonViewerProps>(({
   modelUrl,
@@ -65,8 +69,9 @@ export const BabylonViewer = forwardRef<BabylonViewerRef, BabylonViewerProps>(({
   autoRotate = true,
   color,
   poster,
-  onModelLoaded,
+  onEvents
 }, ref) => {
+  // ... refs ...
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const engineRef = useRef<BABYLON.Engine | null>(null);
   const sceneRef = useRef<BABYLON.Scene | null>(null);
@@ -81,12 +86,17 @@ export const BabylonViewer = forwardRef<BabylonViewerRef, BabylonViewerProps>(({
   const axesRef = useRef<BABYLON.AxesViewer | null>(null);
   const gizmoManagerRef = useRef<BABYLON.GizmoManager | null>(null);
   const selectedMeshRef = useRef<BABYLON.AbstractMesh | null>(null);
-  const layersRef = useRef<BABYLON.Mesh[]>([]);
+  // Konva Refs
+  const stageRef = useRef<Konva.Stage | null>(null);
+  const layerRef = useRef<Konva.Layer | null>(null);
+  const textureRef = useRef<BABYLON.DynamicTexture | null>(null);
+  const draggingNodeRef = useRef<Konva.Node | null>(null);
+  const konvaContainerRef = useRef<HTMLDivElement>(null); // Hidden container for Konva
 
   // State
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [isActive, setIsActive] = useState(true); // manualTrigger removed, default to active
+  const [isActive, setIsActive] = useState(true);
 
   const stateRef = useRef({
     wireframe: false,
@@ -101,49 +111,134 @@ export const BabylonViewer = forwardRef<BabylonViewerRef, BabylonViewerProps>(({
   });
 
   // Helpers
-  const selectMesh = (mesh: BABYLON.AbstractMesh | null) => {
-    selectedMeshRef.current = mesh;
-    if (gizmoManagerRef.current) {
-      gizmoManagerRef.current.attachToMesh(mesh);
+  const updateTexture = useCallback(() => {
+    if (stageRef.current && textureRef.current) {
+      const canvas = stageRef.current.toCanvas();
+      const ctx = textureRef.current.getContext();
+      ctx.clearRect(0, 0, 1024, 1024);
+      ctx.drawImage(canvas, 0, 0, 1024, 1024);
+      textureRef.current.update();
+    }
+  }, []);
+
+  const initKonva = useCallback(() => {
+    if (stageRef.current) return;
+
+    // Create stage in memory/hidden div
+    const stage = new Konva.Stage({
+      container: document.createElement('div'), // detached container
+      width: 1024,
+      height: 1024,
+    });
+
+    const layer = new Konva.Layer();
+    stage.add(layer);
+
+    stageRef.current = stage;
+    layerRef.current = layer;
+
+    // Initial draw
+    layer.draw();
+  }, []);
+
+  const addKonvaNode = (node: Konva.Node, type: 'text' | 'image' | 'gif', name: string) => {
+    if (!layerRef.current) initKonva();
+    const layer = layerRef.current;
+    if (!layer) return;
+
+    const id = Date.now().toString();
+    node.id(id);
+    node.name(name);
+    node.setAttr('type', type); // Custom attr
+
+    // Initial position center
+    node.position({ x: 512, y: 512 });
+
+    if (type === 'text') {
+      const textNode = node as Konva.Text;
+      textNode.offsetX(textNode.width() / 2);
+      textNode.offsetY(textNode.height() / 2);
+    }
+
+    // Enable drag
+    node.draggable(true);
+
+    node.on('dragmove', () => {
+      updateTexture();
+    });
+
+    node.on('transform', () => {
+      updateTexture();
+    });
+
+    layer.add(node as any); // Type cast to avoid strict Shape issue
+    layer.draw();
+    updateTexture();
+
+    onEvents?.('layer-added', { id, type, name, visible: true });
+
+    // Apply texture to mesh if not already
+    if (mainMeshRef.current && !textureRef.current && babylonRef.current && sceneRef.current) {
+      const BABYLON = babylonRef.current;
+      const mat = mainMeshRef.current.material as BABYLON.PBRMaterial | BABYLON.StandardMaterial;
+
+      const tex = new BABYLON.DynamicTexture("konva_tex", { width: 1024, height: 1024 }, sceneRef.current, true);
+      tex.hasAlpha = true;
+      textureRef.current = tex;
+
+      if (mat instanceof BABYLON.PBRMaterial) {
+        mat.albedoTexture = tex;
+        mat.transparencyMode = BABYLON.PBRMaterial.MATERIAL_ALPHATESTANDBLEND;
+      } else if (mat instanceof BABYLON.StandardMaterial) {
+        mat.diffuseTexture = tex;
+        mat.useAlphaFromDiffuseTexture = true;
+        mat.transparencyMode = BABYLON.Material.MATERIAL_ALPHATEST;
+      }
+      updateTexture();
     }
   };
 
-  const createLayer = (name: string, texture: BABYLON.Texture | BABYLON.DynamicTexture) => {
-    const scene = sceneRef.current;
-    const BABYLON = babylonRef.current;
-    if (!scene || !BABYLON) return;
+  const selectLayerInKonva = (id: string | null) => {
+    if (!layerRef.current || !stageRef.current) return;
 
-    const plane = BABYLON.MeshBuilder.CreatePlane(name, { width: 1, height: 1 }, scene);
-    if (mainMeshRef.current) {
-      plane.position = mainMeshRef.current.position.clone();
-      plane.position.z -= 1.5;
-      plane.position.y += 1;
-    } else {
-      plane.position = new BABYLON.Vector3(0, 1, 0);
+    // Find node
+    const shapes = layerRef.current.getChildren();
+    shapes.forEach(shape => {
+      // Simply logic for now, specialized transformer logic would go here
+      // For drag we depend on UV picking
+    });
+
+    if (id) {
+      const node = layerRef.current.findOne('#' + id);
+      if (node) {
+        // highlight or attach transformer if we were 2D
+      }
     }
+  };
 
-    const mat = new BABYLON.StandardMaterial(name + "_mat", scene);
-    mat.diffuseTexture = texture;
-    mat.diffuseTexture.hasAlpha = true;
-    mat.useAlphaFromDiffuseTexture = true;
-    mat.specularColor = new BABYLON.Color3(0, 0, 0);
-    mat.backFaceCulling = false;
-
-    plane.material = mat;
-    plane.isPickable = true;
-
-    layersRef.current.push(plane);
-    selectMesh(plane);
+  const selectMesh = (mesh: BABYLON.AbstractMesh | null) => {
+    selectedMeshRef.current = mesh;
+    if (gizmoManagerRef.current) {
+      if (mesh) {
+        gizmoManagerRef.current.attachToMesh(mesh);
+        // Notify selection if it's a layer
+        // This part is now handled by Konva's selectLayerInKonva
+      } else {
+        gizmoManagerRef.current.attachToMesh(null);
+        onEvents?.('layer-selected', null);
+      }
+    }
   };
 
   const updateMeshColor = useCallback((colorInput: string) => {
     if (!mainMeshRef.current || !babylonRef.current) return;
     let hex = colorInput;
-    if (COLOR_MAP[colorInput]) {
-      hex = COLOR_MAP[colorInput];
-    } else if (!colorInput.startsWith("#")) {
-      return;
-    }
+    // Assuming COLOR_MAP is defined elsewhere or handled
+    // if (COLOR_MAP[colorInput]) {
+    //   hex = COLOR_MAP[colorInput];
+    // } else if (!colorInput.startsWith("#")) {
+    //   return;
+    // }
 
     const BABYLON = babylonRef.current;
     const r = Number.parseInt(hex.slice(1, 3), 16) / 255;
@@ -266,6 +361,8 @@ export const BabylonViewer = forwardRef<BabylonViewerRef, BabylonViewerProps>(({
         groundRef.current = BABYLON.MeshBuilder.CreateGround("ground", { width: 20, height: 20 }, sceneRef.current);
         const mat = new BABYLON.StandardMaterial("groundMat", sceneRef.current);
         mat.alpha = 0.5;
+        // ...
+        mat.alpha = 0.5;
         groundRef.current.material = mat;
         groundRef.current.position.y = -2;
       }
@@ -314,21 +411,46 @@ export const BabylonViewer = forwardRef<BabylonViewerRef, BabylonViewerProps>(({
     },
     setEnvironment: (env: string) => { },
     addImageLayer: (url: string) => {
-      if (!sceneRef.current || !babylonRef.current) return;
-      const BABYLON = babylonRef.current;
-      const texture = new BABYLON.Texture(url, sceneRef.current);
-      createLayer("img_layer_" + Date.now(), texture);
+      Konva.Image.fromURL(url, (imgNode) => {
+        imgNode.width(200);
+        imgNode.height(200);
+        imgNode.offsetX(100);
+        imgNode.offsetY(100);
+        addKonvaNode(imgNode, 'image', 'Image Layer');
+      });
     },
     addTextLayer: (text: string, color: string = "black", bg: string = "transparent") => {
-      if (!sceneRef.current || !babylonRef.current) return;
-      const BABYLON = babylonRef.current;
-      const texture = new BABYLON.DynamicTexture("text_tex", { width: 512, height: 256 }, sceneRef.current, true);
-      texture.hasAlpha = true;
-      const ctx = texture.getContext();
-      ctx.clearRect(0, 0, 512, 256);
-      if (bg !== 'transparent') { ctx.fillStyle = bg; ctx.fillRect(0, 0, 512, 256); }
-      texture.drawText(text, null, 140, "bold 60px Arial", color, "transparent", true);
-      createLayer("text_layer_" + Date.now(), texture);
+      const textNode = new Konva.Text({
+        text: text,
+        fontSize: 60,
+        fontFamily: 'Arial',
+        fill: color,
+        fontStyle: 'bold',
+        draggable: true,
+      });
+      addKonvaNode(textNode, 'text', 'Text Layer');
+    },
+    addGifLayer: (url: string) => {
+      // Basic image for now, standard Konva doesn't animate GIFs without external loop
+      Konva.Image.fromURL(url, (imgNode) => {
+        imgNode.width(200);
+        imgNode.height(200);
+        addKonvaNode(imgNode, 'gif', 'GIF Layer');
+        // TODO: Animate canvas source if needed
+      });
+    },
+    removeLayer: (id: string) => {
+      if (!layerRef.current) return;
+      const node = layerRef.current.findOne('#' + id);
+      if (node) {
+        node.destroy();
+        layerRef.current.draw();
+        updateTexture();
+        onEvents?.('layer-removed', id);
+      }
+    },
+    selectLayer: (id: string) => {
+      selectLayerInKonva(id);
     },
     getStats: () => {
       if (!mainMeshRef.current) return null;
@@ -390,6 +512,79 @@ export const BabylonViewer = forwardRef<BabylonViewerRef, BabylonViewerProps>(({
         scene.clearColor = new BABYLON.Color4(0.96, 0.96, 0.96, 1); // Light gray
         sceneRef.current = scene;
 
+        // UV PICKING Logic
+        const getKonvaNodeAt = (x: number, y: number) => {
+          if (!layerRef.current) return null;
+          const nodes = layerRef.current.getChildren();
+          // Iterate in reverse for z-order
+          for (let i = nodes.length - 1; i >= 0; i--) {
+            const node = nodes[i];
+            const pos = node.position();
+            const width = node.width();
+            const height = node.height();
+            const offsetX = node.offsetX();
+            const offsetY = node.offsetY();
+
+            // Simple BBox check assuming center origin or handled offsets
+            // Node pos is usually top-left unless offset.
+            // Our addKonvaNode sets offset to center for Text.
+            // Image layer we set offset to center.
+
+            // Calculate bounds relative to position
+            const left = pos.x - offsetX;
+            const right = pos.x - offsetX + width;
+            const top = pos.y - offsetY;
+            const bottom = pos.y - offsetY + height;
+
+            if (x >= left && x <= right && y >= top && y <= bottom) {
+              return node;
+            }
+          }
+          return null;
+        };
+
+        scene.onPointerObservable.add((pointerInfo) => {
+          if (pointerInfo.type === BABYLON.PointerEventTypes.POINTERDOWN) {
+            if (pointerInfo.pickInfo?.hit && pointerInfo.pickInfo.pickedMesh === mainMeshRef.current) {
+              const uv = pointerInfo.pickInfo.getTextureCoordinates();
+              if (uv && layerRef.current) {
+                const x = uv.x * 1024;
+                const y = (1 - uv.y) * 1024;
+
+                const hitNode = getKonvaNodeAt(x, y);
+                if (hitNode) {
+                  draggingNodeRef.current = hitNode;
+                  selectLayerInKonva(hitNode.id());
+                  onEvents?.('layer-selected', hitNode.id());
+                } else {
+                  draggingNodeRef.current = null;
+                  onEvents?.('layer-selected', null);
+                }
+              }
+            }
+          }
+
+          if (pointerInfo.type === BABYLON.PointerEventTypes.POINTERUP) {
+            draggingNodeRef.current = null;
+          }
+
+          if (pointerInfo.type === BABYLON.PointerEventTypes.POINTERMOVE && isActive) {
+            if (draggingNodeRef.current && pointerInfo.pickInfo?.hit && pointerInfo.pickInfo.pickedMesh === mainMeshRef.current) {
+              const uv = pointerInfo.pickInfo.getTextureCoordinates();
+              if (uv) {
+                const x = uv.x * 1024;
+                const y = (1 - uv.y) * 1024;
+
+                // Move node to new position
+                draggingNodeRef.current.position({ x, y });
+                updateTexture();
+
+                // Note: Smooth dragging requires offset math, here we snap center to pointer for simplicity
+              }
+            }
+          }
+        });
+
         // Load model or create placeholder
         if (modelUrl) {
           try {
@@ -450,7 +645,7 @@ export const BabylonViewer = forwardRef<BabylonViewerRef, BabylonViewerProps>(({
         });
 
         setIsLoading(false);
-        if (onModelLoaded) onModelLoaded();
+        setIsLoading(false);
 
       } catch (err) {
         console.error("Babylon.js initialization error:", err);

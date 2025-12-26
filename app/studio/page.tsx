@@ -167,6 +167,7 @@ export default function StudioPage() {
         name: string;
         extension: string;
     } | null>(null);
+    const [layers, setLayers] = useState<any[]>([]);
     const [isUploading, setIsUploading] = useState(false);
     const [activePreset, setActivePreset] = useState<string>("hero");
     const [isFullscreen, setIsFullscreen] = useState(false);
@@ -285,6 +286,7 @@ export default function StudioPage() {
             setCurrentStep(0);
             setStudioMode("camera");
             setModelStats({ meshes: 0, vertices: 0, faces: 0 });
+            setLayers([]); // Clear layers when model is cleared
         }
     };
 
@@ -295,6 +297,27 @@ export default function StudioPage() {
 
     const handleColorChange = (color: string) => {
         viewerRef.current?.setModelColor(color);
+    };
+
+    const handleLayerEvents = (event: 'layer-added' | 'layer-removed' | 'layer-selected', payload: any) => {
+        if (event === 'layer-added') {
+            setLayers(prev => [...prev, payload]);
+        } else if (event === 'layer-removed') {
+            setLayers(prev => prev.filter(l => l.id !== payload));
+        } else if (event === 'layer-selected') {
+            // Highlight in UI if needed
+        }
+    };
+
+    const handleGifUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (file && viewerRef.current) {
+            const url = URL.createObjectURL(file);
+            viewerRef.current.addGifLayer(url);
+            // Auto-switch to transform mode so gizmos appear
+            setActiveTool('transform');
+            viewerRef.current.setInteraction('transform');
+        }
     };
 
     const handleBgChange = (color: string) => {
@@ -334,6 +357,7 @@ export default function StudioPage() {
 
     // Decorate Handlers
     const imageInputRef = useRef<HTMLInputElement>(null);
+    const gifInputRef = useRef<HTMLInputElement>(null);
 
     const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
@@ -597,6 +621,7 @@ export default function StudioPage() {
                                         pluginExtension={uploadedModel.extension}
                                         className="w-full h-full"
                                         autoRotate={false}
+                                        onEvents={handleLayerEvents}
                                     />
                                 </div>
                             </motion.div>
