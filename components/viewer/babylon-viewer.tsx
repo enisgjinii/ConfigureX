@@ -74,7 +74,7 @@ export interface BabylonViewerRef {
   // UV Editor
   getKonvaStage: () => Konva.Stage | null;
   attachKonvaTo: (container: HTMLDivElement | null) => void;
-  getModelTextureUrl: () => string | null;
+  getModelTextureUrl: (options?: { forceGenerate?: boolean }) => string | null;
   // Info
   getStats: () => { meshes: number; vertices: number; faces: number } | null;
   captureScreenshot: () => void;
@@ -148,10 +148,23 @@ export const BabylonViewer = forwardRef<BabylonViewerRef, BabylonViewerProps>(
     }, []);
 
     const initKonva = useCallback((container?: HTMLDivElement) => {
+      const fitStageToContainer = (stage: Konva.Stage, c: HTMLDivElement) => {
+        const rect = c.getBoundingClientRect();
+        const width = Math.max(1, Math.floor(rect.width));
+        const height = Math.max(1, Math.floor(rect.height));
+        stage.width(width);
+        stage.height(height);
+        // Keep UV coordinates in 1024-space, scale stage to fit
+        const scale = Math.max(0.01, Math.min(width, height) / 1024);
+        stage.scale({ x: scale, y: scale });
+      };
+
       if (stageRef.current) {
         // If already exists and we have a new container, just re-attach
         if (container) {
           stageRef.current.container(container);
+          fitStageToContainer(stageRef.current, container);
+          stageRef.current.draw();
         }
         return;
       }
@@ -164,6 +177,10 @@ export const BabylonViewer = forwardRef<BabylonViewerRef, BabylonViewerProps>(
         height: 1024,
       });
 
+      if (container) {
+        fitStageToContainer(stage, container);
+      }
+
       const layer = new Konva.Layer();
       stage.add(layer);
 
@@ -172,7 +189,89 @@ export const BabylonViewer = forwardRef<BabylonViewerRef, BabylonViewerProps>(
 
       // Initial draw
       layer.draw();
+      stage.draw();
     }, []);
+
+    const refreshUvEditorBackground = (container: HTMLDivElement | null) => {
+      if (!container) return;
+      konvaContainerRef.current = container;
+      initKonva(container);
+
+      // Delay a bit so Babylon buffers are ready (important for remote/library models)
+      setTimeout(() => {
+        if (!layerRef.current || !babylonRef.current) return;
+
+        // Clear previous background + placeholders so model switches refresh the UV map
+        const children = layerRef.current.getChildren();
+        for (const node of children) {
+          const isBg = node.getAttr("isBackground") === true;
+          const isPlaceholder = node.getAttr("isPlaceholder") === true;
+          if (isBg || isPlaceholder) {
+            node.destroy();
+          }
+        }
+
+        const uvMapUrl = findModelTexture({ forceGenerate: true });
+
+        const loadUvMapBackground = (url: string | null) => {
+          if (!url || typeof url !== "string" || !url.startsWith("data:")) return false;
+
+          const img = new Image();
+          img.onload = () => {
+            if (!layerRef.current) return;
+
+            const bgImage = new Konva.Image({ image: img, x: 0, y: 0 });
+            bgImage.width(1024);
+            bgImage.height(1024);
+            bgImage.setAttr("isBackground", true);
+            bgImage.listening(false);
+            layerRef.current.add(bgImage);
+            bgImage.moveToBottom();
+            layerRef.current.draw();
+          };
+          img.onerror = (err) => {
+            console.error("UV map image failed to load:", err);
+          };
+          img.src = url;
+          return true;
+        };
+
+        const loaded = loadUvMapBackground(uvMapUrl);
+        if (!loaded) {
+          // Fallback placeholder
+          const placeholder = new Konva.Rect({
+            x: 0,
+            y: 0,
+            width: 1024,
+            height: 1024,
+            fill: "#eeeeee",
+          });
+          placeholder.setAttr("isBackground", true);
+          placeholder.setAttr("isPlaceholder", true);
+          placeholder.listening(false);
+          layerRef.current.add(placeholder);
+          placeholder.moveToBottom();
+
+          const text = new Konva.Text({
+            x: 512,
+            y: 512,
+            text: "No UV Data Available",
+            fontSize: 48,
+            fontFamily: "Arial",
+            fill: "#999",
+            align: "center",
+          });
+          text.offsetX(text.width() / 2);
+          text.offsetY(text.height() / 2);
+          text.setAttr("isPlaceholder", true);
+          text.listening(false);
+          layerRef.current.add(text);
+          text.moveToBottom();
+
+          layerRef.current.draw();
+        }
+      }, 200);
+    };
 
     const addKonvaNode = (
       node: Konva.Node,
@@ -368,120 +467,78 @@ export const BabylonViewer = forwardRef<BabylonViewerRef, BabylonViewerProps>(
       updateMaterial(mainMeshRef.current);
     }, []);
 
-    // Helper to find model texture - Enhanced for robustness and selection priority
-    // Returns texture URL OR generates a UV wireframe visualization
-    const findModelTexture = useCallback((): string | null => {
-      if (!mainMeshRef.current || !babylonRef.current) {
-        console.log("findModelTexture: No mainMesh or babylon ref");
-        return null;
-      }
-      const BABYLON = babylonRef.current;
-
-      const meshesToSearch: any[] = [];
-      // 1. Prioritize SELECTED mesh
-      if (selectedMeshRef.current) {
-        meshesToSearch.push(selectedMeshRef.current);
-      }
-
-      // 2. Add all other meshes
-      const allMeshes = mainMeshRef.current.getChildMeshes(true);
-      meshesToSearch.push(...allMeshes);
-
-      // Ensure we don't have duplicates and unshift root
-      const uniqueMeshes = Array.from(new Set(meshesToSearch));
-      if (!uniqueMeshes.includes(mainMeshRef.current as any)) {
-        uniqueMeshes.unshift(mainMeshRef.current as any);
-      }
-
-      console.log("findModelTexture: Searching", uniqueMeshes.length, "meshes");
-
-      // First, try to find an existing texture
-      for (const mesh of uniqueMeshes) {
-        if (!mesh.material || !mesh.isEnabled() || !mesh.isVisible) continue;
-        const mat = mesh.material as any;
-
-        const textures = [
-          mat.albedoTexture,
-          mat.diffuseTexture,
-          mat.emissiveTexture,
-          mat.map,
-          mat._albedoTexture,
-          mat._diffuseTexture,
-        ];
-
-        for (const tex of textures) {
-          if (tex && tex.url) {
-            console.log("Found texture URL on mesh:", mesh.name, tex.url);
-            return tex.url;
-          }
-          if (tex && tex._canvas) {
-            try {
-              return tex._canvas.toDataURL();
-            } catch (e) { }
-          }
-        }
-      }
-
-      // No texture found - Generate UV wireframe visualization
-      console.log("No texture found. Generating UV wireframe map...");
+    const generateUvWireframe = (allMeshes: any[], BABYLON: any): string | null => {
       const canvas = document.createElement("canvas");
       canvas.width = 1024;
       canvas.height = 1024;
       const ctx = canvas.getContext("2d");
       if (!ctx) return null;
 
-      // Background
       ctx.fillStyle = "#f0f0f0";
       ctx.fillRect(0, 0, 1024, 1024);
-
-      // Draw UV wireframe for each visible mesh
       ctx.strokeStyle = "#333";
       ctx.lineWidth = 1;
 
       let drawnAnyTriangles = false;
 
-      for (const mesh of uniqueMeshes) {
-        if (!mesh.isEnabled() || !mesh.isVisible) continue;
+      for (const mesh of allMeshes) {
+        if (!mesh.isEnabled() || mesh.isVisible === false) continue;
 
-        // Check if this is actually a Mesh with geometry data (not just TransformNode)
-        const meshAsAny = mesh as any;
+        const geometrySource: any =
+          mesh.getClassName?.() === "InstancedMesh" && (mesh as any).sourceMesh
+            ? (mesh as any).sourceMesh
+            : mesh;
 
-        // Try multiple ways to get UV data
+        const meshAsAny = geometrySource as any;
+
         let uvs: number[] | Float32Array | null = null;
         let indices: number[] | Uint32Array | Uint16Array | null = null;
 
-        // Method 1: Direct getVerticesData (for Mesh instances)
         if (typeof meshAsAny.getVerticesData === "function") {
-          uvs = meshAsAny.getVerticesData(BABYLON.VertexBuffer.UVKind);
-          // Also try UV2 if UV1 doesn't exist
+          uvs = meshAsAny.getVerticesData(BABYLON.VertexBuffer.UVKind, false, true);
           if (!uvs || uvs.length === 0) {
-            uvs = meshAsAny.getVerticesData(BABYLON.VertexBuffer.UV2Kind);
+            uvs = meshAsAny.getVerticesData(BABYLON.VertexBuffer.UV2Kind, false, true);
           }
         }
 
-        // Method 2: Check _geometry for vertex data
-        if ((!uvs || uvs.length === 0) && meshAsAny._geometry) {
-          const geo = meshAsAny._geometry;
-          if (geo.getVerticesData) {
-            uvs = geo.getVerticesData(BABYLON.VertexBuffer.UVKind);
-          }
+        if ((!uvs || uvs.length === 0) && meshAsAny._geometry?.getVerticesData) {
+          uvs = meshAsAny._geometry.getVerticesData(BABYLON.VertexBuffer.UVKind);
         }
 
-        // Get indices
         if (typeof meshAsAny.getIndices === "function") {
           indices = meshAsAny.getIndices();
         } else if (meshAsAny._geometry?.getIndices) {
           indices = meshAsAny._geometry.getIndices();
         }
 
-        if (!uvs || !indices || uvs.length === 0) {
-          console.log("Mesh", mesh.name, "- getVerticesData:", typeof meshAsAny.getVerticesData, "UVs:", uvs?.length || 0);
+        if (!uvs || !indices || uvs.length === 0 || indices.length === 0) {
+          console.log(
+            "findModelTexture: Mesh missing UVs or indices",
+            mesh.name,
+            "UVs",
+            uvs?.length || 0,
+            "indices",
+            indices?.length || 0,
+          );
           continue;
         }
 
-        console.log("Drawing UVs for mesh:", mesh.name, "UVs:", uvs.length / 2, "Indices:", indices.length);
+        let maxIndex = 0;
+        for (let i = 0; i < indices.length; i++) {
+          if (indices[i] > maxIndex) maxIndex = indices[i];
+        }
+        if (maxIndex * 2 + 1 >= uvs.length) {
+          console.log(
+            "findModelTexture: Skipping mesh due to UV/index mismatch",
+            mesh.name,
+            "maxIndex",
+            maxIndex,
+            "uvLength",
+            uvs.length,
+          );
+          continue;
+        }
 
-        // Get material color for fill
         let fillColor = "rgba(200, 200, 200, 0.3)";
         if (mesh.material) {
           const mat = mesh.material as any;
@@ -496,15 +553,13 @@ export const BabylonViewer = forwardRef<BabylonViewerRef, BabylonViewerProps>(
 
         ctx.fillStyle = fillColor;
 
-        // Draw triangles
         for (let i = 0; i < indices.length; i += 3) {
           const i0 = indices[i];
           const i1 = indices[i + 1];
           const i2 = indices[i + 2];
 
-          // UV coordinates (0-1 range) -> canvas coordinates (0-1024)
           const u0 = uvs[i0 * 2] * 1024;
-          const v0 = (1 - uvs[i0 * 2 + 1]) * 1024; // Flip V
+          const v0 = (1 - uvs[i0 * 2 + 1]) * 1024;
           const u1 = uvs[i1 * 2] * 1024;
           const v1 = (1 - uvs[i1 * 2 + 1]) * 1024;
           const u2 = uvs[i2 * 2] * 1024;
@@ -523,7 +578,6 @@ export const BabylonViewer = forwardRef<BabylonViewerRef, BabylonViewerProps>(
       }
 
       if (!drawnAnyTriangles) {
-        // Fallback text if no UVs found
         ctx.fillStyle = "#666";
         ctx.font = "48px Arial";
         ctx.textAlign = "center";
@@ -531,6 +585,64 @@ export const BabylonViewer = forwardRef<BabylonViewerRef, BabylonViewerProps>(
       }
 
       return canvas.toDataURL("image/png");
+    };
+
+    // Helper to find model texture or synthesize a UV map when none is present
+    const findModelTexture = useCallback((options?: { forceGenerate?: boolean }): string | null => {
+      if (!sceneRef.current || !babylonRef.current) {
+        console.log("findModelTexture: No scene or babylon ref");
+        return null;
+      }
+
+      const BABYLON = babylonRef.current;
+      const scene = sceneRef.current;
+
+      const allMeshes = scene.meshes.filter((m: any) =>
+        m.isEnabled() && (m.isVisible ?? true) && m.name !== "__root__"
+      );
+
+      console.log("findModelTexture: Found", allMeshes.length, "meshes in scene");
+
+      if (!options?.forceGenerate) {
+        const textureUrlFromTexture = (tex: any): string | null => {
+          if (!tex) return null;
+          const internalUrl = tex._texture?.url || tex.url || tex.name;
+          return typeof internalUrl === "string" ? internalUrl : null;
+        };
+
+        for (const mesh of allMeshes) {
+          const mat: any = mesh.material;
+          if (!mat) continue;
+
+          const candidate =
+            textureUrlFromTexture(mat.albedoTexture || mat.baseTexture) ||
+            textureUrlFromTexture(mat.diffuseTexture) ||
+            textureUrlFromTexture(mat.emissiveTexture);
+
+          // Avoid bogus URLs (empty, undefined, names without protocol/data)
+          const isUsable = (url: string | null) =>
+            !!url && (url.startsWith("http") || url.startsWith("data:") || url.startsWith("blob:"));
+
+          if (isUsable(candidate)) {
+            console.log("findModelTexture: Using existing material texture for", mesh.name);
+            return candidate as string;
+          }
+
+          if (typeof mat.getActiveTextures === "function") {
+            const active = mat.getActiveTextures();
+            for (const tex of active) {
+              const url = textureUrlFromTexture(tex as any);
+              if (isUsable(url)) {
+                console.log("findModelTexture: Using active texture for", mesh.name);
+                return url as string;
+              }
+            }
+          }
+        }
+      }
+
+      console.log("findModelTexture: No texture found. Generating UV wireframe map...");
+      return generateUvWireframe(allMeshes, BABYLON);
     }, []);
 
     useImperativeHandle(ref, () => ({
@@ -869,83 +981,9 @@ export const BabylonViewer = forwardRef<BabylonViewerRef, BabylonViewerProps>(
       },
 
       attachKonvaTo: (container: HTMLDivElement | null) => {
-        if (!container) return;
-        initKonva(container);
-
-        // DELAY to ensure textures are settled
-        setTimeout(() => {
-          if (layerRef.current && mainMeshRef.current && babylonRef.current) {
-            // Check if we already have a background
-            const existingBg = layerRef.current.findOne(
-              (node: Konva.Node) => node.getAttr("isBackground") === true,
-            );
-            if (existingBg) return;
-
-            const textureUrl = findModelTexture();
-            if (textureUrl) {
-              console.log("Found texture:", textureUrl);
-              Konva.Image.fromURL(textureUrl, (bgImage) => {
-                if (!layerRef.current) return;
-                // Clear any placeholders
-                layerRef.current
-                  .findOne((n: any) => n.getAttr("isPlaceholder"))
-                  ?.destroy();
-
-                bgImage.width(1024);
-                bgImage.height(1024);
-                bgImage.setAttr("isBackground", true);
-                bgImage.listening(false);
-                layerRef.current.add(bgImage);
-                bgImage.moveToBottom();
-                layerRef.current.draw();
-              }, (err) => {
-                console.error("Konva failed to load texture:", err);
-              });
-            } else {
-              console.log("No texture found");
-              // Check if we already have a placeholder
-              if (
-                layerRef.current.findOne((n: any) => n.getAttr("isPlaceholder"))
-              )
-                return;
-
-              // No texture found - create a placeholder
-              const placeholder = new Konva.Rect({
-                x: 0,
-                y: 0,
-                width: 1024,
-                height: 1024,
-                fill: "#eeeeee", // Lighter grey
-              });
-              placeholder.setAttr("isBackground", true);
-              placeholder.setAttr("isPlaceholder", true);
-              placeholder.listening(false);
-              layerRef.current.add(placeholder);
-              placeholder.moveToBottom();
-
-              // Add centered text
-              const text = new Konva.Text({
-                x: 512,
-                y: 512,
-                text: "No Texture Found\n(Model may be untextured)",
-                fontSize: 48,
-                fontFamily: "Arial",
-                fill: "#999",
-                align: "center",
-              });
-              text.offsetX(text.width() / 2);
-              text.offsetY(text.height() / 2);
-              text.setAttr("isPlaceholder", true);
-              text.listening(false);
-              layerRef.current.add(text);
-              text.moveToBottom();
-
-              layerRef.current.draw();
-            }
-          }
-        }, 100);
+        refreshUvEditorBackground(container);
       },
-      getModelTextureUrl: () => findModelTexture(),
+      getModelTextureUrl: (options?: { forceGenerate?: boolean }) => findModelTexture(options),
       getStats: () => {
         if (!mainMeshRef.current) return null;
         let meshes = 0,
@@ -1151,6 +1189,18 @@ export const BabylonViewer = forwardRef<BabylonViewerRef, BabylonViewerProps>(
               }
 
               console.log("Model loaded:", result.meshes.length, "meshes");
+
+              // Enable double-sided materials by default
+              result.meshes.forEach((m: any) => {
+                if (m.material) {
+                  m.material.backFaceCulling = false;
+                }
+              });
+
+              // If UV editor is open (Konva already attached), refresh UV background for this model.
+              if (konvaContainerRef.current) {
+                refreshUvEditorBackground(konvaContainerRef.current);
+              }
             } catch (loadError) {
               console.error("Failed to load model:", loadError);
               createPlaceholder(BABYLON, scene);

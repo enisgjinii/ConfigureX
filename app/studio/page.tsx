@@ -555,6 +555,34 @@ export default function StudioPage() {
     }
   };
 
+  const handleDownloadUvMap = () => {
+    const url = viewerRef.current?.getModelTextureUrl?.({ forceGenerate: true });
+
+    if (!url) {
+      console.warn("No UV map available to download");
+      return;
+    }
+
+    // Convert data URL to Blob for more reliable downloads
+    const parts = url.split(",");
+    const base64 = parts[1];
+    const mimeMatch = parts[0].match(/data:(.*?);base64/);
+    const mime = mimeMatch?.[1] || "image/png";
+    const binary = atob(base64);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    const blob = new Blob([bytes], { type: mime });
+    const objectUrl = URL.createObjectURL(blob);
+
+    const link = document.createElement("a");
+    link.href = objectUrl;
+    link.download = "uv-map.png";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(objectUrl);
+  };
+
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file && viewerRef.current) {
@@ -1005,7 +1033,7 @@ export default function StudioPage() {
                       initial={{ opacity: 0, x: -20 }}
                       animate={{ opacity: 1, x: 0 }}
                       exit={{ opacity: 0, x: -20 }}
-                      className="absolute bottom-4 left-4 z-30 w-80 h-80 sm:w-[400px] sm:h-[400px] bg-background/95 backdrop-blur-xl border border-border/50 rounded-2xl shadow-2xl flex flex-col overflow-hidden"
+                      className="absolute bottom-4 left-4 z-30 w-96 h-96 sm:w-[520px] sm:h-[520px] bg-background/95 backdrop-blur-xl border border-border/50 rounded-2xl shadow-2xl flex flex-col overflow-hidden"
                     >
                       <div className="p-2 border-b border-border flex items-center justify-between bg-muted/30">
                         <div className="flex items-center gap-2">
@@ -1056,6 +1084,21 @@ export default function StudioPage() {
                                 </Button>
                               </TooltipTrigger>
                               <TooltipContent>Refresh Texture</TooltipContent>
+                            </Tooltip>
+                          </TooltipProvider>
+                          <TooltipProvider delayDuration={100}>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  className="h-7 w-7"
+                                  onClick={handleDownloadUvMap}
+                                >
+                                  <Download className="w-4 h-4" />
+                                </Button>
+                              </TooltipTrigger>
+                              <TooltipContent>Export UV Map</TooltipContent>
                             </Tooltip>
                           </TooltipProvider>
                           <div className="w-px h-5 bg-border mx-1" />
