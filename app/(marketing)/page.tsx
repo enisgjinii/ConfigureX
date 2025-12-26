@@ -391,6 +391,70 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* Stats Counter Section */}
+      <section className="py-20 px-4 border-t border-primary/5 bg-background">
+        <div className="max-w-6xl mx-auto">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
+            {[
+              { value: 500, suffix: "+", label: "Designers" },
+              { value: 10, suffix: "K+", label: "Models Created" },
+              { value: 50, suffix: "+", label: "Templates" },
+              { value: 99, suffix: "%", label: "Satisfaction" },
+            ].map((stat, index) => (
+              <FadeIn key={stat.label} delay={index * 0.1}>
+                <div className="text-center group">
+                  <div className="text-4xl md:text-5xl font-bold text-primary mb-2 group-hover:scale-110 transition-transform">
+                    <CountUp to={stat.value} />
+                    {stat.suffix}
+                  </div>
+                  <p className="text-muted-foreground text-sm font-medium uppercase tracking-wider">
+                    {stat.label}
+                  </p>
+                </div>
+              </FadeIn>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Final CTA Banner */}
+      <section className="py-24 px-4 relative overflow-hidden">
+        <div className="absolute inset-0 bg-gradient-to-r from-primary/20 via-primary/5 to-primary/20 opacity-50" />
+        <div className="absolute inset-0 bg-grid-white/[0.02] bg-[size:32px_32px]" />
+        <div className="max-w-4xl mx-auto text-center relative z-10">
+          <FadeIn>
+            <h2 className="text-3xl md:text-5xl font-bold mb-6 bg-clip-text text-transparent bg-gradient-to-b from-foreground to-foreground/70">
+              Ready to Transform Your Packaging?
+            </h2>
+            <p className="text-muted-foreground text-lg mb-10 max-w-2xl mx-auto">
+              Join thousands of designers creating stunning packaging mockups.
+              Start your free trial today.
+            </p>
+            <div className="flex flex-col sm:flex-row justify-center gap-4">
+              <Link href="/register">
+                <MagneticButton>
+                  <Button
+                    size="lg"
+                    className="h-14 px-10 text-lg rounded-full bg-primary hover:bg-primary/90 shadow-[0_0_40px_-10px_var(--primary)] font-bold"
+                  >
+                    Start Free Trial <ArrowRight className="ml-2 w-5 h-5" />
+                  </Button>
+                </MagneticButton>
+              </Link>
+              <Link href="/contact">
+                <Button
+                  size="lg"
+                  variant="outline"
+                  className="h-14 px-10 text-lg rounded-full"
+                >
+                  Talk to Sales
+                </Button>
+              </Link>
+            </div>
+          </FadeIn>
+        </div>
+      </section>
     </div>
   );
 }

@@ -23,11 +23,82 @@ import { FAQ } from "@/components/faq";
 import { CheckIcon } from "@/components/icons";
 import Image from "next/image";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Linkedin, Github, Twitter, Mail, MapPin } from "lucide-react";
+import { z } from "zod";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useForm, Controller } from "react-hook-form";
+import { toast } from "sonner";
+import { useState } from "react";
+
+const contactSchema = z.object({
+  firstName: z.string().min(1, "First name is required"),
+  lastName: z.string().min(1, "Last name is required"),
+  email: z.string().email("Invalid email address"),
+  projectType: z.string().min(1, "Project type is required"),
+  budget: z.string().min(1, "Budget range is required"),
+  details: z.string().min(10, "Please provide more details about your project"),
+});
+
+type ContactFormData = z.infer<typeof contactSchema>;
 
 export default function ContactPage() {
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const {
+    register,
+    handleSubmit,
+    control,
+    reset,
+    formState: { errors },
+  } = useForm<ContactFormData>({
+    resolver: zodResolver(contactSchema),
+    defaultValues: {
+      firstName: "",
+      lastName: "",
+      email: "",
+      projectType: "",
+      budget: "",
+      details: "",
+    },
+  });
+
+  const onSubmit = async (data: ContactFormData) => {
+    setIsSubmitting(true);
+    try {
+      const response = await fetch("/api/contact", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(data),
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to send message");
+      }
+
+      toast.success("Message sent successfully!", {
+        description: "I'll get back to you as soon as possible.",
+      });
+      reset();
+    } catch (error) {
+      toast.error("Something went wrong.", {
+        description: "Please try again later or email me directly.",
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   return (
-    <div className="min-h-screen pt-32 pb-20 px-4 bg-background">
-      <div className="max-w-6xl mx-auto grid md:grid-cols-2 gap-12">
+    <div className="min-h-screen pt-32 pb-20 px-4 bg-background relative overflow-hidden">
+      {/* Animated Background Elements */}
+      <div className="absolute inset-0 -z-10">
+        <div className="absolute top-20 right-10 w-72 h-72 bg-primary/10 rounded-full blur-[100px] animate-pulse" />
+        <div className="absolute bottom-40 left-10 w-96 h-96 bg-secondary/20 rounded-full blur-[120px]" />
+        <div className="absolute inset-0 bg-grid-white/[0.02] bg-[size:32px_32px]" />
+      </div>
+
+      <div className="max-w-6xl mx-auto grid md:grid-cols-2 gap-12 relative z-10">
         <FadeIn>
           <h1 className="text-5xl font-bold mb-6 tracking-tight">
             Let's build something{" "}
@@ -133,6 +204,37 @@ export default function ContactPage() {
                   showcases.
                 </p>
               </div>
+
+              {/* Social Links */}
+              <div className="flex flex-wrap gap-3 pt-4">
+                <Link
+                  href="https://linkedin.com/in/enisgjini"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-2 px-4 py-2 rounded-full bg-[#0077B5]/10 text-[#0077B5] hover:bg-[#0077B5]/20 transition-colors"
+                >
+                  <Linkedin className="w-4 h-4" />
+                  <span className="text-sm font-medium">LinkedIn</span>
+                </Link>
+                <Link
+                  href="https://github.com/enisgjini"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-2 px-4 py-2 rounded-full bg-muted hover:bg-muted/80 transition-colors"
+                >
+                  <Github className="w-4 h-4" />
+                  <span className="text-sm font-medium">GitHub</span>
+                </Link>
+                <Link
+                  href="https://twitter.com/enisgjini"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-2 px-4 py-2 rounded-full bg-[#1DA1F2]/10 text-[#1DA1F2] hover:bg-[#1DA1F2]/20 transition-colors"
+                >
+                  <Twitter className="w-4 h-4" />
+                  <span className="text-sm font-medium">Twitter</span>
+                </Link>
+              </div>
             </div>
           </div>
         </FadeIn>
@@ -147,15 +249,33 @@ export default function ContactPage() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <form className="space-y-4">
+              <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label htmlFor="firstName">First Name</Label>
-                    <Input id="firstName" placeholder="John" />
+                    <Input
+                      id="firstName"
+                      placeholder="John"
+                      {...register("firstName")}
+                    />
+                    {errors.firstName && (
+                      <p className="text-xs text-red-500">
+                        {errors.firstName.message}
+                      </p>
+                    )}
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="lastName">Last Name</Label>
-                    <Input id="lastName" placeholder="Doe" />
+                    <Input
+                      id="lastName"
+                      placeholder="Doe"
+                      {...register("lastName")}
+                    />
+                    {errors.lastName && (
+                      <p className="text-xs text-red-500">
+                        {errors.lastName.message}
+                      </p>
+                    )}
                   </div>
                 </div>
                 <div className="space-y-2">
@@ -164,40 +284,80 @@ export default function ContactPage() {
                     id="email"
                     type="email"
                     placeholder="john@company.com"
+                    {...register("email")}
                   />
+                  {errors.email && (
+                    <p className="text-xs text-red-500">
+                      {errors.email.message}
+                    </p>
+                  )}
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label>Project Type</Label>
-                    <Select>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select type" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="configurator">
-                          3D Configurator
-                        </SelectItem>
-                        <SelectItem value="website">Full Website</SelectItem>
-                        <SelectItem value="ecommerce">E-commerce</SelectItem>
-                        <SelectItem value="webapp">Web Application</SelectItem>
-                        <SelectItem value="other">Other</SelectItem>
-                      </SelectContent>
-                    </Select>
+                    <Controller
+                      name="projectType"
+                      control={control}
+                      render={({ field }) => (
+                        <Select
+                          onValueChange={field.onChange}
+                          defaultValue={field.value}
+                        >
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select type" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="configurator">
+                              3D Configurator
+                            </SelectItem>
+                            <SelectItem value="website">
+                              Full Website
+                            </SelectItem>
+                            <SelectItem value="ecommerce">
+                              E-commerce
+                            </SelectItem>
+                            <SelectItem value="webapp">
+                              Web Application
+                            </SelectItem>
+                            <SelectItem value="other">Other</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      )}
+                    />
+                    {errors.projectType && (
+                      <p className="text-xs text-red-500">
+                        {errors.projectType.message}
+                      </p>
+                    )}
                   </div>
                   <div className="space-y-2">
                     <Label>Budget Range</Label>
-                    <Select>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select range" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="small">$500 - $1k</SelectItem>
-                        <SelectItem value="medium">$1k - $5k</SelectItem>
-                        <SelectItem value="large">$5k - $10k</SelectItem>
-                        <SelectItem value="enterprise">$10k+</SelectItem>
-                      </SelectContent>
-                    </Select>
+                    <Controller
+                      name="budget"
+                      control={control}
+                      render={({ field }) => (
+                        <Select
+                          onValueChange={field.onChange}
+                          defaultValue={field.value}
+                        >
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select range" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="small">$500 - $1k</SelectItem>
+                            <SelectItem value="medium">$1k - $5k</SelectItem>
+                            <SelectItem value="large">$5k - $10k</SelectItem>
+                            <SelectItem value="enterprise">$10k+</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      )}
+                    />
+                    {errors.budget && (
+                      <p className="text-xs text-red-500">
+                        {errors.budget.message}
+                      </p>
+                    )}
                   </div>
                 </div>
 
@@ -207,13 +367,20 @@ export default function ContactPage() {
                     id="details"
                     className="flex min-h-[120px] w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
                     placeholder="Describe your project requirements, goals, and any reference sites..."
+                    {...register("details")}
                   />
+                  {errors.details && (
+                    <p className="text-xs text-red-500">
+                      {errors.details.message}
+                    </p>
+                  )}
                 </div>
                 <Button
                   type="submit"
                   className="w-full text-base font-bold h-12"
+                  disabled={isSubmitting}
                 >
-                  Get Free Quote
+                  {isSubmitting ? "Sending..." : "Get Free Quote"}
                 </Button>
               </form>
             </CardContent>

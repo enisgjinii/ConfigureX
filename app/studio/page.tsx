@@ -660,6 +660,9 @@ export default function StudioPage() {
                 <h2 className="text-xl font-bold flex items-center gap-2">
                   <Boxes className="w-5 h-5" /> Model Library
                 </h2>
+                <div className="flex gap-2">
+                  {/* Add any secondary actions here if needed */}
+                </div>
                 <Button
                   variant="ghost"
                   size="icon"
