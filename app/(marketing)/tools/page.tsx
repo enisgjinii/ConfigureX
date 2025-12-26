@@ -22,7 +22,9 @@ export default function ToolsPage() {
               key={tool.title}
               className="group p-8 rounded-3xl border border-border/50 bg-card hover:bg-muted/50 hover:shadow-xl transition-all duration-300"
             >
-              <div className={`w-14 h-14 rounded-2xl flex items-center justify-center mb-6 ${tool.color} text-white shadow-lg`}>
+              <div
+                className={`w-14 h-14 rounded-2xl flex items-center justify-center mb-6 ${tool.color} text-white shadow-lg`}
+              >
                 <tool.icon className="w-7 h-7" />
               </div>
               <h3 className="text-2xl font-bold mb-3">{tool.title}</h3>

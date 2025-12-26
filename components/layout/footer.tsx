@@ -24,7 +24,13 @@ export function Footer() {
               target="_blank"
               className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center hover:bg-[#1DBF73] hover:text-white transition-colors"
             >
-              <Image src="/fiverr-logo.jpg" alt="Fiverr" width={16} height={16} className="rounded-full" />
+              <Image
+                src="/fiverr-logo.jpg"
+                alt="Fiverr"
+                width={16}
+                height={16}
+                className="rounded-full"
+              />
             </Link>
             {/* Twitter/X Placeholder */}
             <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center hover:bg-primary hover:text-black transition-colors cursor-pointer">
