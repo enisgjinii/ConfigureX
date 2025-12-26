@@ -12,6 +12,7 @@ interface BabylonViewerProps {
   color?: string; // Hex color string
   manualTrigger?: boolean; // New prop: Require ID click/interaction to load
   poster?: string; // Optional poster image URL
+  pluginExtension?: string; // Optional: specify loader extension (e.g., ".obj", ".glb")
 }
 
 const COLOR_MAP: Record<string, string> = {
@@ -39,6 +40,7 @@ export function BabylonViewer({
   color,
   manualTrigger = false,
   poster,
+  pluginExtension,
 }: BabylonViewerProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const engineRef = useRef<any>(null);
@@ -184,7 +186,7 @@ export function BabylonViewer({
     const initBabylon = async () => {
       try {
         const BABYLON = await import("@babylonjs/core");
-        await import("@babylonjs/loaders/glTF");
+        await import("@babylonjs/loaders");
 
         if (!mounted || !canvasRef.current) return;
 
@@ -270,6 +272,8 @@ export function BabylonViewer({
               "",
               modelUrl,
               scene,
+              null,
+              pluginExtension || undefined,
             );
 
             if (!mounted) return;

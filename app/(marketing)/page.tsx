@@ -137,14 +137,14 @@ export default function HomePage() {
                 </Button>
               </MagneticButton>
             </Link>
-            <Link href="/admin/packaging" className="w-full sm:w-auto">
+            <Link href="/studio" className="w-full sm:w-auto">
               <MagneticButton className="w-full sm:w-auto">
                 <Button
                   size="lg"
                   variant="outline"
                   className="w-full sm:w-auto h-14 px-8 text-lg rounded-full bg-transparent border-primary/20 hover:bg-primary/5 transition-all hover:scale-105 backdrop-blur-sm text-foreground"
                 >
-                  Try Generator
+                  Open Studio
                 </Button>
               </MagneticButton>
             </Link>
