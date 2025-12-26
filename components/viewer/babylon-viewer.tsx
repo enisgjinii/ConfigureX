@@ -12,14 +12,34 @@ interface BabylonViewerProps {
 }
 
 export interface BabylonViewerRef {
+  // Camera
   zoomIn: () => void;
   zoomOut: () => void;
   resetView: () => void;
-  toggleRotate: () => void;
+  toggleAutoRotate: () => void;
+  togglePerspective: () => void;
+  frameModel: () => void;
+  setCameraAngle: (alpha: number, beta: number) => void;
+  setInteraction: (mode: 'pan' | 'orbit' | 'select' | 'transform') => void;
+  toggleGizmo: (type: 'position' | 'rotation' | 'scale') => void;
+  // Rendering
   setPreset: (preset: string) => void;
+  toggleWireframe: () => void;
+  toggleShadows: () => void;
+  toggleReflections: () => void;
+  // Scene Elements
+  toggleGround: () => void;
+  toggleGrid: () => void;
+  toggleAxes: () => void;
+  toggleEnvironment: () => void;
+  // Material/Color
   setModelColor: (color: string) => void;
   setBackgroundColor: (color: string) => void;
+  setLightIntensity: (value: number) => void;
+  // Export
   captureScreenshot: () => void;
+  // Info
+  getStats: () => { meshes: number; vertices: number; faces: number } | null;
 }
 
 const COLOR_MAP: Record<string, string> = {
@@ -46,16 +66,35 @@ export const BabylonViewer = forwardRef<BabylonViewerRef, BabylonViewerProps>(({
   const cameraRef = useRef<any>(null);
   const mainMeshRef = useRef<any>(null);
   const babylonRef = useRef<any>(null);
+  const groundRef = useRef<any>(null);
+  const gridRef = useRef<any>(null);
+  const axesRef = useRef<any>(null);
+  const lightRef = useRef<any>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isActive, setIsActive] = useState(!manualTrigger);
+
+  // Gizmo & Interaction state
+  const gizmoManagerRef = useRef<any>(null);
+
+  // Scene state
+  const stateRef = useRef({
+    wireframe: false,
+    shadows: true,
+    reflections: true,
+    ground: false,
+    grid: false,
+    axes: false,
+    environment: true,
+    perspective: true,
+    gizmoMode: 'none' as 'position' | 'rotation' | 'scale' | 'none',
+  });
 
   // Expose control methods
   useImperativeHandle(ref, () => ({
     zoomIn: () => {
       if (cameraRef.current) {
-        cameraRef.current.radius -= 1;
-        if (cameraRef.current.radius < 1) cameraRef.current.radius = 1;
+        cameraRef.current.radius = Math.max(1, cameraRef.current.radius - 1);
       }
     },
     zoomOut: () => {
@@ -72,28 +111,203 @@ export const BabylonViewer = forwardRef<BabylonViewerRef, BabylonViewerProps>(({
         cam.useAutoRotationBehavior = false;
         // Re-frame
         if (sceneRef.current) {
-          // Simple re-centering logic can go here if needed, usually framing behavior handles it
-          cam.radius = 10; // Default radius fallback
+          cam.radius = 10;
         }
       }
     },
-    toggleRotate: () => {
+    toggleAutoRotate: () => {
       if (cameraRef.current) {
         cameraRef.current.useAutoRotationBehavior = !cameraRef.current.useAutoRotationBehavior;
+        if (cameraRef.current.autoRotationBehavior) {
+          cameraRef.current.autoRotationBehavior.idleRotationSpeed = 0.5;
+        }
       }
     },
-    setModelColor: (color: string) => {
-      updateMeshColor(color);
+    // New Interaction Methods
+    setInteraction: (mode: 'pan' | 'orbit' | 'select' | 'transform') => {
+      if (!cameraRef.current) return;
+
+      // Reset defaults
+      cameraRef.current.attachControl(canvasRef.current, true);
+
+      // Handle Gizmos
+      if (mode === 'transform') {
+        // Enable position gizmo by default for transform mode
+        if (gizmoManagerRef.current) {
+          gizmoManagerRef.current.positionGizmoEnabled = true;
+          gizmoManagerRef.current.rotationGizmoEnabled = false;
+          gizmoManagerRef.current.scaleGizmoEnabled = false;
+        }
+      } else {
+        if (gizmoManagerRef.current) {
+          gizmoManagerRef.current.positionGizmoEnabled = false;
+          gizmoManagerRef.current.rotationGizmoEnabled = false;
+          gizmoManagerRef.current.scaleGizmoEnabled = false;
+          gizmoManagerRef.current.attachToMesh(null);
+        }
+        if (mainMeshRef.current && gizmoManagerRef.current) {
+          // Re-attach to main mesh if select mode? 
+          // Actually gizmo manager handles clicking if utility layer is on.
+        }
+      }
+
+      // Handle Camera Inputs
+      if (mode === 'pan') {
+        // Swap controls? Babylon default is Left Click Rotate, Ctrl+Left or Right Click Pan.
+        // We can force panning by changing input buttons, but simple way is just telling user to Right Click.
+        // Or we can swap buttons.
+        cameraRef.current.panningSensibility = 50; // High sensitivity
+      } else {
+        cameraRef.current.panningSensibility = 1000; // Default
+      }
     },
-    setBackgroundColor: (color: string) => {
+    toggleGizmo: (type: 'position' | 'rotation' | 'scale') => {
+      if (!sceneRef.current || !babylonRef.current) return;
+
+      // Initialize GizmoManager if needed
+      if (!gizmoManagerRef.current) {
+        const BABYLON = babylonRef.current;
+        gizmoManagerRef.current = new BABYLON.GizmoManager(sceneRef.current);
+        gizmoManagerRef.current.usePointerToAttachGizmos = false;
+        gizmoManagerRef.current.clearGizmoOnEmptyPointerEvent = true;
+      }
+
+      // Attach to main mesh if not attached
+      if (mainMeshRef.current && gizmoManagerRef.current.gizmos.camera !== cameraRef.current) {
+        gizmoManagerRef.current.attachToMesh(mainMeshRef.current);
+      }
+
+      // Toggle specific gizmo
+      gizmoManagerRef.current.positionGizmoEnabled = type === 'position';
+      gizmoManagerRef.current.rotationGizmoEnabled = type === 'rotation';
+      gizmoManagerRef.current.scaleGizmoEnabled = type === 'scale';
+    },
+    togglePerspective: () => {
+      if (!cameraRef.current || !babylonRef.current || !engineRef.current) return;
+      const BABYLON = babylonRef.current;
+      stateRef.current.perspective = !stateRef.current.perspective;
+      cameraRef.current.mode = stateRef.current.perspective
+        ? BABYLON.Camera.PERSPECTIVE_CAMERA
+        : BABYLON.Camera.ORTHOGRAPHIC_CAMERA;
+      if (!stateRef.current.perspective) {
+        const ratio = engineRef.current.getAspectRatio(cameraRef.current);
+        const size = cameraRef.current.radius * 0.5;
+        cameraRef.current.orthoTop = size;
+        cameraRef.current.orthoBottom = -size;
+        cameraRef.current.orthoLeft = -size * ratio;
+        cameraRef.current.orthoRight = size * ratio;
+      } else {
+        // Reset ortho properties if switching back to perspective
+        cameraRef.current.orthoTop = null;
+        cameraRef.current.orthoBottom = null;
+        cameraRef.current.orthoLeft = null;
+        cameraRef.current.orthoRight = null;
+      }
+    },
+    frameModel: () => {
+      if (cameraRef.current && mainMeshRef.current && sceneRef.current) {
+        sceneRef.current.createDefaultCameraOrLight(true, true, true);
+      }
+    },
+    setCameraAngle: (alpha: number, beta: number) => {
+      if (cameraRef.current) {
+        cameraRef.current.alpha = alpha;
+        cameraRef.current.beta = beta;
+      }
+    },
+    toggleWireframe: () => {
+      if (!mainMeshRef.current) return;
+      stateRef.current.wireframe = !stateRef.current.wireframe;
+      const setWireframe = (mesh: any) => {
+        if (mesh.material) {
+          mesh.material.wireframe = stateRef.current.wireframe;
+        }
+        mesh.getChildren?.()?.forEach((c: any) => setWireframe(c));
+      };
+      setWireframe(mainMeshRef.current);
+    },
+    toggleShadows: () => {
+      stateRef.current.shadows = !stateRef.current.shadows;
+      // Implementation depends on shadow generator setup
+      // For now, this is a placeholder.
+      // A full implementation would involve iterating through lights and shadow generators.
+    },
+    toggleReflections: () => {
+      stateRef.current.reflections = !stateRef.current.reflections;
+      // Placeholder for reflection probes or PBR material environment texture toggling
+    },
+    toggleGround: () => {
       if (!sceneRef.current || !babylonRef.current) return;
       const BABYLON = babylonRef.current;
-      // Check if hex or valid color
-      if (color.startsWith("#")) {
-        const r = parseInt(color.slice(1, 3), 16) / 255;
-        const g = parseInt(color.slice(3, 5), 16) / 255;
-        const b = parseInt(color.slice(5, 7), 16) / 255;
-        sceneRef.current.clearColor = new BABYLON.Color4(r, g, b, 1);
+      stateRef.current.ground = !stateRef.current.ground;
+      if (stateRef.current.ground && !groundRef.current) {
+        groundRef.current = BABYLON.MeshBuilder.CreateGround("ground", { width: 20, height: 20 }, sceneRef.current);
+        const mat = new BABYLON.StandardMaterial("groundMat", sceneRef.current);
+        mat.diffuseColor = new BABYLON.Color3(0.9, 0.9, 0.9);
+        mat.alpha = 0.5;
+        groundRef.current.material = mat;
+        groundRef.current.position.y = -2; // Adjust based on model size
+      }
+      if (groundRef.current) groundRef.current.setEnabled(stateRef.current.ground);
+    },
+    toggleGrid: () => {
+      if (!sceneRef.current || !babylonRef.current) return;
+      const BABYLON = babylonRef.current;
+      stateRef.current.grid = !stateRef.current.grid;
+      if (stateRef.current.grid && !gridRef.current) {
+        gridRef.current = BABYLON.MeshBuilder.CreateGround("grid", { width: 20, height: 20, subdivisions: 20 }, sceneRef.current);
+        const mat = new BABYLON.StandardMaterial("gridMat", sceneRef.current);
+        mat.wireframe = true;
+        mat.alpha = 0.3;
+        gridRef.current.material = mat;
+        gridRef.current.position.y = -2.01; // Slightly below ground to avoid z-fighting
+      }
+      if (gridRef.current) gridRef.current.setEnabled(stateRef.current.grid);
+    },
+    toggleAxes: () => {
+      if (!sceneRef.current || !babylonRef.current) return;
+      const BABYLON = babylonRef.current;
+      stateRef.current.axes = !stateRef.current.axes;
+      if (stateRef.current.axes && !axesRef.current) {
+        axesRef.current = new BABYLON.AxesViewer(sceneRef.current, 2); // Size 2
+      }
+      if (axesRef.current) {
+        axesRef.current.xAxis.setEnabled(stateRef.current.axes);
+        axesRef.current.yAxis.setEnabled(stateRef.current.axes);
+        axesRef.current.zAxis.setEnabled(stateRef.current.axes);
+      }
+    },
+    toggleEnvironment: () => {
+      stateRef.current.environment = !stateRef.current.environment;
+      if (sceneRef.current && babylonRef.current) {
+        const BABYLON = babylonRef.current;
+        if (stateRef.current.environment) {
+          // Re-apply default environment if it was set up
+          if (sceneRef.current._environmentTexture) {
+            sceneRef.current.environmentTexture = sceneRef.current._environmentTexture;
+          } else {
+            // Fallback to a default environment if none was loaded initially
+            sceneRef.current.createDefaultEnvironment();
+          }
+        } else {
+          sceneRef.current.environmentTexture = null;
+        }
+      }
+    },
+    setModelColor: (colorInput: string) => {
+      updateMeshColor(colorInput);
+    },
+    setBackgroundColor: (colorHex: string) => {
+      if (!sceneRef.current || !babylonRef.current || !colorHex.startsWith("#")) return;
+      const BABYLON = babylonRef.current;
+      const r = parseInt(colorHex.slice(1, 3), 16) / 255;
+      const g = parseInt(colorHex.slice(3, 5), 16) / 255;
+      const b = parseInt(colorHex.slice(5, 7), 16) / 255;
+      sceneRef.current.clearColor = new BABYLON.Color4(r, g, b, 1);
+    },
+    setLightIntensity: (value: number) => {
+      if (lightRef.current) {
+        lightRef.current.intensity = value;
       }
     },
     setPreset: (preset: string) => {
@@ -105,6 +319,8 @@ export const BabylonViewer = forwardRef<BabylonViewerRef, BabylonViewerProps>(({
       // Reset broad state
       scene.clearColor = new BABYLON.Color4(0.96, 0.96, 0.96, 1);
       cam.mode = BABYLON.Camera.PERSPECTIVE_CAMERA;
+      cam.useAutoRotationBehavior = false; // Default to off unless preset enables it
+      if (cam.autoRotationBehavior) cam.autoRotationBehavior.idleRotationSpeed = 0.3; // Default speed
 
       switch (preset) {
         case "hero":
@@ -139,7 +355,19 @@ export const BabylonViewer = forwardRef<BabylonViewerRef, BabylonViewerProps>(({
       if (babylonRef.current && engineRef.current && cameraRef.current) {
         babylonRef.current.Tools.CreateScreenshot(engineRef.current, cameraRef.current, { width: 1920, height: 1080 });
       }
-    }
+    },
+    getStats: () => {
+      if (!mainMeshRef.current) return null;
+      let meshes = 0, vertices = 0, faces = 0;
+      const count = (mesh: any) => {
+        meshes++;
+        if (mesh.getTotalVertices) vertices += mesh.getTotalVertices();
+        if (mesh.getTotalIndices) faces += mesh.getTotalIndices() / 3; // Each face has 3 indices
+        mesh.getChildren?.()?.forEach((c: any) => count(c));
+      };
+      count(mainMeshRef.current);
+      return { meshes, vertices: Math.round(vertices), faces: Math.round(faces) };
+    },
   }));
 
   const updateMeshColor = useCallback((colorInput: string) => {

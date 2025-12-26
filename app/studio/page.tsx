@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useRef } from "react";
+import { useState, useCallback, useRef, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { BabylonViewer, type BabylonViewerRef } from "@/components/viewer/babylon-viewer";
 import {
@@ -12,7 +12,6 @@ import {
     Share2,
     ChevronLeft,
     ChevronRight,
-    Play,
     Check,
     X,
     ArrowRight,
@@ -20,12 +19,57 @@ import {
     ZoomIn,
     ZoomOut,
     Maximize2,
+    Minimize2,
     Grid3X3,
     Layers,
-    Palette,
     Sun,
     Download,
     Sparkles,
+    Eye,
+    EyeOff,
+    Move3D,
+    Axis3D,
+    Square,
+    Circle,
+    Play,
+    Pause,
+    SunDim,
+    Lightbulb,
+    Image,
+    Palette,
+    Ruler,
+    Info,
+    Settings2,
+    Undo,
+    Redo,
+    History,
+    FolderOpen,
+    Star,
+    Lock,
+    Unlock,
+    MousePointer2,
+    Hand,
+    Crosshair,
+    Focus,
+    FlipHorizontal,
+    FlipVertical,
+    RotateCw,
+    Scissors,
+    Copy,
+    Trash2,
+    PanelLeftClose,
+    PanelLeftOpen,
+    PanelRightClose,
+    PanelRightOpen,
+    ChevronDown,
+    ChevronUp,
+    Smartphone,
+    Monitor,
+    Tablet,
+    Cuboid,
+    Boxes,
+    Workflow,
+    Blend,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useDropzone } from "react-dropzone";
@@ -66,6 +110,65 @@ const SAMPLE_MODELS = [
     { name: "Chair", url: "/models/Chair model.glb", category: "Furniture" },
 ];
 
+const COLORS = [
+    { name: "White", value: "#ffffff" },
+    { name: "Black", value: "#1a1a1a" },
+    { name: "Red", value: "#ef4444" },
+    { name: "Blue", value: "#3b82f6" },
+    { name: "Green", value: "#22c55e" },
+    { name: "Yellow", value: "#eab308" },
+    { name: "Purple", value: "#a855f7" },
+    { name: "Orange", value: "#f97316" },
+];
+
+const BG_COLORS = [
+    { name: "Studio", value: "#f3f4f6" },
+    { name: "Dark", value: "#0f172a" },
+    { name: "Warm", value: "#fff7ed" },
+    { name: "Cool", value: "#f0f9ff" },
+    { name: "Mint", value: "#f0fdf4" },
+];
+
+// Toolbar button component
+function ToolButton({
+    icon: Icon,
+    label,
+    onClick,
+    active = false,
+    disabled = false,
+    size = "sm"
+}: {
+    icon: React.ElementType;
+    label: string;
+    onClick?: () => void;
+    active?: boolean;
+    disabled?: boolean;
+    size?: "sm" | "xs";
+}) {
+    return (
+        <button
+            onClick={onClick}
+            disabled={disabled}
+            title={label}
+            className={cn(
+                "flex items-center justify-center rounded-lg transition-all",
+                size === "sm" ? "h-8 w-8" : "h-6 w-6",
+                active
+                    ? "bg-primary text-primary-foreground"
+                    : "hover:bg-muted text-muted-foreground hover:text-foreground",
+                disabled && "opacity-40 cursor-not-allowed"
+            )}
+        >
+            <Icon className={size === "sm" ? "w-4 h-4" : "w-3.5 h-3.5"} />
+        </button>
+    );
+}
+
+// Divider component
+function ToolDivider() {
+    return <div className="h-px w-full bg-border/50 my-1" />;
+}
+
 export default function StudioPage() {
     const [currentStep, setCurrentStep] = useState(0);
     const [uploadedModel, setUploadedModel] = useState<{
@@ -74,9 +177,25 @@ export default function StudioPage() {
         extension: string;
     } | null>(null);
     const [isUploading, setIsUploading] = useState(false);
-    const [activePreset, setActivePreset] = useState<string | null>(null);
+    const [activePreset, setActivePreset] = useState<string>("hero");
     const [isFullscreen, setIsFullscreen] = useState(false);
     const [showSamples, setShowSamples] = useState(false);
+    const [studioMode, setStudioMode] = useState<"camera" | "color">("camera");
+
+    // Sidebar states
+    const [leftSidebarOpen, setLeftSidebarOpen] = useState(true);
+    const [rightSidebarOpen, setRightSidebarOpen] = useState(true);
+
+    // Toggle states for viewer features
+    const [isAutoRotating, setIsAutoRotating] = useState(false);
+    const [isWireframe, setIsWireframe] = useState(false);
+    const [showGrid, setShowGrid] = useState(false);
+    const [showAxes, setShowAxes] = useState(false);
+    const [showGround, setShowGround] = useState(false);
+    const [isPerspective, setIsPerspective] = useState(true);
+
+    // Model stats
+    const [modelStats, setModelStats] = useState<{ meshes: number; vertices: number; faces: number } | null>(null);
 
     const viewerRef = useRef<BabylonViewerRef>(null);
 
@@ -116,6 +235,17 @@ export default function StudioPage() {
         setShowSamples(false);
     };
 
+    // Get model stats when model loads
+    useEffect(() => {
+        if (uploadedModel && viewerRef.current) {
+            const timer = setTimeout(() => {
+                const stats = viewerRef.current?.getStats();
+                if (stats) setModelStats(stats);
+            }, 1500);
+            return () => clearTimeout(timer);
+        }
+    }, [uploadedModel]);
+
     const nextStep = () => {
         if (currentStep < STEPS.length - 1) setCurrentStep((p) => p + 1);
     };
@@ -126,12 +256,13 @@ export default function StudioPage() {
 
     const clearModel = () => {
         if (uploadedModel) {
-            // Only revoke if it's a blob URL (user upload)
             if (uploadedModel.url.startsWith("blob:")) {
                 URL.revokeObjectURL(uploadedModel.url);
             }
             setUploadedModel(null);
             setCurrentStep(0);
+            setStudioMode("camera");
+            setModelStats(null);
         }
     };
 
@@ -140,143 +271,325 @@ export default function StudioPage() {
         viewerRef.current?.setPreset(presetId);
     };
 
+    const handleColorChange = (color: string) => {
+        viewerRef.current?.setModelColor(color);
+    };
+
+    const handleBgChange = (color: string) => {
+        viewerRef.current?.setBackgroundColor(color);
+    };
+
+    // Toggle handlers
+    const toggleAutoRotate = () => {
+        setIsAutoRotating(!isAutoRotating);
+        viewerRef.current?.toggleAutoRotate();
+    };
+
+    const toggleWireframe = () => {
+        setIsWireframe(!isWireframe);
+        viewerRef.current?.toggleWireframe();
+    };
+
+    const toggleGrid = () => {
+        setShowGrid(!showGrid);
+        viewerRef.current?.toggleGrid();
+    };
+
+    const toggleAxes = () => {
+        setShowAxes(!showAxes);
+        viewerRef.current?.toggleAxes();
+    };
+
+    const toggleGround = () => {
+        setShowGround(!showGround);
+        viewerRef.current?.toggleGround();
+    };
+
+    const togglePerspective = () => {
+        setIsPerspective(!isPerspective);
+        viewerRef.current?.togglePerspective();
+    };
+
     return (
         <div className={cn(
             "flex flex-col bg-muted/30 dark:bg-background transition-all",
             isFullscreen ? "fixed inset-0 z-50" : "h-[calc(100vh-3rem)]"
         )}>
-            {/* Main Canvas Area */}
-            <div className="flex-1 relative">
-                <AnimatePresence mode="wait">
-                    {!uploadedModel ? (
+            {/* Main Canvas Area with Sidebars */}
+            <div className="flex-1 relative flex">
+                {/* LEFT SIDEBAR */}
+                <AnimatePresence>
+                    {uploadedModel && leftSidebarOpen && (
                         <motion.div
-                            initial={{ opacity: 0 }}
-                            animate={{ opacity: 1 }}
-                            exit={{ opacity: 0 }}
-                            className="absolute inset-0 flex flex-col items-center justify-center p-4 overflow-y-auto"
+                            initial={{ x: -60, opacity: 0 }}
+                            animate={{ x: 0, opacity: 1 }}
+                            exit={{ x: -60, opacity: 0 }}
+                            className="w-14 bg-background/80 backdrop-blur-xl border-r border-border/50 flex flex-col py-2 z-20"
                         >
-                            {/* Upload Area */}
-                            <div
-                                {...getRootProps()}
-                                className={cn(
-                                    "w-full max-w-md aspect-[4/3] border-2 border-dashed rounded-2xl flex flex-col items-center justify-center p-6 transition-all duration-300 cursor-pointer group",
-                                    isDragActive
-                                        ? "border-primary bg-primary/10 scale-[1.02]"
-                                        : "border-border hover:border-primary/50 hover:bg-muted/50"
-                                )}
-                            >
-                                <input {...getInputProps()} />
-                                <div className="w-14 h-14 rounded-2xl bg-background shadow-lg flex items-center justify-center mb-4 group-hover:scale-110 transition-transform border border-border">
-                                    {isUploading ? (
-                                        <div className="w-5 h-5 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-                                    ) : (
-                                        <Upload className="w-5 h-5 text-primary" />
-                                    )}
-                                </div>
-                                <h3 className="text-lg font-bold mb-1 text-center">
-                                    {isUploading ? "Processing..." : "Drop your 3D model"}
-                                </h3>
-                                <p className="text-xs text-muted-foreground text-center">
-                                    GLB, GLTF, OBJ, STL, FBX
-                                </p>
+                            {/* Selection Tools */}
+                            <div className="px-2 flex flex-col gap-1">
+                                <ToolButton icon={MousePointer2} label="Select" active />
+                                <ToolButton icon={Hand} label="Pan" />
+                                <ToolButton icon={Move3D} label="Transform" />
+                            </div>
+                            <ToolDivider />
+
+                            {/* History */}
+                            <div className="px-2 flex flex-col gap-1">
+                                <ToolButton icon={Undo} label="Undo" disabled />
+                                <ToolButton icon={Redo} label="Redo" disabled />
+                                <ToolButton icon={History} label="History" />
+                            </div>
+                            <ToolDivider />
+
+                            {/* View */}
+                            <div className="px-2 flex flex-col gap-1">
+                                <ToolButton icon={Focus} label="Frame Model" onClick={() => viewerRef.current?.frameModel()} />
+                                <ToolButton icon={Crosshair} label="Center" onClick={() => viewerRef.current?.resetView()} />
+                            </div>
+                            <ToolDivider />
+
+                            {/* Scene Elements */}
+                            <div className="px-2 flex flex-col gap-1">
+                                <ToolButton icon={Grid3X3} label="Toggle Grid" active={showGrid} onClick={toggleGrid} />
+                                <ToolButton icon={Axis3D} label="Toggle Axes" active={showAxes} onClick={toggleAxes} />
+                                <ToolButton icon={Square} label="Toggle Ground" active={showGround} onClick={toggleGround} />
+                            </div>
+                            <ToolDivider />
+
+                            {/* Samples */}
+                            <div className="px-2 flex flex-col gap-1">
+                                <ToolButton icon={FolderOpen} label="Sample Models" onClick={() => { setShowSamples(!showSamples); clearModel(); }} />
+                                <ToolButton icon={Boxes} label="Model Library" />
+                                <ToolButton icon={Star} label="Favorites" />
                             </div>
 
-                            {/* OR Divider */}
-                            <div className="flex items-center gap-3 my-4 w-full max-w-md">
-                                <div className="flex-1 h-px bg-border" />
-                                <span className="text-xs text-muted-foreground font-medium">OR</span>
-                                <div className="flex-1 h-px bg-border" />
-                            </div>
+                            <div className="flex-1" />
 
-                            {/* Sample Models Section */}
-                            <div className="w-full max-w-2xl">
-                                <button
-                                    onClick={() => setShowSamples(!showSamples)}
-                                    className="flex items-center gap-2 text-sm font-medium text-primary hover:underline mx-auto mb-4"
-                                >
-                                    <Sparkles className="w-4 h-4" />
-                                    {showSamples ? "Hide sample models" : "Try with sample models"}
-                                </button>
-
-                                <AnimatePresence>
-                                    {showSamples && (
-                                        <motion.div
-                                            initial={{ opacity: 0, height: 0 }}
-                                            animate={{ opacity: 1, height: "auto" }}
-                                            exit={{ opacity: 0, height: 0 }}
-                                            className="overflow-hidden"
-                                        >
-                                            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                                                {SAMPLE_MODELS.map((model, i) => (
-                                                    <motion.button
-                                                        key={model.name}
-                                                        initial={{ opacity: 0, y: 10 }}
-                                                        animate={{ opacity: 1, y: 0 }}
-                                                        transition={{ delay: i * 0.05 }}
-                                                        onClick={() => loadSampleModel(model)}
-                                                        className="group p-3 rounded-xl bg-background border border-border hover:border-primary/50 hover:bg-muted/50 transition-all text-left"
-                                                    >
-                                                        <div className="w-full aspect-square rounded-lg bg-muted/50 mb-2 flex items-center justify-center">
-                                                            <Box className="w-6 h-6 text-muted-foreground group-hover:text-primary transition-colors" />
-                                                        </div>
-                                                        <p className="text-xs font-medium truncate">{model.name}</p>
-                                                        <p className="text-[10px] text-muted-foreground">{model.category}</p>
-                                                    </motion.button>
-                                                ))}
-                                            </div>
-                                        </motion.div>
-                                    )}
-                                </AnimatePresence>
+                            {/* Bottom Actions */}
+                            <div className="px-2 flex flex-col gap-1">
+                                <ToolButton icon={Settings2} label="Settings" />
+                                <ToolButton icon={Info} label="Help" />
                             </div>
-                        </motion.div>
-                    ) : (
-                        <motion.div
-                            initial={{ opacity: 0 }}
-                            animate={{ opacity: 1 }}
-                            className="w-full h-full relative"
-                        >
-                            {/* Floating Toolbar */}
-                            <div className="absolute top-4 right-4 z-20 flex flex-col gap-1 bg-background/80 backdrop-blur-xl rounded-xl p-1 border border-border/50 shadow-lg">
-                                <Button variant="ghost" size="icon" className="h-8 w-8" onClick={clearModel}>
-                                    <X className="w-4 h-4" />
-                                </Button>
-                                <div className="h-px bg-border my-0.5" />
-                                <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => viewerRef.current?.zoomIn()}>
-                                    <ZoomIn className="w-4 h-4" />
-                                </Button>
-                                <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => viewerRef.current?.zoomOut()}>
-                                    <ZoomOut className="w-4 h-4" />
-                                </Button>
-                                <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => viewerRef.current?.resetView()}>
-                                    <RotateCcw className="w-4 h-4" />
-                                </Button>
-                                <div className="h-px bg-border my-0.5" />
-                                <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setIsFullscreen(!isFullscreen)}>
-                                    <Maximize2 className="w-4 h-4" />
-                                </Button>
-                            </div>
-
-                            {/* Model Name Badge */}
-                            <div className="absolute top-4 left-4 z-20 flex items-center gap-2 bg-background/80 backdrop-blur-xl rounded-full px-3 py-1.5 border border-border/50 shadow-lg">
-                                <Box className="w-3.5 h-3.5 text-primary" />
-                                <span className="text-xs font-medium truncate max-w-[150px]">
-                                    {uploadedModel.name}
-                                </span>
-                            </div>
-
-                            <BabylonViewer
-                                ref={viewerRef}
-                                modelUrl={uploadedModel.url}
-                                pluginExtension={uploadedModel.extension}
-                                className="w-full h-full"
-                                autoRotate
-                            />
                         </motion.div>
                     )}
                 </AnimatePresence>
+
+                {/* Toggle Left Sidebar */}
+                {uploadedModel && (
+                    <button
+                        onClick={() => setLeftSidebarOpen(!leftSidebarOpen)}
+                        className="absolute left-0 top-1/2 -translate-y-1/2 z-30 bg-background/80 backdrop-blur-xl border border-border/50 rounded-r-lg p-1 hover:bg-muted transition-colors"
+                        style={{ left: leftSidebarOpen ? '56px' : '0' }}
+                    >
+                        {leftSidebarOpen ? <PanelLeftClose className="w-3 h-3" /> : <PanelLeftOpen className="w-3 h-3" />}
+                    </button>
+                )}
+
+                {/* Main Viewer Area */}
+                <div className="flex-1 relative">
+                    <AnimatePresence mode="wait">
+                        {!uploadedModel ? (
+                            <motion.div
+                                initial={{ opacity: 0 }}
+                                animate={{ opacity: 1 }}
+                                exit={{ opacity: 0 }}
+                                className="absolute inset-0 flex flex-col items-center justify-center p-4 overflow-y-auto"
+                            >
+                                {/* Upload Area */}
+                                <div
+                                    {...getRootProps()}
+                                    className={cn(
+                                        "w-full max-w-md aspect-[4/3] border-2 border-dashed rounded-2xl flex flex-col items-center justify-center p-6 transition-all duration-300 cursor-pointer group",
+                                        isDragActive
+                                            ? "border-primary bg-primary/10 scale-[1.02]"
+                                            : "border-border hover:border-primary/50 hover:bg-muted/50"
+                                    )}
+                                >
+                                    <input {...getInputProps()} />
+                                    <div className="w-14 h-14 rounded-2xl bg-background shadow-lg flex items-center justify-center mb-4 group-hover:scale-110 transition-transform border border-border">
+                                        {isUploading ? (
+                                            <div className="w-5 h-5 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+                                        ) : (
+                                            <Upload className="w-5 h-5 text-primary" />
+                                        )}
+                                    </div>
+                                    <h3 className="text-lg font-bold mb-1 text-center">
+                                        {isUploading ? "Processing..." : "Drop your 3D model"}
+                                    </h3>
+                                    <p className="text-xs text-muted-foreground text-center">
+                                        GLB, GLTF, OBJ, STL, FBX
+                                    </p>
+                                </div>
+
+                                {/* OR Divider */}
+                                <div className="flex items-center gap-3 my-4 w-full max-w-md">
+                                    <div className="flex-1 h-px bg-border" />
+                                    <span className="text-xs text-muted-foreground font-medium">OR</span>
+                                    <div className="flex-1 h-px bg-border" />
+                                </div>
+
+                                {/* Sample Models Section */}
+                                <div className="w-full max-w-2xl">
+                                    <button
+                                        onClick={() => setShowSamples(!showSamples)}
+                                        className="flex items-center gap-2 text-sm font-medium text-primary hover:underline mx-auto mb-4"
+                                    >
+                                        <Sparkles className="w-4 h-4" />
+                                        {showSamples ? "Hide sample models" : "Try with sample models"}
+                                    </button>
+
+                                    <AnimatePresence>
+                                        {showSamples && (
+                                            <motion.div
+                                                initial={{ opacity: 0, height: 0 }}
+                                                animate={{ opacity: 1, height: "auto" }}
+                                                exit={{ opacity: 0, height: 0 }}
+                                                className="overflow-hidden"
+                                            >
+                                                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                                                    {SAMPLE_MODELS.map((model, i) => (
+                                                        <motion.button
+                                                            key={model.name}
+                                                            initial={{ opacity: 0, y: 10 }}
+                                                            animate={{ opacity: 1, y: 0 }}
+                                                            transition={{ delay: i * 0.05 }}
+                                                            onClick={() => loadSampleModel(model)}
+                                                            className="group p-3 rounded-xl bg-background border border-border hover:border-primary/50 hover:bg-muted/50 transition-all text-left"
+                                                        >
+                                                            <div className="w-full aspect-square rounded-lg bg-muted/50 mb-2 flex items-center justify-center">
+                                                                <Box className="w-6 h-6 text-muted-foreground group-hover:text-primary transition-colors" />
+                                                            </div>
+                                                            <p className="text-xs font-medium truncate">{model.name}</p>
+                                                            <p className="text-[10px] text-muted-foreground">{model.category}</p>
+                                                        </motion.button>
+                                                    ))}
+                                                </div>
+                                            </motion.div>
+                                        )}
+                                    </AnimatePresence>
+                                </div>
+                            </motion.div>
+                        ) : (
+                            <motion.div
+                                initial={{ opacity: 0 }}
+                                animate={{ opacity: 1 }}
+                                className="w-full h-full relative"
+                            >
+                                {/* Model Name Badge */}
+                                <div className="absolute top-4 left-4 z-20 flex items-center gap-2 bg-background/80 backdrop-blur-xl rounded-full px-3 py-1.5 border border-border/50 shadow-lg">
+                                    <Box className="w-3.5 h-3.5 text-primary" />
+                                    <span className="text-xs font-medium truncate max-w-[150px]">
+                                        {uploadedModel.name}
+                                    </span>
+                                    {modelStats && (
+                                        <span className="text-[10px] text-muted-foreground border-l border-border pl-2 ml-1">
+                                            {modelStats.meshes} meshes • {(modelStats.vertices / 1000).toFixed(1)}k verts
+                                        </span>
+                                    )}
+                                </div>
+
+                                <BabylonViewer
+                                    ref={viewerRef}
+                                    modelUrl={uploadedModel.url}
+                                    pluginExtension={uploadedModel.extension}
+                                    className="w-full h-full"
+                                    autoRotate
+                                />
+                            </motion.div>
+                        )}
+                    </AnimatePresence>
+                </div>
+
+                {/* RIGHT SIDEBAR - Enhanced with 20+ features */}
+                <AnimatePresence>
+                    {uploadedModel && rightSidebarOpen && (
+                        <motion.div
+                            initial={{ x: 60, opacity: 0 }}
+                            animate={{ x: 0, opacity: 1 }}
+                            exit={{ x: 60, opacity: 0 }}
+                            className="w-14 bg-background/80 backdrop-blur-xl border-l border-border/50 flex flex-col py-2 z-20"
+                        >
+                            {/* Close/Clear */}
+                            <div className="px-2 flex flex-col gap-1">
+                                <ToolButton icon={X} label="Close Model" onClick={clearModel} />
+                            </div>
+                            <ToolDivider />
+
+                            {/* Camera Controls */}
+                            <div className="px-2 flex flex-col gap-1">
+                                <ToolButton icon={ZoomIn} label="Zoom In" onClick={() => viewerRef.current?.zoomIn()} />
+                                <ToolButton icon={ZoomOut} label="Zoom Out" onClick={() => viewerRef.current?.zoomOut()} />
+                                <ToolButton icon={RotateCcw} label="Reset View" onClick={() => viewerRef.current?.resetView()} />
+                                <ToolButton icon={isAutoRotating ? Pause : Play} label="Auto Rotate" active={isAutoRotating} onClick={toggleAutoRotate} />
+                            </div>
+                            <ToolDivider />
+
+                            {/* View Modes */}
+                            <div className="px-2 flex flex-col gap-1">
+                                <ToolButton icon={Cuboid} label="Perspective/Ortho" active={!isPerspective} onClick={togglePerspective} />
+                                <ToolButton icon={Workflow} label="Wireframe" active={isWireframe} onClick={toggleWireframe} />
+                                <ToolButton icon={Blend} label="Shaded" active={!isWireframe} onClick={toggleWireframe} />
+                            </div>
+                            <ToolDivider />
+
+                            {/* Lighting */}
+                            <div className="px-2 flex flex-col gap-1">
+                                <ToolButton icon={Sun} label="Bright Light" onClick={() => viewerRef.current?.setLightIntensity(1.5)} />
+                                <ToolButton icon={SunDim} label="Dim Light" onClick={() => viewerRef.current?.setLightIntensity(0.5)} />
+                                <ToolButton icon={Lightbulb} label="Normal Light" onClick={() => viewerRef.current?.setLightIntensity(1)} />
+                            </div>
+                            <ToolDivider />
+
+                            {/* Backgrounds */}
+                            <div className="px-2 flex flex-col gap-1">
+                                <ToolButton icon={Image} label="Studio BG" onClick={() => handleBgChange("#f3f4f6")} />
+                                <ToolButton icon={Circle} label="Dark BG" onClick={() => handleBgChange("#0f172a")} />
+                            </div>
+                            <ToolDivider />
+
+                            {/* Export */}
+                            <div className="px-2 flex flex-col gap-1">
+                                <ToolButton icon={Download} label="Screenshot" onClick={() => viewerRef.current?.captureScreenshot()} />
+                                <ToolButton icon={Share2} label="Share" />
+                                <ToolButton icon={Copy} label="Copy Link" />
+                            </div>
+                            <ToolDivider />
+
+                            {/* Fullscreen */}
+                            <div className="px-2 flex flex-col gap-1">
+                                <ToolButton
+                                    icon={isFullscreen ? Minimize2 : Maximize2}
+                                    label={isFullscreen ? "Exit Fullscreen" : "Fullscreen"}
+                                    onClick={() => setIsFullscreen(!isFullscreen)}
+                                />
+                            </div>
+
+                            <div className="flex-1" />
+
+                            {/* Device Preview */}
+                            <div className="px-2 flex flex-col gap-1">
+                                <ToolButton icon={Monitor} label="Desktop View" />
+                                <ToolButton icon={Tablet} label="Tablet View" />
+                                <ToolButton icon={Smartphone} label="Mobile View" />
+                            </div>
+                        </motion.div>
+                    )}
+                </AnimatePresence>
+
+                {/* Toggle Right Sidebar */}
+                {uploadedModel && (
+                    <button
+                        onClick={() => setRightSidebarOpen(!rightSidebarOpen)}
+                        className="absolute right-0 top-1/2 -translate-y-1/2 z-30 bg-background/80 backdrop-blur-xl border border-border/50 rounded-l-lg p-1 hover:bg-muted transition-colors"
+                        style={{ right: rightSidebarOpen ? '56px' : '0' }}
+                    >
+                        {rightSidebarOpen ? <PanelRightClose className="w-3 h-3" /> : <PanelRightOpen className="w-3 h-3" />}
+                    </button>
+                )}
             </div>
 
-            {/* Bottom Control Bar */}
+            {/* Bottom Control Bar - Auto Height */}
             <div className="bg-background border-t border-border/20 relative z-30">
                 <div className="max-w-6xl mx-auto">
                     {/* Step Indicator */}
@@ -307,8 +620,8 @@ export default function StudioPage() {
                         </div>
                     </div>
 
-                    {/* Controls */}
-                    <div className="h-20 flex items-center justify-between px-4 gap-4">
+                    {/* Controls - py instead of fixed height for auto-height */}
+                    <div className="py-3 flex items-center justify-between px-4 gap-4">
                         {/* Left: Navigation */}
                         <div className="flex items-center gap-2">
                             <Button
@@ -339,36 +652,88 @@ export default function StudioPage() {
                                     </motion.div>
                                 )}
 
-                                {currentStep === 1 && (
+                                {currentStep === 1 && uploadedModel && (
                                     <motion.div
-                                        key="presets"
+                                        key="studio-controls"
                                         initial={{ opacity: 0, y: 10 }}
                                         animate={{ opacity: 1, y: 0 }}
                                         exit={{ opacity: 0, y: -10 }}
-                                        className="flex items-center gap-1 px-2"
+                                        className="flex flex-col items-center gap-2 w-full max-w-3xl px-2"
                                     >
-                                        {PRESETS.map((preset) => (
+                                        {/* Mode Toggles */}
+                                        <div className="flex bg-muted/50 rounded-lg p-0.5">
                                             <button
-                                                key={preset.id}
-                                                onClick={() => handlePresetChange(preset.id)}
-                                                className={cn(
-                                                    "flex flex-col items-center gap-1.5 px-3 py-2 rounded-xl transition-all min-w-[60px]",
-                                                    activePreset === preset.id
-                                                        ? "bg-primary/10 text-primary"
-                                                        : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
-                                                )}
+                                                onClick={() => setStudioMode("camera")}
+                                                className={cn("px-3 py-1 rounded-md text-[10px] font-medium transition-all", studioMode === "camera" ? "bg-background shadow-sm text-primary" : "text-muted-foreground hover:text-foreground")}
                                             >
-                                                <div className={cn(
-                                                    "w-9 h-9 rounded-lg flex items-center justify-center transition-all",
-                                                    activePreset === preset.id
-                                                        ? "bg-primary text-primary-foreground"
-                                                        : "bg-muted"
-                                                )}>
-                                                    <preset.icon className="w-4 h-4" />
-                                                </div>
-                                                <span className="text-[10px] font-medium">{preset.label}</span>
+                                                Camera
                                             </button>
-                                        ))}
+                                            <button
+                                                onClick={() => setStudioMode("color")}
+                                                className={cn("px-3 py-1 rounded-md text-[10px] font-medium transition-all", studioMode === "color" ? "bg-background shadow-sm text-primary" : "text-muted-foreground hover:text-foreground")}
+                                            >
+                                                Color & Material
+                                            </button>
+                                        </div>
+
+                                        {studioMode === "camera" ? (
+                                            <div className="flex items-center gap-1 flex-wrap justify-center">
+                                                {PRESETS.map((preset) => (
+                                                    <button
+                                                        key={preset.id}
+                                                        onClick={() => handlePresetChange(preset.id)}
+                                                        className={cn(
+                                                            "flex flex-col items-center gap-1 px-2 py-1.5 rounded-lg transition-all min-w-[50px]",
+                                                            activePreset === preset.id
+                                                                ? "bg-primary/10 text-primary"
+                                                                : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
+                                                        )}
+                                                    >
+                                                        <div className={cn(
+                                                            "w-7 h-7 rounded-md flex items-center justify-center transition-all",
+                                                            activePreset === preset.id
+                                                                ? "bg-primary text-primary-foreground"
+                                                                : "bg-muted"
+                                                        )}>
+                                                            <preset.icon className="w-3.5 h-3.5" />
+                                                        </div>
+                                                        <span className="text-[9px] font-medium">{preset.label}</span>
+                                                    </button>
+                                                ))}
+                                            </div>
+                                        ) : (
+                                            <div className="flex items-center gap-4 flex-wrap justify-center">
+                                                <div className="flex flex-col gap-1">
+                                                    <span className="text-[9px] uppercase tracking-wider text-muted-foreground font-semibold text-center">Model</span>
+                                                    <div className="flex items-center gap-1 bg-muted/30 p-1 rounded-full border border-border/50">
+                                                        {COLORS.map((color) => (
+                                                            <button
+                                                                key={color.name}
+                                                                onClick={() => handleColorChange(color.value)}
+                                                                className="w-5 h-5 rounded-full border border-border/20 shadow-sm hover:scale-110 transition-transform"
+                                                                style={{ backgroundColor: color.value }}
+                                                                title={color.name}
+                                                            />
+                                                        ))}
+                                                    </div>
+                                                </div>
+                                                <div className="w-px h-6 bg-border hidden sm:block" />
+                                                <div className="flex flex-col gap-1">
+                                                    <span className="text-[9px] uppercase tracking-wider text-muted-foreground font-semibold text-center">Background</span>
+                                                    <div className="flex items-center gap-1 bg-muted/30 p-1 rounded-full border border-border/50">
+                                                        {BG_COLORS.map((color) => (
+                                                            <button
+                                                                key={color.name}
+                                                                onClick={() => handleBgChange(color.value)}
+                                                                className="w-5 h-5 rounded-full border border-border/20 shadow-sm hover:scale-110 transition-transform"
+                                                                style={{ backgroundColor: color.value }}
+                                                                title={color.name}
+                                                            />
+                                                        ))}
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        )}
                                     </motion.div>
                                 )}
 
@@ -378,21 +743,21 @@ export default function StudioPage() {
                                         initial={{ opacity: 0, y: 10 }}
                                         animate={{ opacity: 1, y: 0 }}
                                         exit={{ opacity: 0, y: -10 }}
-                                        className="flex items-center gap-2"
+                                        className="flex items-center gap-2 flex-wrap justify-center"
                                     >
                                         <Button
                                             variant="outline"
-                                            className="gap-2 h-10"
+                                            className="gap-2 h-9"
                                             onClick={() => viewerRef.current?.captureScreenshot()}
                                         >
                                             <Download className="w-4 h-4" />
                                             Download
                                         </Button>
-                                        <Button variant="outline" className="gap-2 h-10">
+                                        <Button variant="outline" className="gap-2 h-9">
                                             <Share2 className="w-4 h-4" />
                                             Share
                                         </Button>
-                                        <Button className="gap-2 h-10" disabled>
+                                        <Button className="gap-2 h-9" disabled>
                                             <ShoppingBag className="w-4 h-4" />
                                             Shopify
                                         </Button>
