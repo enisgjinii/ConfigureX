@@ -2,6 +2,7 @@
 
 import { useState, useCallback, useRef, useEffect } from "react";
 import { Button } from "@/components/ui/button";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { BabylonViewer, type BabylonViewerRef } from "@/components/viewer/babylon-viewer";
 import { ThumbnailGrid, type Model } from "@/components/viewer/thumbnail-grid";
 import modelsData from "@/lib/models-data.json";
@@ -120,7 +121,7 @@ const BG_COLORS = [
     { name: "Mint", value: "#f0fdf4" },
 ];
 
-// Toolbar button component
+// Toolbar button component with Tooltip
 function ToolButton({
     icon: Icon,
     label,
@@ -137,21 +138,29 @@ function ToolButton({
     size?: "sm" | "xs";
 }) {
     return (
-        <button
-            onClick={onClick}
-            disabled={disabled}
-            title={label}
-            className={cn(
-                "flex items-center justify-center rounded-lg transition-all",
-                size === "sm" ? "h-8 w-8" : "h-6 w-6",
-                active
-                    ? "bg-primary text-primary-foreground"
-                    : "hover:bg-muted text-muted-foreground hover:text-foreground",
-                disabled && "opacity-40 cursor-not-allowed"
-            )}
-        >
-            <Icon className={size === "sm" ? "w-4 h-4" : "w-3.5 h-3.5"} />
-        </button>
+        <TooltipProvider delayDuration={100}>
+            <Tooltip>
+                <TooltipTrigger asChild>
+                    <button
+                        onClick={onClick}
+                        disabled={disabled}
+                        className={cn(
+                            "flex items-center justify-center rounded-lg transition-all",
+                            size === "sm" ? "h-8 w-8" : "h-6 w-6",
+                            active
+                                ? "bg-primary text-primary-foreground"
+                                : "hover:bg-muted text-muted-foreground hover:text-foreground",
+                            disabled && "opacity-40 cursor-not-allowed"
+                        )}
+                    >
+                        <Icon className={size === "sm" ? "w-4 h-4" : "w-3.5 h-3.5"} />
+                    </button>
+                </TooltipTrigger>
+                <TooltipContent side="right" className="text-xs">
+                    {label}
+                </TooltipContent>
+            </Tooltip>
+        </TooltipProvider>
     );
 }
 
@@ -193,6 +202,7 @@ export default function StudioPage() {
     const [showAxes, setShowAxes] = useState(false);
     const [showGround, setShowGround] = useState(false);
     const [isPerspective, setIsPerspective] = useState(true);
+    const [isUVEditorOpen, setIsUVEditorOpen] = useState(false);
 
     const [libraryTab, setLibraryTab] = useState<'all' | 'favorites'>('all');
 
@@ -358,6 +368,15 @@ export default function StudioPage() {
     // Decorate Handlers
     const imageInputRef = useRef<HTMLInputElement>(null);
     const gifInputRef = useRef<HTMLInputElement>(null);
+    const uvEditorContainerRef = useRef<HTMLDivElement>(null);
+
+    const handleToggleUVEditor = () => {
+        const newState = !isUVEditorOpen;
+        setIsUVEditorOpen(newState);
+        if (newState && uvEditorContainerRef.current && viewerRef.current) {
+            viewerRef.current.attachKonvaTo(uvEditorContainerRef.current);
+        }
+    };
 
     const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
@@ -459,6 +478,7 @@ export default function StudioPage() {
                             {STEPS[currentStep].id === 'decorate' && (
                                 <>
                                     <div className="px-2 flex flex-col gap-1">
+                                        <ToolButton icon={Blend} label="UV Editor" active={isUVEditorOpen} onClick={handleToggleUVEditor} />
                                         <ToolButton icon={Image} label="Add Image" onClick={() => imageInputRef.current?.click()} />
                                         <ToolButton icon={Type} label="Add Text" onClick={handleAddText} />
                                     </div>
@@ -627,6 +647,71 @@ export default function StudioPage() {
                             </motion.div>
                         )}
                     </AnimatePresence>
+
+                    {/* UV Editor Panel */}
+                    <AnimatePresence>
+                        {isUVEditorOpen && uploadedModel && (
+                            <motion.div
+                                initial={{ opacity: 0, x: -20 }}
+                                animate={{ opacity: 1, x: 0 }}
+                                exit={{ opacity: 0, x: -20 }}
+                                className="absolute top-4 left-20 z-30 w-[520px] h-[520px] bg-background border border-border rounded-xl shadow-2xl flex flex-col overflow-hidden"
+                            >
+                                <div className="p-2 border-b border-border flex items-center justify-between bg-muted/30">
+                                    <div className="flex items-center gap-2">
+                                        <Blend className="w-4 h-4 text-primary" />
+                                        <h3 className="text-sm font-semibold">UV Texture Editor</h3>
+                                    </div>
+                                    <div className="flex items-center gap-1">
+                                        <TooltipProvider delayDuration={100}>
+                                            <Tooltip>
+                                                <TooltipTrigger asChild>
+                                                    <Button variant="ghost" size="icon" className="h-7 w-7" onClick={handleAddText}>
+                                                        <Type className="w-4 h-4" />
+                                                    </Button>
+                                                </TooltipTrigger>
+                                                <TooltipContent>Add Text</TooltipContent>
+                                            </Tooltip>
+                                        </TooltipProvider>
+                                        <TooltipProvider delayDuration={100}>
+                                            <Tooltip>
+                                                <TooltipTrigger asChild>
+                                                    <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => imageInputRef.current?.click()}>
+                                                        <Image className="w-4 h-4" />
+                                                    </Button>
+                                                </TooltipTrigger>
+                                                <TooltipContent>Add Image</TooltipContent>
+                                            </Tooltip>
+                                        </TooltipProvider>
+                                        <div className="w-px h-5 bg-border mx-1" />
+                                        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={handleToggleUVEditor}>
+                                            <X className="w-4 h-4" />
+                                        </Button>
+                                    </div>
+                                </div>
+                                <div
+                                    className="flex-1 overflow-auto relative"
+                                    style={{
+                                        backgroundImage: 'linear-gradient(45deg, #e0e0e0 25%, transparent 25%), linear-gradient(-45deg, #e0e0e0 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #e0e0e0 75%), linear-gradient(-45deg, transparent 75%, #e0e0e0 75%)',
+                                        backgroundSize: '20px 20px',
+                                        backgroundPosition: '0 0, 0 10px, 10px -10px, -10px 0px'
+                                    }}
+                                >
+                                    <div
+                                        ref={uvEditorContainerRef}
+                                        className="w-full h-full"
+                                        style={{ minHeight: '460px' }}
+                                    />
+                                </div>
+                                <div className="p-2 border-t border-border flex items-center gap-2 justify-between text-xs bg-muted/30">
+                                    <span className="text-muted-foreground">Drag elements to reposition • Changes apply to 3D model</span>
+                                    <div className="flex items-center gap-1 text-muted-foreground">
+                                        <span>1024 × 1024</span>
+                                    </div>
+                                </div>
+                            </motion.div>
+                        )}
+                    </AnimatePresence>
                 </div>
 
                 {/* RIGHT SIDEBAR - Enhanced */}
@@ -657,6 +742,7 @@ export default function StudioPage() {
                             <div className="px-2 flex flex-col gap-1">
                                 <ToolButton icon={Cuboid} label="Perspective/Ortho" active={!isPerspective} onClick={() => { setIsPerspective(!isPerspective); viewerRef.current?.togglePerspective(); }} />
                                 <ToolButton icon={Workflow} label="Wireframe" active={isWireframe} onClick={() => { setIsWireframe(!isWireframe); viewerRef.current?.toggleWireframe(); }} />
+                                <ToolButton icon={Layers} label="Double Sided" onClick={() => viewerRef.current?.toggleDoubleSided()} />
                             </div>
                             <ToolDivider />
 
@@ -868,20 +954,67 @@ export default function StudioPage() {
                                         initial={{ opacity: 0, y: 10 }}
                                         animate={{ opacity: 1, y: 0 }}
                                         exit={{ opacity: 0, y: -10 }}
-                                        className="flex items-center gap-2 flex-wrap justify-center"
+                                        className="flex items-center gap-3 flex-wrap justify-center"
                                     >
-                                        <Button
-                                            variant="outline"
-                                            className="gap-2 h-9"
-                                            onClick={() => viewerRef.current?.captureScreenshot()}
-                                        >
-                                            <Download className="w-4 h-4" />
-                                            Download
-                                        </Button>
-                                        <Button variant="outline" className="gap-2 h-9">
-                                            <Share2 className="w-4 h-4" />
-                                            Share
-                                        </Button>
+                                        <TooltipProvider delayDuration={100}>
+                                            <Tooltip>
+                                                <TooltipTrigger asChild>
+                                                    <Button
+                                                        variant="outline"
+                                                        className="gap-2 h-9"
+                                                        onClick={() => viewerRef.current?.captureScreenshot()}
+                                                    >
+                                                        <Download className="w-4 h-4" />
+                                                        Screenshot
+                                                    </Button>
+                                                </TooltipTrigger>
+                                                <TooltipContent>Download high-res image</TooltipContent>
+                                            </Tooltip>
+                                        </TooltipProvider>
+                                        <TooltipProvider delayDuration={100}>
+                                            <Tooltip>
+                                                <TooltipTrigger asChild>
+                                                    <Button variant="outline" className="gap-2 h-9">
+                                                        <Video className="w-4 h-4" />
+                                                        Record 360°
+                                                    </Button>
+                                                </TooltipTrigger>
+                                                <TooltipContent>Create a 360° rotation video</TooltipContent>
+                                            </Tooltip>
+                                        </TooltipProvider>
+                                        <TooltipProvider delayDuration={100}>
+                                            <Tooltip>
+                                                <TooltipTrigger asChild>
+                                                    <Button variant="outline" className="gap-2 h-9">
+                                                        <Share2 className="w-4 h-4" />
+                                                        Share
+                                                    </Button>
+                                                </TooltipTrigger>
+                                                <TooltipContent>Share link or embed code</TooltipContent>
+                                            </Tooltip>
+                                        </TooltipProvider>
+                                        <TooltipProvider delayDuration={100}>
+                                            <Tooltip>
+                                                <TooltipTrigger asChild>
+                                                    <Button variant="outline" className="gap-2 h-9">
+                                                        <Smartphone className="w-4 h-4" />
+                                                        AR Preview
+                                                    </Button>
+                                                </TooltipTrigger>
+                                                <TooltipContent>Open in Augmented Reality</TooltipContent>
+                                            </Tooltip>
+                                        </TooltipProvider>
+                                        <TooltipProvider delayDuration={100}>
+                                            <Tooltip>
+                                                <TooltipTrigger asChild>
+                                                    <Button className="gap-2 h-9">
+                                                        <ShoppingBag className="w-4 h-4" />
+                                                        Add to Cart
+                                                    </Button>
+                                                </TooltipTrigger>
+                                                <TooltipContent>Add customized product to cart</TooltipContent>
+                                            </Tooltip>
+                                        </TooltipProvider>
                                     </motion.div>
                                 )}
                             </AnimatePresence>

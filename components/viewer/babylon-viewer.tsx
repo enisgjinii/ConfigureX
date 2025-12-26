@@ -39,6 +39,7 @@ export interface BabylonViewerRef {
   toggleWireframe: () => void;
   toggleShadows: () => void;
   toggleReflections: () => void;
+  toggleDoubleSided: () => void;
   // Scene
   toggleGround: () => void;
   toggleGrid: () => void;
@@ -55,6 +56,10 @@ export interface BabylonViewerRef {
   addGifLayer: (url: string) => void;
   removeLayer: (id: string) => void;
   selectLayer: (id: string) => void;
+  // UV Editor
+  getKonvaStage: () => Konva.Stage | null;
+  attachKonvaTo: (container: HTMLDivElement | null) => void;
+  getModelTextureUrl: () => string | null;
   // Info
   getStats: () => { meshes: number; vertices: number; faces: number } | null;
   captureScreenshot: () => void;
@@ -115,18 +120,27 @@ export const BabylonViewer = forwardRef<BabylonViewerRef, BabylonViewerProps>(({
     if (stageRef.current && textureRef.current) {
       const canvas = stageRef.current.toCanvas();
       const ctx = textureRef.current.getContext();
-      ctx.clearRect(0, 0, 1024, 1024);
-      ctx.drawImage(canvas, 0, 0, 1024, 1024);
-      textureRef.current.update();
+      if (ctx) {
+        ctx.clearRect(0, 0, 1024, 1024);
+        ctx.drawImage(canvas, 0, 0, 1024, 1024);
+        textureRef.current.update();
+      }
     }
   }, []);
 
-  const initKonva = useCallback(() => {
-    if (stageRef.current) return;
+  const initKonva = useCallback((container?: HTMLDivElement) => {
+    if (stageRef.current) {
+      // If already exists and we have a new container, just re-attach
+      if (container) {
+        stageRef.current.container(container);
+      }
+      return;
+    }
 
-    // Create stage in memory/hidden div
+    // Create stage - use provided container or a detached div
+    const stageContainer = container || document.createElement('div');
     const stage = new Konva.Stage({
-      container: document.createElement('div'), // detached container
+      container: stageContainer,
       width: 1024,
       height: 1024,
     });
@@ -177,24 +191,68 @@ export const BabylonViewer = forwardRef<BabylonViewerRef, BabylonViewerProps>(({
 
     onEvents?.('layer-added', { id, type, name, visible: true });
 
+    // Helper to find the main mesh with material
+    const findTargetMesh = (root: BABYLON.AbstractMesh): BABYLON.AbstractMesh | null => {
+      if (root.material && (root.material instanceof babylonRef.current!.PBRMaterial || root.material instanceof babylonRef.current!.StandardMaterial)) {
+        return root;
+      }
+      const children = root.getChildMeshes(false);
+      for (const child of children) {
+        if (child.material && (child.material instanceof babylonRef.current!.PBRMaterial || child.material instanceof babylonRef.current!.StandardMaterial)) {
+          return child;
+        }
+      }
+      return null;
+    }
+
     // Apply texture to mesh if not already
     if (mainMeshRef.current && !textureRef.current && babylonRef.current && sceneRef.current) {
       const BABYLON = babylonRef.current;
-      const mat = mainMeshRef.current.material as BABYLON.PBRMaterial | BABYLON.StandardMaterial;
+      const targetMesh = findTargetMesh(mainMeshRef.current);
 
-      const tex = new BABYLON.DynamicTexture("konva_tex", { width: 1024, height: 1024 }, sceneRef.current, true);
-      tex.hasAlpha = true;
-      textureRef.current = tex;
+      if (targetMesh && targetMesh.material) {
+        const mat = targetMesh.material as BABYLON.PBRMaterial | BABYLON.StandardMaterial;
 
-      if (mat instanceof BABYLON.PBRMaterial) {
-        mat.albedoTexture = tex;
-        mat.transparencyMode = BABYLON.PBRMaterial.MATERIAL_ALPHATESTANDBLEND;
-      } else if (mat instanceof BABYLON.StandardMaterial) {
-        mat.diffuseTexture = tex;
-        mat.useAlphaFromDiffuseTexture = true;
-        mat.transparencyMode = BABYLON.Material.MATERIAL_ALPHATEST;
+        // PRESERVE ORIGINAL TEXTURE
+        let originalTextureUrl: string | null = null;
+        if (mat instanceof BABYLON.PBRMaterial && mat.albedoTexture) {
+          originalTextureUrl = (mat.albedoTexture as BABYLON.Texture).url;
+        } else if (mat instanceof BABYLON.StandardMaterial && mat.diffuseTexture) {
+          originalTextureUrl = (mat.diffuseTexture as BABYLON.Texture).url;
+        }
+
+        const applyDynamicTexture = () => {
+          const tex = new BABYLON.DynamicTexture("konva_tex", { width: 1024, height: 1024 }, sceneRef.current, true);
+          tex.hasAlpha = true; // Important for transparency if no bg
+          textureRef.current = tex;
+
+          if (mat instanceof BABYLON.PBRMaterial) {
+            mat.albedoTexture = tex;
+            mat.transparencyMode = BABYLON.PBRMaterial.MATERIAL_ALPHATESTANDBLEND;
+          } else if (mat instanceof BABYLON.StandardMaterial) {
+            mat.diffuseTexture = tex;
+            mat.useAlphaFromDiffuseTexture = true;
+            mat.transparencyMode = BABYLON.Material.MATERIAL_ALPHATEST;
+          }
+          updateTexture();
+        };
+
+        if (originalTextureUrl) {
+          Konva.Image.fromURL(originalTextureUrl, (bgImage) => {
+            if (!layerRef.current) return;
+            bgImage.width(1024);
+            bgImage.height(1024);
+            bgImage.setAttr('isBackground', true);
+            // Add to bottom
+            layerRef.current.add(bgImage);
+            bgImage.moveToBottom();
+            layerRef.current.draw();
+            applyDynamicTexture();
+          });
+        } else {
+          applyDynamicTexture();
+        }
       }
-      updateTexture();
     }
   };
 
@@ -399,6 +457,20 @@ export const BabylonViewer = forwardRef<BabylonViewerRef, BabylonViewerProps>(({
       stateRef.current.environment = !stateRef.current.environment;
       if (sceneRef.current) sceneRef.current.environmentTexture = stateRef.current.environment ? (sceneRef.current as any)._environmentTexture : null;
     },
+    toggleDoubleSided: () => {
+      if (!mainMeshRef.current) return;
+      const mesh = mainMeshRef.current;
+      const mat = mesh.material;
+      if (mat) {
+        mat.backFaceCulling = !mat.backFaceCulling;
+      }
+      // Also apply to children if needed
+      mesh.getChildren().forEach((child: any) => {
+        if (child.material) {
+          child.material.backFaceCulling = !child.material.backFaceCulling;
+        }
+      });
+    },
     setModelColor: (color: string) => updateMeshColor(color),
     setBackgroundColor: (color: string) => {
       if (sceneRef.current && babylonRef.current && color.startsWith("#")) {
@@ -452,6 +524,83 @@ export const BabylonViewer = forwardRef<BabylonViewerRef, BabylonViewerProps>(({
     selectLayer: (id: string) => {
       selectLayerInKonva(id);
     },
+    getKonvaStage: () => {
+      if (!stageRef.current) initKonva();
+      return stageRef.current;
+    },
+    attachKonvaTo: (container: HTMLDivElement | null) => {
+      if (container) {
+        initKonva(container);
+
+        // Load model's existing texture as background if not already loaded
+        if (layerRef.current && mainMeshRef.current && babylonRef.current) {
+          const BABYLON = babylonRef.current;
+          const findTargetMesh = (root: BABYLON.AbstractMesh): BABYLON.AbstractMesh | null => {
+            if (root.material && (root.material instanceof BABYLON.PBRMaterial || root.material instanceof BABYLON.StandardMaterial)) {
+              return root;
+            }
+            const children = root.getChildMeshes(false);
+            for (const child of children) {
+              if (child.material && (child.material instanceof BABYLON.PBRMaterial || child.material instanceof BABYLON.StandardMaterial)) {
+                return child;
+              }
+            }
+            return null;
+          };
+
+          const targetMesh = findTargetMesh(mainMeshRef.current);
+          if (targetMesh && targetMesh.material) {
+            const mat = targetMesh.material as typeof BABYLON.PBRMaterial | typeof BABYLON.StandardMaterial;
+            let textureUrl: string | null = null;
+
+            if ((mat as any).albedoTexture) {
+              textureUrl = ((mat as any).albedoTexture as BABYLON.Texture).url;
+            } else if ((mat as any).diffuseTexture) {
+              textureUrl = ((mat as any).diffuseTexture as BABYLON.Texture).url;
+            }
+
+            // Check if we already have a background
+            const existingBg = layerRef.current.findOne((node: Konva.Node) => node.getAttr('isBackground') === true);
+
+            if (textureUrl && !existingBg) {
+              Konva.Image.fromURL(textureUrl, (bgImage) => {
+                if (!layerRef.current) return;
+                bgImage.width(1024);
+                bgImage.height(1024);
+                bgImage.setAttr('isBackground', true);
+                bgImage.listening(false); // Not interactive
+                layerRef.current.add(bgImage);
+                bgImage.moveToBottom();
+                layerRef.current.draw();
+              });
+            }
+          }
+        }
+      }
+    },
+    getModelTextureUrl: () => {
+      if (!mainMeshRef.current || !babylonRef.current) return null;
+      const BABYLON = babylonRef.current;
+      const findTargetMesh = (root: BABYLON.AbstractMesh): BABYLON.AbstractMesh | null => {
+        if (root.material && (root.material instanceof BABYLON.PBRMaterial || root.material instanceof BABYLON.StandardMaterial)) {
+          return root;
+        }
+        const children = root.getChildMeshes(false);
+        for (const child of children) {
+          if (child.material && (child.material instanceof BABYLON.PBRMaterial || child.material instanceof BABYLON.StandardMaterial)) {
+            return child;
+          }
+        }
+        return null;
+      };
+      const targetMesh = findTargetMesh(mainMeshRef.current);
+      if (targetMesh && targetMesh.material) {
+        const mat = targetMesh.material as any;
+        if (mat.albedoTexture) return mat.albedoTexture.url;
+        if (mat.diffuseTexture) return mat.diffuseTexture.url;
+      }
+      return null;
+    },
     getStats: () => {
       if (!mainMeshRef.current) return null;
       let meshes = 0, vertices = 0, faces = 0;
@@ -482,6 +631,8 @@ export const BabylonViewer = forwardRef<BabylonViewerRef, BabylonViewerProps>(({
       engineRef.current.dispose();
       engineRef.current = null;
       sceneRef.current = null;
+      // Cleanup Konva layers on engine dispose to avoid stale texture refs
+      textureRef.current = null;
     }
 
     let mounted = true;
