@@ -301,7 +301,7 @@ export default function StudioPage() {
             setUploadedModel(null);
             setCurrentStep(0);
             setStudioMode("camera");
-            setModelStats(null);
+            setModelStats({ meshes: 0, vertices: 0, faces: 0 });
         }
     };
 
@@ -357,6 +357,9 @@ export default function StudioPage() {
         if (file && viewerRef.current) {
             const url = URL.createObjectURL(file);
             viewerRef.current.addImageLayer(url);
+            // Auto-switch to transform mode so gizmos appear
+            setActiveTool('transform');
+            viewerRef.current.setInteraction('transform');
         }
     };
 
@@ -365,6 +368,9 @@ export default function StudioPage() {
         if (text && viewerRef.current) {
             const color = prompt("Enter text color (hex or name):", "black") || "black";
             viewerRef.current.addTextLayer(text, color);
+            // Auto-switch to transform mode so gizmos appear
+            setActiveTool('transform');
+            viewerRef.current.setInteraction('transform');
         }
     };
 
