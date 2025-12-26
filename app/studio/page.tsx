@@ -3,6 +3,8 @@
 import { useState, useCallback, useRef, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { BabylonViewer, type BabylonViewerRef } from "@/components/viewer/babylon-viewer";
+import { ThumbnailGrid, type Model } from "@/components/viewer/thumbnail-grid";
+import modelsData from "@/lib/models-data.json";
 import {
     Upload,
     Box,
@@ -74,6 +76,8 @@ import {
     Settings,
     HelpCircle,
     Heart,
+    LayoutGrid,
+    List,
     Type
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -96,25 +100,6 @@ const PRESETS = [
     { id: "exploded", label: "Exploded", icon: Layers },
 ];
 
-// Sample models that users can try
-const SAMPLE_MODELS = [
-    { name: "Hoodie", url: "/models/Hoodie.glb", category: "Fashion", image: "/placeholder.jpg" },
-    { name: "Jacket", url: "/models/Jacket_1.glb", category: "Fashion", image: "/placeholder.jpg" },
-    { name: "T-Shirt", url: "/models/Shirt_1.glb", category: "Fashion", image: "/placeholder.jpg" },
-    { name: "Tanktop", url: "/models/Tanktop_1.glb", category: "Fashion", image: "/placeholder.jpg" },
-    { name: "Shorts", url: "/models/Shorts_1.glb", category: "Fashion", image: "/placeholder.jpg" },
-    { name: "Pants", url: "/models/Pants_1.glb", category: "Fashion", image: "/placeholder.jpg" },
-    { name: "Skirt", url: "/models/Skirt_1.glb", category: "Fashion", image: "/placeholder.jpg" },
-    { name: "Trench Coat", url: "/models/Trench_1.glb", category: "Fashion", image: "/placeholder.jpg" },
-    { name: "Shoes", url: "/models/Shoes_1.glb", category: "Fashion", image: "/placeholder.jpg" },
-    { name: "Backpack", url: "/models/Backpack.glb", category: "Accessories", image: "/placeholder.jpg" },
-    { name: "Duffle Bag", url: "/models/duffle-bag.glb", category: "Accessories", image: "/placeholder.jpg" },
-    { name: "Baseball Cap", url: "/models/Baseball Cap.glb", category: "Accessories", image: "/placeholder.jpg" },
-    { name: "Cuban Chain", url: "/models/cuban-chain.glb", category: "Accessories", image: "/placeholder.jpg" },
-    { name: "Cup", url: "/models/cup.glb", category: "Kitchen", image: "/placeholder.jpg" },
-    { name: "Plain Mug", url: "/models/Plain Mug.glb", category: "Kitchen", image: "/placeholder.jpg" },
-    { name: "Chair", url: "/models/Chair model.glb", category: "Furniture", image: "/placeholder.jpg" },
-];
 
 const COLORS = [
     { name: "White", value: "#ffffff" },
@@ -208,7 +193,6 @@ export default function StudioPage() {
     const [showGround, setShowGround] = useState(false);
     const [isPerspective, setIsPerspective] = useState(true);
 
-    const [searchQuery, setSearchQuery] = useState("");
     const [libraryTab, setLibraryTab] = useState<'all' | 'favorites'>('all');
 
     const viewerRef = useRef<BabylonViewerRef>(null);
@@ -245,14 +229,14 @@ export default function StudioPage() {
         multiple: false,
     });
 
-    const loadSampleModel = (model: typeof SAMPLE_MODELS[0]) => {
+    const loadSampleModel = (model: Model) => {
         setUploadedModel({
-            url: model.url,
-            name: model.name,
-            extension: ".glb",
+            url: model.modelUrl,
+            name: model.title,
+            extension: "." + (model.format || "glb").toLowerCase(),
         });
         setCurrentStep(1);
-        setShowSamples(false); // This might be redundant if library is used instead
+        setShowSamples(false);
     };
 
     // Tool Handlers
@@ -261,18 +245,17 @@ export default function StudioPage() {
         viewerRef.current?.setInteraction(tool);
     };
 
-    const toggleFavorite = (modelName: string) => {
+    const toggleFavorite = (modelTitle: string) => {
         setFavorites(prev =>
-            prev.includes(modelName)
-                ? prev.filter(n => n !== modelName)
-                : [...prev, modelName]
+            prev.includes(modelTitle)
+                ? prev.filter(n => n !== modelTitle)
+                : [...prev, modelTitle]
         );
     };
 
-    const filteredModels = SAMPLE_MODELS.filter(m =>
-        (libraryTab === 'all' || favorites.includes(m.name)) &&
-        (m.name.toLowerCase().includes(searchQuery.toLowerCase()) || m.category.toLowerCase().includes(searchQuery.toLowerCase()))
-    );
+    const filteredModels = modelsData.filter((m: any) =>
+        (libraryTab === 'all' || favorites.includes(m.title))
+    ) as Model[];
 
     // Get model stats when model loads
     useEffect(() => {
@@ -395,69 +378,42 @@ export default function StudioPage() {
                                 </h2>
                                 <Button variant="ghost" size="icon" onClick={() => setIsLibraryOpen(false)}><X className="w-5 h-5" /></Button>
                             </div>
-                            <div className="p-4 border-b border-border flex gap-4">
-                                <div className="relative flex-1">
-                                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                                    <input
-                                        type="text"
-                                        placeholder="Search models..."
-                                        className="w-full pl-9 h-10 rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-                                        value={searchQuery}
-                                        onChange={(e) => setSearchQuery(e.target.value)}
-                                    />
-                                </div>
-                                <div className="flex bg-muted rounded-md p-1">
+                            <div className="p-4 border-b border-border flex gap-4 items-center justify-end">
+                                <div className="flex bg-muted/50 rounded-xl p-1 border border-border/50">
                                     <button
                                         onClick={() => setLibraryTab('all')}
-                                        className={cn("px-3 py-1 text-sm font-medium rounded-sm transition-all", libraryTab === 'all' ? "bg-background shadow-sm text-foreground" : "text-muted-foreground")}
+                                        className={cn(
+                                            "px-4 py-1.5 text-xs font-semibold rounded-lg transition-all",
+                                            libraryTab === 'all'
+                                                ? "bg-background shadow-md text-foreground scale-[1.02]"
+                                                : "text-muted-foreground hover:text-foreground"
+                                        )}
                                     >
                                         All Models
                                     </button>
                                     <button
                                         onClick={() => setLibraryTab('favorites')}
-                                        className={cn("px-3 py-1 text-sm font-medium rounded-sm transition-all", libraryTab === 'favorites' ? "bg-background shadow-sm text-foreground" : "text-muted-foreground")}
+                                        className={cn(
+                                            "px-4 py-1.5 text-xs font-semibold rounded-lg transition-all",
+                                            libraryTab === 'favorites'
+                                                ? "bg-background shadow-md text-foreground scale-[1.02]"
+                                                : "text-muted-foreground hover:text-foreground"
+                                        )}
                                     >
                                         Favorites ({favorites.length})
                                     </button>
                                 </div>
                             </div>
-                            <div className="flex-1 overflow-y-auto p-4 grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-4">
-                                {filteredModels.map((model) => (
-                                    <div key={model.name} className="group relative bg-muted/30 rounded-lg border border-border overflow-hidden hover:border-primary/50 transition-all">
-                                        <div className="aspect-square bg-muted/50 flex items-center justify-center relative overflow-hidden group-hover:scale-[1.02] transition-transform duration-300">
-                                            {(model as any).image ? (
-                                                <img
-                                                    src={(model as any).image}
-                                                    alt={model.name}
-                                                    className="w-full h-full object-cover"
-                                                />
-                                            ) : (
-                                                <Box className="w-8 h-8 text-muted-foreground" />
-                                            )}
-                                            <button
-                                                onClick={(e) => { e.stopPropagation(); toggleFavorite(model.name); }}
-                                                className="absolute top-2 right-2 p-1.5 rounded-full bg-background/80 hover:bg-background transition-colors opacity-0 group-hover:opacity-100"
-                                            >
-                                                <Heart className={cn("w-3.5 h-3.5", favorites.includes(model.name) ? "fill-red-500 text-red-500" : "text-muted-foreground")} />
-                                            </button>
-                                        </div>
-                                        <div className="p-3">
-                                            <h3 className="font-medium text-sm truncate">{model.name}</h3>
-                                            <p className="text-xs text-muted-foreground">{model.category}</p>
-                                            <Button
-                                                size="sm"
-                                                variant="secondary"
-                                                className="w-full mt-2 h-7 text-xs"
-                                                onClick={() => {
-                                                    loadSampleModel(model);
-                                                    setIsLibraryOpen(false);
-                                                }}
-                                            >
-                                                Load
-                                            </Button>
-                                        </div>
-                                    </div>
-                                ))}
+                            <div className="flex-1 overflow-hidden">
+                                <ThumbnailGrid
+                                    models={filteredModels}
+                                    favorites={favorites}
+                                    onToggleFavorite={toggleFavorite}
+                                    onSelect={(model) => {
+                                        loadSampleModel(model);
+                                        setIsLibraryOpen(false);
+                                    }}
+                                />
                             </div>
                         </motion.div>
                     </div>
@@ -594,9 +550,9 @@ export default function StudioPage() {
                                         Allow me to browse the library instead
                                     </Button>
                                     <div className="grid grid-cols-4 gap-2 mt-4">
-                                        {SAMPLE_MODELS.slice(0, 4).map((m) => (
-                                            <button key={m.name} onClick={() => loadSampleModel(m)} className="text-xs p-2 bg-muted/50 rounded-lg hover:bg-primary/10 transition-colors">
-                                                {m.name}
+                                        {modelsData.slice(0, 4).map((m) => (
+                                            <button key={m.title} onClick={() => loadSampleModel(m as any)} className="text-xs p-2 bg-muted/50 rounded-lg hover:bg-primary/10 transition-colors">
+                                                {m.title}
                                             </button>
                                         ))}
                                     </div>
