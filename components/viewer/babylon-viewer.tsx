@@ -285,24 +285,33 @@ export function BabylonViewer({
             rootMesh.position = BABYLON.Vector3.Zero();
             rootMesh.scaling = BABYLON.Vector3.One();
 
-            // Get hierarchy bounds in world space
+            // Refresh bounding info for all children
+            rootMesh.getChildMeshes().forEach((m: any) => {
+              m.refreshBoundingInfo();
+            });
+
+            // Get hierarchy bounds
             const hierarchy = rootMesh.getHierarchyBoundingVectors(true);
-            const min = hierarchy.min;
-            const max = hierarchy.max;
+            const size = hierarchy.max.subtract(hierarchy.min);
+            const center = hierarchy.min.add(size.scale(0.5));
 
-            const size = max.subtract(min);
-            const center = min.add(max).scale(0.5);
+            // Calculate scale to fit in a unit box of size 3
             const maxDim = Math.max(size.x, size.y, size.z);
-
-            // Target size in scene units
             const targetSize = 3;
-            const scale = targetSize / maxDim;
+            const scale = maxDim > 0 ? targetSize / maxDim : 1;
 
-            // Apply scale
+            // Apply scaling
             rootMesh.scaling = new BABYLON.Vector3(scale, scale, scale);
 
-            // Center the model at 0,0,0
+            // Center the model: Move it so its center is at (0,0,0)
+            // We need to account for the scaling we just applied
             rootMesh.position = center.scale(-scale);
+
+            // Ensure camera focuses on center
+            if (cameraRef.current) {
+              cameraRef.current.setTarget(BABYLON.Vector3.Zero());
+              cameraRef.current.radius = 5; // Reset zoom
+            }
 
             mainMeshRef.current = rootMesh;
 

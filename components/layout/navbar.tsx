@@ -26,6 +26,16 @@ export function Navbar() {
         </Link>
         <div className="hidden md:flex items-center gap-6">
           <Link
+            href="/studio"
+            className="text-sm font-medium text-foreground hover:text-primary transition-colors flex items-center gap-2"
+          >
+            <span className="relative flex h-2 w-2">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
+            </span>
+            Studio
+          </Link>
+          <Link
             href="/mockups"
             className="text-sm font-medium text-muted-foreground hover:text-primary transition-colors"
           >
