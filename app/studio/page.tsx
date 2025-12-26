@@ -98,22 +98,22 @@ const PRESETS = [
 
 // Sample models that users can try
 const SAMPLE_MODELS = [
-    { name: "Hoodie", url: "/models/Hoodie.glb", category: "Fashion" },
-    { name: "Jacket", url: "/models/Jacket_1.glb", category: "Fashion" },
-    { name: "T-Shirt", url: "/models/Shirt_1.glb", category: "Fashion" },
-    { name: "Tanktop", url: "/models/Tanktop_1.glb", category: "Fashion" },
-    { name: "Shorts", url: "/models/Shorts_1.glb", category: "Fashion" },
-    { name: "Pants", url: "/models/Pants_1.glb", category: "Fashion" },
-    { name: "Skirt", url: "/models/Skirt_1.glb", category: "Fashion" },
-    { name: "Trench Coat", url: "/models/Trench_1.glb", category: "Fashion" },
-    { name: "Shoes", url: "/models/Shoes_1.glb", category: "Fashion" },
-    { name: "Backpack", url: "/models/Backpack.glb", category: "Accessories" },
-    { name: "Duffle Bag", url: "/models/duffle-bag.glb", category: "Accessories" },
-    { name: "Baseball Cap", url: "/models/Baseball Cap.glb", category: "Accessories" },
-    { name: "Cuban Chain", url: "/models/cuban-chain.glb", category: "Accessories" },
-    { name: "Cup", url: "/models/cup.glb", category: "Kitchen" },
-    { name: "Plain Mug", url: "/models/Plain Mug.glb", category: "Kitchen" },
-    { name: "Chair", url: "/models/Chair model.glb", category: "Furniture" },
+    { name: "Hoodie", url: "/models/Hoodie.glb", category: "Fashion", image: "/placeholder.jpg" },
+    { name: "Jacket", url: "/models/Jacket_1.glb", category: "Fashion", image: "/placeholder.jpg" },
+    { name: "T-Shirt", url: "/models/Shirt_1.glb", category: "Fashion", image: "/placeholder.jpg" },
+    { name: "Tanktop", url: "/models/Tanktop_1.glb", category: "Fashion", image: "/placeholder.jpg" },
+    { name: "Shorts", url: "/models/Shorts_1.glb", category: "Fashion", image: "/placeholder.jpg" },
+    { name: "Pants", url: "/models/Pants_1.glb", category: "Fashion", image: "/placeholder.jpg" },
+    { name: "Skirt", url: "/models/Skirt_1.glb", category: "Fashion", image: "/placeholder.jpg" },
+    { name: "Trench Coat", url: "/models/Trench_1.glb", category: "Fashion", image: "/placeholder.jpg" },
+    { name: "Shoes", url: "/models/Shoes_1.glb", category: "Fashion", image: "/placeholder.jpg" },
+    { name: "Backpack", url: "/models/Backpack.glb", category: "Accessories", image: "/placeholder.jpg" },
+    { name: "Duffle Bag", url: "/models/duffle-bag.glb", category: "Accessories", image: "/placeholder.jpg" },
+    { name: "Baseball Cap", url: "/models/Baseball Cap.glb", category: "Accessories", image: "/placeholder.jpg" },
+    { name: "Cuban Chain", url: "/models/cuban-chain.glb", category: "Accessories", image: "/placeholder.jpg" },
+    { name: "Cup", url: "/models/cup.glb", category: "Kitchen", image: "/placeholder.jpg" },
+    { name: "Plain Mug", url: "/models/Plain Mug.glb", category: "Kitchen", image: "/placeholder.jpg" },
+    { name: "Chair", url: "/models/Chair model.glb", category: "Furniture", image: "/placeholder.jpg" },
 ];
 
 const COLORS = [
@@ -424,11 +424,19 @@ export default function StudioPage() {
                             <div className="flex-1 overflow-y-auto p-4 grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-4">
                                 {filteredModels.map((model) => (
                                     <div key={model.name} className="group relative bg-muted/30 rounded-lg border border-border overflow-hidden hover:border-primary/50 transition-all">
-                                        <div className="aspect-square bg-muted/50 flex items-center justify-center relative">
-                                            <Box className="w-8 h-8 text-muted-foreground" />
+                                        <div className="aspect-square bg-muted/50 flex items-center justify-center relative overflow-hidden group-hover:scale-[1.02] transition-transform duration-300">
+                                            {(model as any).image ? (
+                                                <img
+                                                    src={(model as any).image}
+                                                    alt={model.name}
+                                                    className="w-full h-full object-cover"
+                                                />
+                                            ) : (
+                                                <Box className="w-8 h-8 text-muted-foreground" />
+                                            )}
                                             <button
                                                 onClick={(e) => { e.stopPropagation(); toggleFavorite(model.name); }}
-                                                className="absolute top-2 right-2 p-1.5 rounded-full bg-background/80 hover:bg-background transition-colors"
+                                                className="absolute top-2 right-2 p-1.5 rounded-full bg-background/80 hover:bg-background transition-colors opacity-0 group-hover:opacity-100"
                                             >
                                                 <Heart className={cn("w-3.5 h-3.5", favorites.includes(model.name) ? "fill-red-500 text-red-500" : "text-muted-foreground")} />
                                             </button>
