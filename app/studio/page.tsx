@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useRef, useEffect } from "react";
+import { useState, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { BabylonViewer } from "@/components/viewer/babylon-viewer";
 import {
@@ -10,26 +10,40 @@ import {
     Video,
     ShoppingBag,
     Share2,
-    Download,
     ChevronLeft,
     ChevronRight,
     Camera,
     Play,
     Check,
     X,
-    Plus,
     ArrowRight,
+    RotateCcw,
+    ZoomIn,
+    ZoomOut,
+    Maximize2,
+    Grid3X3,
+    Layers,
+    Palette,
+    Sun,
+    Download,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useDropzone } from "react-dropzone";
 import { motion, AnimatePresence } from "framer-motion";
-import { Badge } from "@/components/ui/badge";
 
 // Steps configuration
 const STEPS = [
-    { id: "upload", label: "Upload Model", icon: Box },
+    { id: "upload", label: "Upload", icon: Box },
     { id: "visuals", label: "Studio", icon: Camera },
-    { id: "export", label: "Finish", icon: Check },
+    { id: "export", label: "Export", icon: Check },
+];
+
+const PRESETS = [
+    { id: "hero", label: "Hero Shot", icon: Camera },
+    { id: "grid", label: "Grid View", icon: Grid3X3 },
+    { id: "lifestyle", label: "Lifestyle", icon: Sun },
+    { id: "video", label: "360° Video", icon: Video },
+    { id: "exploded", label: "Exploded", icon: Layers },
 ];
 
 export default function StudioPage() {
@@ -40,10 +54,8 @@ export default function StudioPage() {
         extension: string;
     } | null>(null);
     const [isUploading, setIsUploading] = useState(false);
-
-    // Visuals state
     const [activePreset, setActivePreset] = useState<string | null>(null);
-    const [isRecording, setIsRecording] = useState(false);
+    const [isFullscreen, setIsFullscreen] = useState(false);
 
     const onDrop = useCallback((acceptedFiles: File[]) => {
         const file = acceptedFiles[0];
@@ -54,7 +66,7 @@ export default function StudioPage() {
             setTimeout(() => {
                 setUploadedModel({ url, name: file.name, extension });
                 setIsUploading(false);
-                setCurrentStep(1); // Auto-advance to next step
+                setCurrentStep(1);
             }, 800);
         }
     }, []);
@@ -79,38 +91,51 @@ export default function StudioPage() {
         if (currentStep > 0) setCurrentStep((p) => p - 1);
     };
 
+    const clearModel = () => {
+        if (uploadedModel) {
+            URL.revokeObjectURL(uploadedModel.url);
+            setUploadedModel(null);
+            setCurrentStep(0);
+        }
+    };
+
     return (
-        <div className="h-[calc(100vh-4rem)] bg-background flex flex-col relative overflow-hidden group/studio">
-            {/* 3D Canvas Area - Full Screen Immersive */}
-            <div className="flex-1 relative w-full h-full bg-muted/20 dark:bg-muted/10 transition-colors duration-500">
+        <div className={cn(
+            "flex flex-col bg-muted/30 dark:bg-background transition-all",
+            isFullscreen ? "fixed inset-0 z-50" : "h-[calc(100vh-3rem)]"
+        )}>
+            {/* Main Canvas Area */}
+            <div className="flex-1 relative">
                 <AnimatePresence mode="wait">
                     {!uploadedModel ? (
                         <motion.div
                             initial={{ opacity: 0 }}
                             animate={{ opacity: 1 }}
                             exit={{ opacity: 0 }}
-                            className="absolute inset-0 flex flex-col items-center justify-center p-6 z-10"
+                            className="absolute inset-0 flex flex-col items-center justify-center p-6"
                         >
                             <div
                                 {...getRootProps()}
                                 className={cn(
-                                    "w-full max-w-xl aspect-[4/3] md:aspect-[16/9] border-2 border-dashed rounded-[2rem] flex flex-col items-center justify-center p-8 md:p-12 transition-all duration-300 cursor-pointer group hover:border-primary/50 hover:bg-muted/50",
-                                    isDragActive && "border-primary bg-primary/5 scale-[1.02]"
+                                    "w-full max-w-lg aspect-[4/3] border-2 border-dashed rounded-2xl flex flex-col items-center justify-center p-8 transition-all duration-300 cursor-pointer group",
+                                    isDragActive
+                                        ? "border-primary bg-primary/10 scale-[1.02]"
+                                        : "border-border hover:border-primary/50 hover:bg-muted/50"
                                 )}
                             >
                                 <input {...getInputProps()} />
-                                <div className="w-16 h-16 md:w-20 md:h-20 rounded-full bg-background shadow-xl flex items-center justify-center mb-6 md:mb-8 group-hover:scale-110 transition-transform">
+                                <div className="w-16 h-16 rounded-2xl bg-background shadow-lg flex items-center justify-center mb-6 group-hover:scale-110 transition-transform border border-border">
                                     {isUploading ? (
-                                        <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin" />
+                                        <div className="w-6 h-6 border-2 border-primary border-t-transparent rounded-full animate-spin" />
                                     ) : (
-                                        <Upload className="w-8 h-8 text-primary" />
+                                        <Upload className="w-6 h-6 text-primary" />
                                     )}
                                 </div>
-                                <h3 className="text-2xl md:text-3xl font-bold mb-3 tracking-tight text-center">
-                                    {isUploading ? "Processing..." : "Drop to Upload"}
+                                <h3 className="text-xl font-bold mb-2 text-center">
+                                    {isUploading ? "Processing..." : "Drop your 3D model"}
                                 </h3>
-                                <p className="text-muted-foreground text-center max-w-md text-base md:text-lg">
-                                    Support for GLB, GLTF, OBJ, STL, FBX.
+                                <p className="text-sm text-muted-foreground text-center">
+                                    GLB, GLTF, OBJ, STL, FBX supported
                                 </p>
                             </div>
                         </motion.div>
@@ -118,111 +143,139 @@ export default function StudioPage() {
                         <motion.div
                             initial={{ opacity: 0 }}
                             animate={{ opacity: 1 }}
-                            className="w-full h-full"
+                            className="w-full h-full relative"
                         >
+                            {/* Floating Toolbar */}
+                            <div className="absolute top-4 right-4 z-20 flex flex-col gap-1 bg-background/80 backdrop-blur-xl rounded-xl p-1 border border-border/50 shadow-lg">
+                                <Button variant="ghost" size="icon" className="h-8 w-8" onClick={clearModel}>
+                                    <X className="w-4 h-4" />
+                                </Button>
+                                <div className="h-px bg-border my-0.5" />
+                                <Button variant="ghost" size="icon" className="h-8 w-8">
+                                    <ZoomIn className="w-4 h-4" />
+                                </Button>
+                                <Button variant="ghost" size="icon" className="h-8 w-8">
+                                    <ZoomOut className="w-4 h-4" />
+                                </Button>
+                                <Button variant="ghost" size="icon" className="h-8 w-8">
+                                    <RotateCcw className="w-4 h-4" />
+                                </Button>
+                                <div className="h-px bg-border my-0.5" />
+                                <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setIsFullscreen(!isFullscreen)}>
+                                    <Maximize2 className="w-4 h-4" />
+                                </Button>
+                            </div>
+
+                            {/* Model Name Badge */}
+                            <div className="absolute top-4 left-4 z-20 flex items-center gap-2 bg-background/80 backdrop-blur-xl rounded-full px-3 py-1.5 border border-border/50 shadow-lg">
+                                <Box className="w-3.5 h-3.5 text-primary" />
+                                <span className="text-xs font-medium truncate max-w-[150px]">
+                                    {uploadedModel.name}
+                                </span>
+                            </div>
+
                             <BabylonViewer
                                 modelUrl={uploadedModel.url}
                                 pluginExtension={uploadedModel.extension}
                                 className="w-full h-full"
-                                autoRotate={currentStep === 0} // Only rotate initially
+                                autoRotate
                             />
-
-                            {/* Optional: Model Name Overlay */}
-                            <div className="absolute top-4 left-4 md:top-6 md:left-6 z-10 pointer-events-none">
-                                <h2 className="text-3xl md:text-5xl font-black uppercase tracking-tighter opacity-10 select-none text-foreground">
-                                    {uploadedModel.name.split('.')[0]}
-                                </h2>
-                            </div>
                         </motion.div>
                     )}
                 </AnimatePresence>
             </div>
 
-            {/* Bottom Interface - Nike Style Responsive */}
-            <div className="bg-background/80 backdrop-blur-xl border-t border-border/10 shadow-2xl relative z-20 transition-all">
-                <div className="max-w-7xl mx-auto px-4 safe-area-bottom">
-
-                    {/* Progress / Steps Status (Top of bar) */}
-                    <div className="flex items-center justify-center py-2 md:py-3 border-b border-border/5">
-                        <div className="flex items-center gap-2 text-[10px] md:text-xs font-mono uppercase tracking-widest text-muted-foreground">
-                            <span>Step {currentStep + 1}</span>
-                            <span className="opacity-30">/</span>
-                            <span>{STEPS.length}</span>
-                            <span className="opacity-30">|</span>
-                            <span className="font-bold text-foreground">{STEPS[currentStep].label}</span>
+            {/* Bottom Control Bar */}
+            <div className="bg-background border-t border-border/20 relative z-30">
+                <div className="max-w-6xl mx-auto">
+                    {/* Step Indicator */}
+                    <div className="flex items-center justify-center py-2 border-b border-border/10">
+                        <div className="flex items-center gap-6">
+                            {STEPS.map((step, i) => (
+                                <button
+                                    key={step.id}
+                                    onClick={() => uploadedModel && setCurrentStep(i)}
+                                    className={cn(
+                                        "flex items-center gap-2 text-xs font-medium transition-all",
+                                        currentStep === i
+                                            ? "text-foreground"
+                                            : "text-muted-foreground hover:text-foreground"
+                                    )}
+                                >
+                                    <span className={cn(
+                                        "w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold transition-all",
+                                        currentStep >= i
+                                            ? "bg-primary text-primary-foreground"
+                                            : "bg-muted text-muted-foreground"
+                                    )}>
+                                        {currentStep > i ? <Check className="w-3 h-3" /> : i + 1}
+                                    </span>
+                                    <span className="hidden sm:inline">{step.label}</span>
+                                </button>
+                            ))}
                         </div>
                     </div>
 
-                    <div className="min-h-[80px] md:h-32 flex flex-col md:flex-row items-center justify-between gap-4 py-4 md:py-0">
-
-                        {/* Navigation Controls (Mobile: Top Row) */}
-                        <div className="flex w-full md:w-auto items-center justify-between gap-3 shrink-0 md:order-last">
+                    {/* Controls */}
+                    <div className="h-20 flex items-center justify-between px-4 gap-4">
+                        {/* Left: Navigation */}
+                        <div className="flex items-center gap-2">
                             <Button
-                                variant="ghost"
+                                variant="outline"
                                 size="icon"
-                                className="rounded-full h-10 w-10 md:h-12 md:w-12 border border-border/50 hover:bg-muted"
+                                className="h-9 w-9 rounded-full"
                                 onClick={prevStep}
                                 disabled={currentStep === 0}
                             >
-                                <ChevronLeft className="w-5 h-5 md:w-6 md:h-6" />
-                            </Button>
-
-                            {/* Mobile Step Content Placeholder if needed or simple text */}
-                            <div className="md:hidden font-bold text-sm">
-                                {STEPS[currentStep].label}
-                            </div>
-
-                            <Button
-                                className="rounded-full h-10 px-6 md:h-12 md:px-8 font-bold bg-foreground text-background hover:bg-foreground/90 transition-all shadow-lg hover:shadow-xl"
-                                onClick={nextStep}
-                                disabled={!uploadedModel || currentStep === STEPS.length - 1}
-                            >
-                                {currentStep === STEPS.length - 1 ? "Finish" : "Next"}
-                                <ArrowRight className="w-4 h-4 ml-2" />
+                                <ChevronLeft className="w-4 h-4" />
                             </Button>
                         </div>
 
-                        {/* Step Content Swapper */}
-                        <div className="flex-1 w-full md:w-auto flex items-center justify-center overflow-hidden">
+                        {/* Center: Step-specific controls */}
+                        <div className="flex-1 flex items-center justify-center overflow-x-auto">
                             <AnimatePresence mode="popLayout">
-                                {currentStep === 0 && (
+                                {currentStep === 0 && !uploadedModel && (
                                     <motion.div
-                                        key="step-0"
-                                        initial={{ y: 20, opacity: 0 }}
-                                        animate={{ y: 0, opacity: 1 }}
-                                        exit={{ y: -20, opacity: 0 }}
-                                        className="hidden md:flex items-center gap-4 text-center"
+                                        key="info"
+                                        initial={{ opacity: 0, y: 10 }}
+                                        animate={{ opacity: 1, y: 0 }}
+                                        exit={{ opacity: 0, y: -10 }}
+                                        className="text-center"
                                     >
-                                        <span className="text-muted-foreground">Upload a 3D model to get started</span>
+                                        <span className="text-sm text-muted-foreground">
+                                            Upload a 3D model to get started
+                                        </span>
                                     </motion.div>
                                 )}
 
                                 {currentStep === 1 && (
                                     <motion.div
-                                        key="step-1"
-                                        initial={{ y: 20, opacity: 0 }}
-                                        animate={{ y: 0, opacity: 1 }}
-                                        exit={{ y: -20, opacity: 0 }}
-                                        className="flex items-center gap-2 md:gap-4 overflow-x-auto pb-2 no-scrollbar w-full justify-start md:justify-center px-2 mask-linear-fade"
+                                        key="presets"
+                                        initial={{ opacity: 0, y: 10 }}
+                                        animate={{ opacity: 1, y: 0 }}
+                                        exit={{ opacity: 0, y: -10 }}
+                                        className="flex items-center gap-1 px-2"
                                     >
-                                        {["Hero Shot", "Grid", "Lifestyle", "360 Video", "Exploded"].map((preset) => (
+                                        {PRESETS.map((preset) => (
                                             <button
-                                                key={preset}
-                                                onClick={() => setActivePreset(preset)}
+                                                key={preset.id}
+                                                onClick={() => setActivePreset(preset.id)}
                                                 className={cn(
-                                                    "flex flex-col items-center gap-2 min-w-[70px] md:min-w-[80px] group transition-all p-2 rounded-xl",
-                                                    activePreset === preset ? "bg-muted/50" : "hover:bg-muted/30"
+                                                    "flex flex-col items-center gap-1.5 px-3 py-2 rounded-xl transition-all min-w-[60px]",
+                                                    activePreset === preset.id
+                                                        ? "bg-primary/10 text-primary"
+                                                        : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
                                                 )}
                                             >
                                                 <div className={cn(
-                                                    "w-10 h-10 md:w-12 md:h-12 rounded-full border-2 flex items-center justify-center transition-all shadow-sm",
-                                                    activePreset === preset
-                                                        ? "border-primary bg-primary text-primary-foreground scale-110"
-                                                        : "border-border bg-background group-hover:border-primary/50"
+                                                    "w-9 h-9 rounded-lg flex items-center justify-center transition-all",
+                                                    activePreset === preset.id
+                                                        ? "bg-primary text-primary-foreground"
+                                                        : "bg-muted"
                                                 )}>
-                                                    {preset.includes("Video") ? <Video className="w-4 h-4 md:w-5 md:h-5" /> : <Camera className="w-4 h-4 md:w-5 md:h-5" />}
+                                                    <preset.icon className="w-4 h-4" />
                                                 </div>
-                                                <span className="text-[10px] md:text-xs font-semibold whitespace-nowrap opacity-80">{preset}</span>
+                                                <span className="text-[10px] font-medium">{preset.label}</span>
                                             </button>
                                         ))}
                                     </motion.div>
@@ -230,23 +283,39 @@ export default function StudioPage() {
 
                                 {currentStep === 2 && (
                                     <motion.div
-                                        key="step-2"
-                                        initial={{ y: 20, opacity: 0 }}
-                                        animate={{ y: 0, opacity: 1 }}
-                                        exit={{ y: -20, opacity: 0 }}
-                                        className="flex flex-col md:flex-row items-center gap-3 justify-center w-full"
+                                        key="export"
+                                        initial={{ opacity: 0, y: 10 }}
+                                        animate={{ opacity: 1, y: 0 }}
+                                        exit={{ opacity: 0, y: -10 }}
+                                        className="flex items-center gap-2"
                                     >
-                                        <Button className="rounded-full w-full md:w-auto h-12 px-8 font-bold text-md" disabled>
-                                            <ShoppingBag className="w-4 h-4 mr-2" />
-                                            Connect Shopify
+                                        <Button variant="outline" className="gap-2 h-10">
+                                            <Download className="w-4 h-4" />
+                                            Download
                                         </Button>
-                                        <Button variant="outline" className="rounded-full w-full md:w-auto h-12 px-8 font-bold text-md" disabled>
-                                            <Share2 className="w-4 h-4 mr-2" />
-                                            WooCommerce
+                                        <Button variant="outline" className="gap-2 h-10">
+                                            <Share2 className="w-4 h-4" />
+                                            Share
+                                        </Button>
+                                        <Button className="gap-2 h-10" disabled>
+                                            <ShoppingBag className="w-4 h-4" />
+                                            Shopify
                                         </Button>
                                     </motion.div>
                                 )}
                             </AnimatePresence>
+                        </div>
+
+                        {/* Right: Main CTA */}
+                        <div className="flex items-center gap-2">
+                            <Button
+                                className="h-9 px-4 rounded-full font-semibold gap-2"
+                                onClick={nextStep}
+                                disabled={!uploadedModel || currentStep === STEPS.length - 1}
+                            >
+                                {currentStep === STEPS.length - 1 ? "Done" : "Next"}
+                                <ArrowRight className="w-4 h-4" />
+                            </Button>
                         </div>
                     </div>
                 </div>

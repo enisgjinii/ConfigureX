@@ -134,20 +134,7 @@
       "calt" 1;
   }
 
-  /* Hide default cursor on desktop */
-  @media (pointer: fine) {
-    body {
-      cursor: none !important;
-    }
 
-    a,
-    button,
-    [role="button"],
-    input,
-    select {
-      cursor: none !important;
-    }
-  }
 
   /* Smooth scrolling */
   html {

@@ -5,7 +5,6 @@ import { Analytics } from "@vercel/analytics/next";
 import { Toaster } from "@/components/ui/sonner";
 import { AuthProvider } from "@/lib/auth-context";
 import { ThemeProvider } from "@/components/theme-provider";
-import { CursorProvider, CustomCursor } from "@/components/ui/custom-cursor";
 import "./globals.css";
 
 const outfit = Outfit({
@@ -53,12 +52,9 @@ export default function RootLayout({
           enableSystem
           disableTransitionOnChange
         >
-          <CursorProvider>
-            <CustomCursor />
-            <AuthProvider>{children}</AuthProvider>
-            <Toaster />
-            <Analytics />
-          </CursorProvider>
+          <AuthProvider>{children}</AuthProvider>
+          <Toaster />
+          <Analytics />
         </ThemeProvider>
       </body>
     </html>
