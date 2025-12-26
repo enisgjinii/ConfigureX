@@ -407,7 +407,16 @@ export const BabylonViewer = forwardRef<BabylonViewerRef, BabylonViewerProps>(({
     },
     toggleWireframe: () => {
       stateRef.current.wireframe = !stateRef.current.wireframe;
-      if (mainMeshRef.current && mainMeshRef.current.material) (mainMeshRef.current.material as BABYLON.StandardMaterial | BABYLON.PBRMaterial).wireframe = stateRef.current.wireframe;
+      if (!mainMeshRef.current) return;
+
+      const updateWireframe = (mesh: BABYLON.AbstractMesh) => {
+        if (mesh.material) {
+          (mesh.material as BABYLON.StandardMaterial | BABYLON.PBRMaterial).wireframe = stateRef.current.wireframe;
+        }
+      };
+
+      updateWireframe(mainMeshRef.current);
+      mainMeshRef.current.getChildMeshes(false).forEach((child) => updateWireframe(child));
     },
     toggleShadows: () => { },
     toggleReflections: () => { },
@@ -459,17 +468,20 @@ export const BabylonViewer = forwardRef<BabylonViewerRef, BabylonViewerProps>(({
     },
     toggleDoubleSided: () => {
       if (!mainMeshRef.current) return;
-      const mesh = mainMeshRef.current;
-      const mat = mesh.material;
-      if (mat) {
-        mat.backFaceCulling = !mat.backFaceCulling;
-      }
-      // Also apply to children if needed
-      mesh.getChildren().forEach((child: any) => {
-        if (child.material) {
-          child.material.backFaceCulling = !child.material.backFaceCulling;
+
+      const updateSides = (mesh: BABYLON.AbstractMesh) => {
+        if (mesh.material) {
+          mesh.material.backFaceCulling = !mesh.material.backFaceCulling;
         }
-      });
+      };
+
+      updateSides(mainMeshRef.current);
+      // Use getChildMeshes(false) to get all descendants flattened, if true passed it filters... wait, false means no predicate? no.
+      // getChildMeshes(false) returns all descendants by default in standard usage or strict checking?
+      // Actually standard usage: getChildMeshes(false) gets indirect children too? No, wait. 
+      // getChildMeshes(directDescendantsOnly?: boolean, predicate?: (node: Node) => boolean)
+      // default is false for directDescendantsOnly, which means it gets ALL descendants.
+      mainMeshRef.current.getChildMeshes(false).forEach((child) => updateSides(child));
     },
     setModelColor: (color: string) => updateMeshColor(color),
     setBackgroundColor: (color: string) => {
@@ -795,6 +807,11 @@ export const BabylonViewer = forwardRef<BabylonViewerRef, BabylonViewerProps>(({
             // Use Babylon's auto-framing camera
             scene.createDefaultCameraOrLight(true, true, true);
             const cam = scene.activeCamera as any;
+
+            // CAPTURE LIGHT
+            if (scene.lights.length > 0) {
+              lightRef.current = scene.lights[0] as BABYLON.HemisphericLight;
+            }
 
             if (cam) {
               cameraRef.current = cam;
