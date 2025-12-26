@@ -214,7 +214,8 @@ export const BabylonViewer = forwardRef<BabylonViewerRef, BabylonViewerProps>(
         const uvMapUrl = findModelTexture({ forceGenerate: true });
 
         const loadUvMapBackground = (url: string | null) => {
-          if (!url || typeof url !== "string" || !url.startsWith("data:")) return false;
+          if (!url || typeof url !== "string" || !url.startsWith("data:"))
+            return false;
 
           const img = new Image();
           img.onload = () => {
@@ -467,7 +468,10 @@ export const BabylonViewer = forwardRef<BabylonViewerRef, BabylonViewerProps>(
       updateMaterial(mainMeshRef.current);
     }, []);
 
-    const generateUvWireframe = (allMeshes: any[], BABYLON: any): string | null => {
+    const generateUvWireframe = (
+      allMeshes: any[],
+      BABYLON: any,
+    ): string | null => {
       const canvas = document.createElement("canvas");
       canvas.width = 1024;
       canvas.height = 1024;
@@ -495,14 +499,27 @@ export const BabylonViewer = forwardRef<BabylonViewerRef, BabylonViewerProps>(
         let indices: number[] | Uint32Array | Uint16Array | null = null;
 
         if (typeof meshAsAny.getVerticesData === "function") {
-          uvs = meshAsAny.getVerticesData(BABYLON.VertexBuffer.UVKind, false, true);
+          uvs = meshAsAny.getVerticesData(
+            BABYLON.VertexBuffer.UVKind,
+            false,
+            true,
+          );
           if (!uvs || uvs.length === 0) {
-            uvs = meshAsAny.getVerticesData(BABYLON.VertexBuffer.UV2Kind, false, true);
+            uvs = meshAsAny.getVerticesData(
+              BABYLON.VertexBuffer.UV2Kind,
+              false,
+              true,
+            );
           }
         }
 
-        if ((!uvs || uvs.length === 0) && meshAsAny._geometry?.getVerticesData) {
-          uvs = meshAsAny._geometry.getVerticesData(BABYLON.VertexBuffer.UVKind);
+        if (
+          (!uvs || uvs.length === 0) &&
+          meshAsAny._geometry?.getVerticesData
+        ) {
+          uvs = meshAsAny._geometry.getVerticesData(
+            BABYLON.VertexBuffer.UVKind,
+          );
         }
 
         if (typeof meshAsAny.getIndices === "function") {
@@ -588,62 +605,81 @@ export const BabylonViewer = forwardRef<BabylonViewerRef, BabylonViewerProps>(
     };
 
     // Helper to find model texture or synthesize a UV map when none is present
-    const findModelTexture = useCallback((options?: { forceGenerate?: boolean }): string | null => {
-      if (!sceneRef.current || !babylonRef.current) {
-        console.log("findModelTexture: No scene or babylon ref");
-        return null;
-      }
+    const findModelTexture = useCallback(
+      (options?: { forceGenerate?: boolean }): string | null => {
+        if (!sceneRef.current || !babylonRef.current) {
+          console.log("findModelTexture: No scene or babylon ref");
+          return null;
+        }
 
-      const BABYLON = babylonRef.current;
-      const scene = sceneRef.current;
+        const BABYLON = babylonRef.current;
+        const scene = sceneRef.current;
 
-      const allMeshes = scene.meshes.filter((m: any) =>
-        m.isEnabled() && (m.isVisible ?? true) && m.name !== "__root__"
-      );
+        const allMeshes = scene.meshes.filter(
+          (m: any) =>
+            m.isEnabled() && (m.isVisible ?? true) && m.name !== "__root__",
+        );
 
-      console.log("findModelTexture: Found", allMeshes.length, "meshes in scene");
+        console.log(
+          "findModelTexture: Found",
+          allMeshes.length,
+          "meshes in scene",
+        );
 
-      if (!options?.forceGenerate) {
-        const textureUrlFromTexture = (tex: any): string | null => {
-          if (!tex) return null;
-          const internalUrl = tex._texture?.url || tex.url || tex.name;
-          return typeof internalUrl === "string" ? internalUrl : null;
-        };
+        if (!options?.forceGenerate) {
+          const textureUrlFromTexture = (tex: any): string | null => {
+            if (!tex) return null;
+            const internalUrl = tex._texture?.url || tex.url || tex.name;
+            return typeof internalUrl === "string" ? internalUrl : null;
+          };
 
-        for (const mesh of allMeshes) {
-          const mat: any = mesh.material;
-          if (!mat) continue;
+          for (const mesh of allMeshes) {
+            const mat: any = mesh.material;
+            if (!mat) continue;
 
-          const candidate =
-            textureUrlFromTexture(mat.albedoTexture || mat.baseTexture) ||
-            textureUrlFromTexture(mat.diffuseTexture) ||
-            textureUrlFromTexture(mat.emissiveTexture);
+            const candidate =
+              textureUrlFromTexture(mat.albedoTexture || mat.baseTexture) ||
+              textureUrlFromTexture(mat.diffuseTexture) ||
+              textureUrlFromTexture(mat.emissiveTexture);
 
-          // Avoid bogus URLs (empty, undefined, names without protocol/data)
-          const isUsable = (url: string | null) =>
-            !!url && (url.startsWith("http") || url.startsWith("data:") || url.startsWith("blob:"));
+            // Avoid bogus URLs (empty, undefined, names without protocol/data)
+            const isUsable = (url: string | null) =>
+              !!url &&
+              (url.startsWith("http") ||
+                url.startsWith("data:") ||
+                url.startsWith("blob:"));
 
-          if (isUsable(candidate)) {
-            console.log("findModelTexture: Using existing material texture for", mesh.name);
-            return candidate as string;
-          }
+            if (isUsable(candidate)) {
+              console.log(
+                "findModelTexture: Using existing material texture for",
+                mesh.name,
+              );
+              return candidate as string;
+            }
 
-          if (typeof mat.getActiveTextures === "function") {
-            const active = mat.getActiveTextures();
-            for (const tex of active) {
-              const url = textureUrlFromTexture(tex as any);
-              if (isUsable(url)) {
-                console.log("findModelTexture: Using active texture for", mesh.name);
-                return url as string;
+            if (typeof mat.getActiveTextures === "function") {
+              const active = mat.getActiveTextures();
+              for (const tex of active) {
+                const url = textureUrlFromTexture(tex as any);
+                if (isUsable(url)) {
+                  console.log(
+                    "findModelTexture: Using active texture for",
+                    mesh.name,
+                  );
+                  return url as string;
+                }
               }
             }
           }
         }
-      }
 
-      console.log("findModelTexture: No texture found. Generating UV wireframe map...");
-      return generateUvWireframe(allMeshes, BABYLON);
-    }, []);
+        console.log(
+          "findModelTexture: No texture found. Generating UV wireframe map...",
+        );
+        return generateUvWireframe(allMeshes, BABYLON);
+      },
+      [],
+    );
 
     useImperativeHandle(ref, () => ({
       zoomIn: () => {
@@ -776,8 +812,8 @@ export const BabylonViewer = forwardRef<BabylonViewerRef, BabylonViewerProps>(
           .getChildMeshes(false)
           .forEach((child) => updateWireframe(child));
       },
-      toggleShadows: () => { },
-      toggleReflections: () => { },
+      toggleShadows: () => {},
+      toggleReflections: () => {},
       toggleGround: () => {
         if (!sceneRef.current || !babylonRef.current) return;
         const BABYLON = babylonRef.current;
@@ -983,7 +1019,8 @@ export const BabylonViewer = forwardRef<BabylonViewerRef, BabylonViewerProps>(
       attachKonvaTo: (container: HTMLDivElement | null) => {
         refreshUvEditorBackground(container);
       },
-      getModelTextureUrl: (options?: { forceGenerate?: boolean }) => findModelTexture(options),
+      getModelTextureUrl: (options?: { forceGenerate?: boolean }) =>
+        findModelTexture(options),
       getStats: () => {
         if (!mainMeshRef.current) return null;
         let meshes = 0,

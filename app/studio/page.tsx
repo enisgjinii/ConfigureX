@@ -98,11 +98,7 @@ import { useTheme } from "next-themes";
 import { useDropzone } from "react-dropzone";
 import { motion, AnimatePresence } from "framer-motion";
 import { VirtualTryOn } from "@/components/try-on/virtual-try-on";
-import {
-  PanelResizeHandle,
-  Panel,
-  PanelGroup,
-} from "react-resizable-panels";
+import { PanelResizeHandle, Panel, PanelGroup } from "react-resizable-panels";
 
 // Steps configuration
 const STEPS = [
@@ -556,7 +552,9 @@ export default function StudioPage() {
   };
 
   const handleDownloadUvMap = () => {
-    const url = viewerRef.current?.getModelTextureUrl?.({ forceGenerate: true });
+    const url = viewerRef.current?.getModelTextureUrl?.({
+      forceGenerate: true,
+    });
 
     if (!url) {
       console.warn("No UV map available to download");
@@ -717,11 +715,16 @@ export default function StudioPage() {
       <PanelGroup direction="vertical" className="flex-1 h-full">
         <Panel defaultSize={85}>
           <PanelGroup direction="horizontal" className="h-full w-full">
-
             {/* LEFT SIDEBAR */}
             <AnimatePresence>
               {uploadedModel && leftSidebarOpen && (
-                <Panel defaultSize={20} minSize={15} maxSize={30} order={1} className="transition-[width] duration-300 ease-in-out">
+                <Panel
+                  defaultSize={20}
+                  minSize={15}
+                  maxSize={30}
+                  order={1}
+                  className="transition-[width] duration-300 ease-in-out"
+                >
                   <motion.div
                     initial={{ x: -20, opacity: 0 }}
                     animate={{ x: 0, opacity: 1 }}
@@ -912,7 +915,9 @@ export default function StudioPage() {
                 </Panel>
               )}
             </AnimatePresence>
-            {uploadedModel && leftSidebarOpen && <PanelResizeHandle className="w-1 bg-border/50 hover:bg-primary/50 transition-colors z-50" />}
+            {uploadedModel && leftSidebarOpen && (
+              <PanelResizeHandle className="w-1 bg-border/50 hover:bg-primary/50 transition-colors z-50" />
+            )}
 
             {/* Main Viewer Area (Device Preview) */}
             <Panel defaultSize={60} order={2}>
@@ -962,7 +967,10 @@ export default function StudioPage() {
 
                       {/* Sample Models Section */}
                       <div className="w-full max-w-2xl mt-8 text-center">
-                        <Button variant="link" onClick={() => setIsLibraryOpen(true)}>
+                        <Button
+                          variant="link"
+                          onClick={() => setIsLibraryOpen(true)}
+                        >
                           Allow me to browse the library instead
                         </Button>
                         <div className="grid grid-cols-4 gap-2 mt-4">
@@ -986,11 +994,11 @@ export default function StudioPage() {
                       className={cn(
                         "relative shadow-2xl transition-all duration-500 bg-background overflow-hidden flex flex-col",
                         deviceMode === "desktop" &&
-                        "w-full h-full rounded-none border-0",
+                          "w-full h-full rounded-none border-0",
                         deviceMode === "tablet" &&
-                        "w-[768px] h-[1024px] max-h-full rounded-[24px] border-8 border-gray-800",
+                          "w-[768px] h-[1024px] max-h-full rounded-[24px] border-8 border-gray-800",
                         deviceMode === "mobile" &&
-                        "w-[375px] h-[812px] max-h-full rounded-[40px] border-8 border-gray-800",
+                          "w-[375px] h-[812px] max-h-full rounded-[40px] border-8 border-gray-800",
                       )}
                     >
                       {/* StatusBar for Mobile/Tablet */}
@@ -1041,7 +1049,9 @@ export default function StudioPage() {
                       <div className="p-2 border-b border-border flex items-center justify-between bg-muted/30">
                         <div className="flex items-center gap-2">
                           <Blend className="w-4 h-4 text-primary" />
-                          <h3 className="text-sm font-semibold">UV Texture Editor</h3>
+                          <h3 className="text-sm font-semibold">
+                            UV Texture Editor
+                          </h3>
                         </div>
                         <div className="flex items-center gap-1">
                           <TooltipProvider delayDuration={100}>
@@ -1081,7 +1091,11 @@ export default function StudioPage() {
                                   variant="ghost"
                                   size="icon"
                                   className="h-7 w-7"
-                                  onClick={() => viewerRef.current?.attachKonvaTo(uvEditorContainerRef.current)}
+                                  onClick={() =>
+                                    viewerRef.current?.attachKonvaTo(
+                                      uvEditorContainerRef.current,
+                                    )
+                                  }
                                 >
                                   <RotateCcw className="w-4 h-4" />
                                 </Button>
@@ -1121,7 +1135,8 @@ export default function StudioPage() {
                           backgroundImage:
                             "linear-gradient(45deg, #e0e0e0 25%, transparent 25%), linear-gradient(-45deg, #e0e0e0 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #e0e0e0 75%), linear-gradient(-45deg, transparent 75%, #e0e0e0 75%)",
                           backgroundSize: "20px 20px",
-                          backgroundPosition: "0 0, 0 10px, 10px -10px, -10px 0px",
+                          backgroundPosition:
+                            "0 0, 0 10px, 10px -10px, -10px 0px",
                         }}
                       >
                         <div
@@ -1132,7 +1147,8 @@ export default function StudioPage() {
                       </div>
                       <div className="p-2 border-t border-border flex items-center gap-2 justify-between text-xs bg-muted/30">
                         <span className="text-muted-foreground">
-                          Drag elements to reposition • Changes apply to 3D model
+                          Drag elements to reposition • Changes apply to 3D
+                          model
                         </span>
                         <div className="flex items-center gap-1 text-muted-foreground">
                           <span>1024 × 1024</span>
@@ -1279,24 +1295,38 @@ export default function StudioPage() {
                         <SidebarSection title="Lighting" icon={Sun}>
                           <div className="px-3 py-2 space-y-3">
                             <div className="flex flex-col gap-2">
-                              <span className="text-[10px] text-muted-foreground uppercase font-bold tracking-tighter">Intensity</span>
+                              <span className="text-[10px] text-muted-foreground uppercase font-bold tracking-tighter">
+                                Intensity
+                              </span>
                               <div className="flex items-center gap-2">
                                 <button
                                   onClick={() => {
-                                    const newInt = Math.max(0.1, lightIntensity - 0.1);
+                                    const newInt = Math.max(
+                                      0.1,
+                                      lightIntensity - 0.1,
+                                    );
                                     setLightIntensity(newInt);
-                                    viewerRef.current?.setLightIntensity(newInt);
+                                    viewerRef.current?.setLightIntensity(
+                                      newInt,
+                                    );
                                   }}
                                   className="p-1 hover:bg-muted rounded border border-border"
                                 >
                                   <ZoomOut className="w-3 h-3" />
                                 </button>
-                                <span className="text-xs font-mono w-8 text-center">{lightIntensity.toFixed(1)}</span>
+                                <span className="text-xs font-mono w-8 text-center">
+                                  {lightIntensity.toFixed(1)}
+                                </span>
                                 <button
                                   onClick={() => {
-                                    const newInt = Math.min(3, lightIntensity + 0.1);
+                                    const newInt = Math.min(
+                                      3,
+                                      lightIntensity + 0.1,
+                                    );
                                     setLightIntensity(newInt);
-                                    viewerRef.current?.setLightIntensity(newInt);
+                                    viewerRef.current?.setLightIntensity(
+                                      newInt,
+                                    );
                                   }}
                                   className="p-1 hover:bg-muted rounded border border-border"
                                 >
@@ -1333,22 +1363,30 @@ export default function StudioPage() {
                           <ToolButton
                             icon={Box}
                             label="None"
-                            onClick={() => viewerRef.current?.setEnvironment("none")}
+                            onClick={() =>
+                              viewerRef.current?.setEnvironment("none")
+                            }
                           />
                           <ToolButton
                             icon={Sun}
                             label="Studio"
-                            onClick={() => viewerRef.current?.setEnvironment("studio")}
+                            onClick={() =>
+                              viewerRef.current?.setEnvironment("studio")
+                            }
                           />
                           <ToolButton
                             icon={Building}
                             label="Parking"
-                            onClick={() => viewerRef.current?.setEnvironment("parking")}
+                            onClick={() =>
+                              viewerRef.current?.setEnvironment("parking")
+                            }
                           />
                           <ToolButton
                             icon={Home}
                             label="Interior"
-                            onClick={() => viewerRef.current?.setEnvironment("room")}
+                            onClick={() =>
+                              viewerRef.current?.setEnvironment("room")
+                            }
                           />
                         </SidebarSection>
 
@@ -1370,7 +1408,11 @@ export default function StudioPage() {
                         <SidebarSection title="Export & Share" icon={Share2}>
                           <ToolButton
                             icon={ScanFace}
-                            label={isTryOnActive ? "Stop AR Try-On" : "Virtual Try-On"}
+                            label={
+                              isTryOnActive
+                                ? "Stop AR Try-On"
+                                : "Virtual Try-On"
+                            }
                             active={isTryOnActive}
                             onClick={toggleTryOn}
                           />
@@ -1378,7 +1420,9 @@ export default function StudioPage() {
                           <ToolButton
                             icon={Download}
                             label="Capture Screenshot"
-                            onClick={() => viewerRef.current?.captureScreenshot()}
+                            onClick={() =>
+                              viewerRef.current?.captureScreenshot()
+                            }
                           />
                           <ToolButton icon={Video} label="Record 360°" />
                           <ToolButton icon={Share2} label="Share Creation" />
@@ -1393,7 +1437,9 @@ export default function StudioPage() {
                           <ToolButton
                             icon={isFullscreen ? Minimize2 : Maximize2}
                             label={
-                              isFullscreen ? "Exit Fullscreen" : "Enter Fullscreen"
+                              isFullscreen
+                                ? "Exit Fullscreen"
+                                : "Enter Fullscreen"
                             }
                             onClick={() => setIsFullscreen(!isFullscreen)}
                           />
@@ -1404,7 +1450,6 @@ export default function StudioPage() {
                 </>
               )}
             </AnimatePresence>
-
           </PanelGroup>
         </Panel>
 
@@ -1436,7 +1481,11 @@ export default function StudioPage() {
                             : "bg-muted text-muted-foreground",
                         )}
                       >
-                        {currentStep > i ? <Check className="w-3 h-3" /> : i + 1}
+                        {currentStep > i ? (
+                          <Check className="w-3 h-3" />
+                        ) : (
+                          i + 1
+                        )}
                       </span>
                       <span className="hidden sm:inline">{step.label}</span>
                     </button>
@@ -1558,7 +1607,9 @@ export default function StudioPage() {
                                 {COLORS.map((color) => (
                                   <button
                                     key={color.name}
-                                    onClick={() => handleColorChange(color.value)}
+                                    onClick={() =>
+                                      handleColorChange(color.value)
+                                    }
                                     className="w-5 h-5 rounded-full border border-border/20 shadow-sm hover:scale-110 transition-transform"
                                     style={{ backgroundColor: color.value }}
                                     title={color.name}
@@ -1610,7 +1661,9 @@ export default function StudioPage() {
                                 Screenshot
                               </Button>
                             </TooltipTrigger>
-                            <TooltipContent>Download high-res image</TooltipContent>
+                            <TooltipContent>
+                              Download high-res image
+                            </TooltipContent>
                           </Tooltip>
                         </TooltipProvider>
                         <TooltipProvider delayDuration={100}>
@@ -1675,7 +1728,9 @@ export default function StudioPage() {
                   <Button
                     className="h-9 px-4 rounded-full font-semibold gap-2"
                     onClick={nextStep}
-                    disabled={!uploadedModel || currentStep === STEPS.length - 1}
+                    disabled={
+                      !uploadedModel || currentStep === STEPS.length - 1
+                    }
                   >
                     {currentStep === STEPS.length - 1 ? "Done" : "Next"}
                     <ArrowRight className="w-4 h-4" />

@@ -1,11 +1,16 @@
-import React, { useEffect, useRef, useState } from 'react';
-import Webcam from 'react-webcam';
+import React, { useEffect, useRef, useState } from "react";
+import Webcam from "react-webcam";
 // Remove static imports to avoid build errors with CJS modules
 // import { Pose, POSE_CONNECTIONS, Results } from '@mediapipe/pose';
 // import { Camera } from '@mediapipe/camera_utils';
 
 interface VirtualTryOnProps {
-  onPoseUpdate: (data: { x: number; y: number; scale: number; rotation: number }) => void;
+  onPoseUpdate: (data: {
+    x: number;
+    y: number;
+    scale: number;
+    rotation: number;
+  }) => void;
   onError?: (error: any) => void;
 }
 
@@ -20,8 +25,8 @@ export function VirtualTryOn({ onPoseUpdate, onError }: VirtualTryOnProps) {
     const init = async () => {
       try {
         // Dynamically import MediaPipe modules
-        const PoseModule = await import('@mediapipe/pose');
-        const CameraModule = await import('@mediapipe/camera_utils');
+        const PoseModule = await import("@mediapipe/pose");
+        const CameraModule = await import("@mediapipe/camera_utils");
 
         const Pose = PoseModule.Pose;
         const Camera = CameraModule.Camera;
@@ -42,7 +47,11 @@ export function VirtualTryOn({ onPoseUpdate, onError }: VirtualTryOnProps) {
 
         pose.onResults(onResults);
 
-        if (typeof webcamRef.current !== "undefined" && webcamRef.current !== null && webcamRef.current.video) {
+        if (
+          typeof webcamRef.current !== "undefined" &&
+          webcamRef.current !== null &&
+          webcamRef.current.video
+        ) {
           camera = new Camera(webcamRef.current.video, {
             onFrame: async () => {
               if (webcamRef.current?.video) {
@@ -70,9 +79,12 @@ export function VirtualTryOn({ onPoseUpdate, onError }: VirtualTryOnProps) {
       const leftShoulder = landmarks[11];
       const rightShoulder = landmarks[12];
 
-      if (leftShoulder.visibility && leftShoulder.visibility > 0.5 &&
-        rightShoulder.visibility && rightShoulder.visibility > 0.5) {
-
+      if (
+        leftShoulder.visibility &&
+        leftShoulder.visibility > 0.5 &&
+        rightShoulder.visibility &&
+        rightShoulder.visibility > 0.5
+      ) {
         // Calculate center point (chest)
         const centerX = (leftShoulder.x + rightShoulder.x) / 2;
         const centerY = (leftShoulder.y + rightShoulder.y) / 2;
@@ -89,7 +101,7 @@ export function VirtualTryOn({ onPoseUpdate, onError }: VirtualTryOnProps) {
           x: (0.5 - centerX) * 4,
           y: (0.5 - centerY) * 4,
           scale: shoulderWidth * 5,
-          rotation: -rotation
+          rotation: -rotation,
         });
       }
     };
@@ -99,9 +111,9 @@ export function VirtualTryOn({ onPoseUpdate, onError }: VirtualTryOnProps) {
     return () => {
       if (pose) pose.close();
       if (camera) {
-        // camera.stop(); 
+        // camera.stop();
       }
-    }
+    };
   }, []);
 
   return (
@@ -113,7 +125,7 @@ export function VirtualTryOn({ onPoseUpdate, onError }: VirtualTryOnProps) {
         videoConstraints={{
           width: 1280,
           height: 720,
-          facingMode: "user"
+          facingMode: "user",
         }}
       />
       {!isCameraReady && (

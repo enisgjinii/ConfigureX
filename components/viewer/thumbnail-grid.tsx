@@ -145,7 +145,7 @@ export function ThumbnailGrid({
           {paginatedModels.length === 0 && (
             <div className="text-center py-12 text-muted-foreground flex flex-col items-center gap-2">
               <Search className="w-8 h-8 opacity-20" />
-              <p>No models found matching "{searchQuery}"</p>
+              <p>No models found matching &quot;{searchQuery}&quot;</p>
             </div>
           )}
         </div>
