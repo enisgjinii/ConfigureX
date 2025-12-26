@@ -1,6 +1,4 @@
-"use client";
-
-import { useEffect, useRef, useState, useCallback } from "react";
+import { useEffect, useRef, useState, useCallback, forwardRef, useImperativeHandle } from "react";
 import { Loader2 } from "lucide-react";
 
 interface BabylonViewerProps {
@@ -13,6 +11,17 @@ interface BabylonViewerProps {
   pluginExtension?: string;
 }
 
+export interface BabylonViewerRef {
+  zoomIn: () => void;
+  zoomOut: () => void;
+  resetView: () => void;
+  toggleRotate: () => void;
+  setPreset: (preset: string) => void;
+  setModelColor: (color: string) => void;
+  setBackgroundColor: (color: string) => void;
+  captureScreenshot: () => void;
+}
+
 const COLOR_MAP: Record<string, string> = {
   emerald: "#10b981",
   ocean: "#0ea5e9",
@@ -22,7 +31,7 @@ const COLOR_MAP: Record<string, string> = {
   gold: "#eab308",
 };
 
-export function BabylonViewer({
+export const BabylonViewer = forwardRef<BabylonViewerRef, BabylonViewerProps>(({
   modelUrl,
   className = "",
   autoRotate = false,
@@ -30,7 +39,7 @@ export function BabylonViewer({
   manualTrigger = false,
   poster,
   pluginExtension,
-}: BabylonViewerProps) {
+}, ref) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const engineRef = useRef<any>(null);
   const sceneRef = useRef<any>(null);
@@ -40,6 +49,98 @@ export function BabylonViewer({
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isActive, setIsActive] = useState(!manualTrigger);
+
+  // Expose control methods
+  useImperativeHandle(ref, () => ({
+    zoomIn: () => {
+      if (cameraRef.current) {
+        cameraRef.current.radius -= 1;
+        if (cameraRef.current.radius < 1) cameraRef.current.radius = 1;
+      }
+    },
+    zoomOut: () => {
+      if (cameraRef.current) {
+        cameraRef.current.radius += 1;
+      }
+    },
+    resetView: () => {
+      if (cameraRef.current && mainMeshRef.current) {
+        const cam = cameraRef.current;
+        cam.alpha = Math.PI / 2;
+        cam.beta = Math.PI / 2.5;
+        cam.target = mainMeshRef.current;
+        cam.useAutoRotationBehavior = false;
+        // Re-frame
+        if (sceneRef.current) {
+          // Simple re-centering logic can go here if needed, usually framing behavior handles it
+          cam.radius = 10; // Default radius fallback
+        }
+      }
+    },
+    toggleRotate: () => {
+      if (cameraRef.current) {
+        cameraRef.current.useAutoRotationBehavior = !cameraRef.current.useAutoRotationBehavior;
+      }
+    },
+    setModelColor: (color: string) => {
+      updateMeshColor(color);
+    },
+    setBackgroundColor: (color: string) => {
+      if (!sceneRef.current || !babylonRef.current) return;
+      const BABYLON = babylonRef.current;
+      // Check if hex or valid color
+      if (color.startsWith("#")) {
+        const r = parseInt(color.slice(1, 3), 16) / 255;
+        const g = parseInt(color.slice(3, 5), 16) / 255;
+        const b = parseInt(color.slice(5, 7), 16) / 255;
+        sceneRef.current.clearColor = new BABYLON.Color4(r, g, b, 1);
+      }
+    },
+    setPreset: (preset: string) => {
+      if (!cameraRef.current || !sceneRef.current || !babylonRef.current) return;
+      const cam = cameraRef.current;
+      const scene = sceneRef.current;
+      const BABYLON = babylonRef.current;
+
+      // Reset broad state
+      scene.clearColor = new BABYLON.Color4(0.96, 0.96, 0.96, 1);
+      cam.mode = BABYLON.Camera.PERSPECTIVE_CAMERA;
+
+      switch (preset) {
+        case "hero":
+          cam.alpha = Math.PI / 4;
+          cam.beta = Math.PI / 2.2;
+          cam.useAutoRotationBehavior = true;
+          if (cam.autoRotationBehavior) cam.autoRotationBehavior.idleRotationSpeed = 0.5;
+          break;
+        case "grid":
+          cam.alpha = 0;
+          cam.beta = Math.PI / 2;
+          cam.useAutoRotationBehavior = false;
+          break;
+        case "lifestyle":
+          // Warmer background for lifestyle feel
+          scene.clearColor = new BABYLON.Color4(0.95, 0.9, 0.85, 1);
+          cam.alpha = -Math.PI / 4;
+          cam.beta = Math.PI / 2.5;
+          break;
+        case "video":
+          cam.useAutoRotationBehavior = true;
+          if (cam.autoRotationBehavior) cam.autoRotationBehavior.idleRotationSpeed = 2.0; // Fast spin
+          break;
+        case "exploded":
+          cam.alpha = Math.PI / 2;
+          cam.radius = cam.radius * 1.5; // Zoom out
+          cam.useAutoRotationBehavior = true;
+          break;
+      }
+    },
+    captureScreenshot: () => {
+      if (babylonRef.current && engineRef.current && cameraRef.current) {
+        babylonRef.current.Tools.CreateScreenshot(engineRef.current, cameraRef.current, { width: 1920, height: 1080 });
+      }
+    }
+  }));
 
   const updateMeshColor = useCallback((colorInput: string) => {
     if (!mainMeshRef.current || !babylonRef.current) return;
@@ -269,4 +370,6 @@ export function BabylonViewer({
       />
     </div>
   );
-}
+});
+
+BabylonViewer.displayName = "BabylonViewer";

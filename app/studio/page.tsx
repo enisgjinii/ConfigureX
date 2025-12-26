@@ -1,18 +1,17 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useRef } from "react";
 import { Button } from "@/components/ui/button";
-import { BabylonViewer } from "@/components/viewer/babylon-viewer";
+import { BabylonViewer, type BabylonViewerRef } from "@/components/viewer/babylon-viewer";
 import {
     Upload,
     Box,
-    ImageIcon,
+    Camera,
     Video,
     ShoppingBag,
     Share2,
     ChevronLeft,
     ChevronRight,
-    Camera,
     Play,
     Check,
     X,
@@ -26,6 +25,7 @@ import {
     Palette,
     Sun,
     Download,
+    Sparkles,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useDropzone } from "react-dropzone";
@@ -46,6 +46,26 @@ const PRESETS = [
     { id: "exploded", label: "Exploded", icon: Layers },
 ];
 
+// Sample models that users can try
+const SAMPLE_MODELS = [
+    { name: "Hoodie", url: "/models/Hoodie.glb", category: "Fashion" },
+    { name: "Jacket", url: "/models/Jacket_1.glb", category: "Fashion" },
+    { name: "T-Shirt", url: "/models/Shirt_1.glb", category: "Fashion" },
+    { name: "Tanktop", url: "/models/Tanktop_1.glb", category: "Fashion" },
+    { name: "Shorts", url: "/models/Shorts_1.glb", category: "Fashion" },
+    { name: "Pants", url: "/models/Pants_1.glb", category: "Fashion" },
+    { name: "Skirt", url: "/models/Skirt_1.glb", category: "Fashion" },
+    { name: "Trench Coat", url: "/models/Trench_1.glb", category: "Fashion" },
+    { name: "Shoes", url: "/models/Shoes_1.glb", category: "Fashion" },
+    { name: "Backpack", url: "/models/Backpack.glb", category: "Accessories" },
+    { name: "Duffle Bag", url: "/models/duffle-bag.glb", category: "Accessories" },
+    { name: "Baseball Cap", url: "/models/Baseball Cap.glb", category: "Accessories" },
+    { name: "Cuban Chain", url: "/models/cuban-chain.glb", category: "Accessories" },
+    { name: "Cup", url: "/models/cup.glb", category: "Kitchen" },
+    { name: "Plain Mug", url: "/models/Plain Mug.glb", category: "Kitchen" },
+    { name: "Chair", url: "/models/Chair model.glb", category: "Furniture" },
+];
+
 export default function StudioPage() {
     const [currentStep, setCurrentStep] = useState(0);
     const [uploadedModel, setUploadedModel] = useState<{
@@ -56,6 +76,9 @@ export default function StudioPage() {
     const [isUploading, setIsUploading] = useState(false);
     const [activePreset, setActivePreset] = useState<string | null>(null);
     const [isFullscreen, setIsFullscreen] = useState(false);
+    const [showSamples, setShowSamples] = useState(false);
+
+    const viewerRef = useRef<BabylonViewerRef>(null);
 
     const onDrop = useCallback((acceptedFiles: File[]) => {
         const file = acceptedFiles[0];
@@ -83,6 +106,16 @@ export default function StudioPage() {
         multiple: false,
     });
 
+    const loadSampleModel = (model: typeof SAMPLE_MODELS[0]) => {
+        setUploadedModel({
+            url: model.url,
+            name: model.name,
+            extension: ".glb",
+        });
+        setCurrentStep(1);
+        setShowSamples(false);
+    };
+
     const nextStep = () => {
         if (currentStep < STEPS.length - 1) setCurrentStep((p) => p + 1);
     };
@@ -93,10 +126,18 @@ export default function StudioPage() {
 
     const clearModel = () => {
         if (uploadedModel) {
-            URL.revokeObjectURL(uploadedModel.url);
+            // Only revoke if it's a blob URL (user upload)
+            if (uploadedModel.url.startsWith("blob:")) {
+                URL.revokeObjectURL(uploadedModel.url);
+            }
             setUploadedModel(null);
             setCurrentStep(0);
         }
+    };
+
+    const handlePresetChange = (presetId: string) => {
+        setActivePreset(presetId);
+        viewerRef.current?.setPreset(presetId);
     };
 
     return (
@@ -112,31 +153,80 @@ export default function StudioPage() {
                             initial={{ opacity: 0 }}
                             animate={{ opacity: 1 }}
                             exit={{ opacity: 0 }}
-                            className="absolute inset-0 flex flex-col items-center justify-center p-6"
+                            className="absolute inset-0 flex flex-col items-center justify-center p-4 overflow-y-auto"
                         >
+                            {/* Upload Area */}
                             <div
                                 {...getRootProps()}
                                 className={cn(
-                                    "w-full max-w-lg aspect-[4/3] border-2 border-dashed rounded-2xl flex flex-col items-center justify-center p-8 transition-all duration-300 cursor-pointer group",
+                                    "w-full max-w-md aspect-[4/3] border-2 border-dashed rounded-2xl flex flex-col items-center justify-center p-6 transition-all duration-300 cursor-pointer group",
                                     isDragActive
                                         ? "border-primary bg-primary/10 scale-[1.02]"
                                         : "border-border hover:border-primary/50 hover:bg-muted/50"
                                 )}
                             >
                                 <input {...getInputProps()} />
-                                <div className="w-16 h-16 rounded-2xl bg-background shadow-lg flex items-center justify-center mb-6 group-hover:scale-110 transition-transform border border-border">
+                                <div className="w-14 h-14 rounded-2xl bg-background shadow-lg flex items-center justify-center mb-4 group-hover:scale-110 transition-transform border border-border">
                                     {isUploading ? (
-                                        <div className="w-6 h-6 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+                                        <div className="w-5 h-5 border-2 border-primary border-t-transparent rounded-full animate-spin" />
                                     ) : (
-                                        <Upload className="w-6 h-6 text-primary" />
+                                        <Upload className="w-5 h-5 text-primary" />
                                     )}
                                 </div>
-                                <h3 className="text-xl font-bold mb-2 text-center">
+                                <h3 className="text-lg font-bold mb-1 text-center">
                                     {isUploading ? "Processing..." : "Drop your 3D model"}
                                 </h3>
-                                <p className="text-sm text-muted-foreground text-center">
-                                    GLB, GLTF, OBJ, STL, FBX supported
+                                <p className="text-xs text-muted-foreground text-center">
+                                    GLB, GLTF, OBJ, STL, FBX
                                 </p>
+                            </div>
+
+                            {/* OR Divider */}
+                            <div className="flex items-center gap-3 my-4 w-full max-w-md">
+                                <div className="flex-1 h-px bg-border" />
+                                <span className="text-xs text-muted-foreground font-medium">OR</span>
+                                <div className="flex-1 h-px bg-border" />
+                            </div>
+
+                            {/* Sample Models Section */}
+                            <div className="w-full max-w-2xl">
+                                <button
+                                    onClick={() => setShowSamples(!showSamples)}
+                                    className="flex items-center gap-2 text-sm font-medium text-primary hover:underline mx-auto mb-4"
+                                >
+                                    <Sparkles className="w-4 h-4" />
+                                    {showSamples ? "Hide sample models" : "Try with sample models"}
+                                </button>
+
+                                <AnimatePresence>
+                                    {showSamples && (
+                                        <motion.div
+                                            initial={{ opacity: 0, height: 0 }}
+                                            animate={{ opacity: 1, height: "auto" }}
+                                            exit={{ opacity: 0, height: 0 }}
+                                            className="overflow-hidden"
+                                        >
+                                            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                                                {SAMPLE_MODELS.map((model, i) => (
+                                                    <motion.button
+                                                        key={model.name}
+                                                        initial={{ opacity: 0, y: 10 }}
+                                                        animate={{ opacity: 1, y: 0 }}
+                                                        transition={{ delay: i * 0.05 }}
+                                                        onClick={() => loadSampleModel(model)}
+                                                        className="group p-3 rounded-xl bg-background border border-border hover:border-primary/50 hover:bg-muted/50 transition-all text-left"
+                                                    >
+                                                        <div className="w-full aspect-square rounded-lg bg-muted/50 mb-2 flex items-center justify-center">
+                                                            <Box className="w-6 h-6 text-muted-foreground group-hover:text-primary transition-colors" />
+                                                        </div>
+                                                        <p className="text-xs font-medium truncate">{model.name}</p>
+                                                        <p className="text-[10px] text-muted-foreground">{model.category}</p>
+                                                    </motion.button>
+                                                ))}
+                                            </div>
+                                        </motion.div>
+                                    )}
+                                </AnimatePresence>
                             </div>
                         </motion.div>
                     ) : (
@@ -151,13 +241,13 @@ export default function StudioPage() {
                                     <X className="w-4 h-4" />
                                 </Button>
                                 <div className="h-px bg-border my-0.5" />
-                                <Button variant="ghost" size="icon" className="h-8 w-8">
+                                <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => viewerRef.current?.zoomIn()}>
                                     <ZoomIn className="w-4 h-4" />
                                 </Button>
-                                <Button variant="ghost" size="icon" className="h-8 w-8">
+                                <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => viewerRef.current?.zoomOut()}>
                                     <ZoomOut className="w-4 h-4" />
                                 </Button>
-                                <Button variant="ghost" size="icon" className="h-8 w-8">
+                                <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => viewerRef.current?.resetView()}>
                                     <RotateCcw className="w-4 h-4" />
                                 </Button>
                                 <div className="h-px bg-border my-0.5" />
@@ -175,6 +265,7 @@ export default function StudioPage() {
                             </div>
 
                             <BabylonViewer
+                                ref={viewerRef}
                                 modelUrl={uploadedModel.url}
                                 pluginExtension={uploadedModel.extension}
                                 className="w-full h-full"
@@ -243,7 +334,7 @@ export default function StudioPage() {
                                         className="text-center"
                                     >
                                         <span className="text-sm text-muted-foreground">
-                                            Upload a 3D model to get started
+                                            Upload a model or try a sample
                                         </span>
                                     </motion.div>
                                 )}
@@ -259,7 +350,7 @@ export default function StudioPage() {
                                         {PRESETS.map((preset) => (
                                             <button
                                                 key={preset.id}
-                                                onClick={() => setActivePreset(preset.id)}
+                                                onClick={() => handlePresetChange(preset.id)}
                                                 className={cn(
                                                     "flex flex-col items-center gap-1.5 px-3 py-2 rounded-xl transition-all min-w-[60px]",
                                                     activePreset === preset.id
@@ -289,7 +380,11 @@ export default function StudioPage() {
                                         exit={{ opacity: 0, y: -10 }}
                                         className="flex items-center gap-2"
                                     >
-                                        <Button variant="outline" className="gap-2 h-10">
+                                        <Button
+                                            variant="outline"
+                                            className="gap-2 h-10"
+                                            onClick={() => viewerRef.current?.captureScreenshot()}
+                                        >
                                             <Download className="w-4 h-4" />
                                             Download
                                         </Button>
