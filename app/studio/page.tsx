@@ -92,6 +92,7 @@ import {
   ScanFace,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useTheme } from "next-themes";
 import { useDropzone } from "react-dropzone";
 import { motion, AnimatePresence } from "framer-motion";
 import { VirtualTryOn } from "@/components/try-on/virtual-try-on";
@@ -105,7 +106,6 @@ import {
 const STEPS = [
   { id: "upload", label: "Upload", icon: Box },
   { id: "visuals", label: "Studio", icon: Camera },
-  { id: "decorate", label: "Decorate", icon: Palette },
   { id: "export", label: "Finish", icon: Check },
 ];
 
@@ -354,6 +354,18 @@ export default function StudioPage() {
   const [isTryOnActive, setIsTryOnActive] = useState(false);
 
   const viewerRef = useRef<BabylonViewerRef>(null);
+
+  // Theme sync
+  const { theme, systemTheme } = useTheme();
+
+  useEffect(() => {
+    if (viewerRef.current && !isTryOnActive) {
+      const currentTheme = theme === "system" ? systemTheme : theme;
+      // UI Colors: #f3f4f6 (Light/Studio) vs #0f172a (Dark)
+      const bgColor = currentTheme === "dark" ? "#0f172a" : "#f3f4f6";
+      viewerRef.current.setBackgroundColor(bgColor);
+    }
+  }, [theme, systemTheme, isTryOnActive]);
 
   const [modelStats, setModelStats] = useState({
     meshes: 0,
@@ -673,31 +685,29 @@ export default function StudioPage() {
                     {/* Scrollable Content */}
                     <div className="flex-1 overflow-y-auto scrollbar-thin scrollbar-thumb-muted-foreground/20 hover:scrollbar-thumb-muted-foreground/40">
                       {/* === DECORATE SECTION === */}
-                      {STEPS[currentStep].id === "decorate" && (
-                        <SidebarSection
-                          title="Decorate"
-                          icon={Palette}
-                          defaultOpen={true}
-                        >
-                          <ToolButton
-                            icon={Blend}
-                            label="UV Editor"
-                            active={isUVEditorOpen}
-                            onClick={handleToggleUVEditor}
-                          />
-                          <ToolButton
-                            icon={Type}
-                            label="Add Text"
-                            onClick={handleAddText}
-                          />
-                          <ToolButton
-                            icon={Image}
-                            label="Add Image"
-                            onClick={() => imageInputRef.current?.click()}
-                          />
-                          <ToolButton icon={Circle} label="Add Shape" disabled />
-                        </SidebarSection>
-                      )}
+                      <SidebarSection
+                        title="Decorate"
+                        icon={Palette}
+                        defaultOpen={true}
+                      >
+                        <ToolButton
+                          icon={Blend}
+                          label="UV Editor"
+                          active={isUVEditorOpen}
+                          onClick={handleToggleUVEditor}
+                        />
+                        <ToolButton
+                          icon={Type}
+                          label="Add Text"
+                          onClick={handleAddText}
+                        />
+                        <ToolButton
+                          icon={Image}
+                          label="Add Image"
+                          onClick={() => imageInputRef.current?.click()}
+                        />
+                        <ToolButton icon={Circle} label="Add Shape" disabled />
+                      </SidebarSection>
 
                       {/* === TRANSFORM SECTION === */}
                       <SidebarSection title="Transform" icon={Move3D}>
@@ -1435,7 +1445,7 @@ export default function StudioPage() {
                       </motion.div>
                     )}
 
-                    {currentStep === 3 && (
+                    {currentStep === 2 && (
                       <motion.div
                         key="export"
                         initial={{ opacity: 0, y: 10 }}
