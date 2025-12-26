@@ -95,6 +95,11 @@ import { cn } from "@/lib/utils";
 import { useDropzone } from "react-dropzone";
 import { motion, AnimatePresence } from "framer-motion";
 import { VirtualTryOn } from "@/components/try-on/virtual-try-on";
+import {
+  PanelResizeHandle,
+  Panel,
+  PanelGroup,
+} from "react-resizable-panels";
 
 // Steps configuration
 const STEPS = [
@@ -651,862 +656,883 @@ export default function StudioPage() {
       </AnimatePresence>
 
       {/* Main Canvas Area with Sidebars */}
-      <div className="flex-1 relative flex overflow-hidden">
-        {/* LEFT SIDEBAR */}
-        <AnimatePresence>
-          {uploadedModel && leftSidebarOpen && (
-            <motion.div
-              initial={{ x: -20, opacity: 0 }}
-              animate={{ x: 0, opacity: 1 }}
-              exit={{ x: -20, opacity: 0 }}
-              className="absolute left-4 top-4 bottom-4 w-60 bg-background/95 backdrop-blur-xl border border-border/50 rounded-2xl shadow-2xl flex flex-col z-40 overflow-hidden"
-            >
-              {/* Scrollable Content */}
-              <div className="flex-1 overflow-y-auto scrollbar-thin scrollbar-thumb-muted-foreground/20 hover:scrollbar-thumb-muted-foreground/40">
-                {/* === DECORATE SECTION === */}
-                {STEPS[currentStep].id === "decorate" && (
-                  <SidebarSection
-                    title="Decorate"
-                    icon={Palette}
-                    defaultOpen={true}
+      <PanelGroup direction="vertical" className="flex-1 h-full">
+        <Panel defaultSize={85}>
+          <PanelGroup direction="horizontal" className="h-full w-full">
+
+            {/* LEFT SIDEBAR */}
+            <AnimatePresence>
+              {uploadedModel && leftSidebarOpen && (
+                <Panel defaultSize={20} minSize={15} maxSize={30} order={1} className="transition-[width] duration-300 ease-in-out">
+                  <motion.div
+                    initial={{ x: -20, opacity: 0 }}
+                    animate={{ x: 0, opacity: 1 }}
+                    exit={{ x: -20, opacity: 0 }}
+                    className="h-full w-full bg-background/95 backdrop-blur-xl border-r border-border/50 flex flex-col z-40 overflow-hidden"
                   >
-                    <ToolButton
-                      icon={Blend}
-                      label="UV Editor"
-                      active={isUVEditorOpen}
-                      onClick={handleToggleUVEditor}
-                    />
-                    <ToolButton
-                      icon={Type}
-                      label="Add Text"
-                      onClick={handleAddText}
-                    />
-                    <ToolButton
-                      icon={Image}
-                      label="Add Image"
-                      onClick={() => imageInputRef.current?.click()}
-                    />
-                    <ToolButton icon={Circle} label="Add Shape" disabled />
-                  </SidebarSection>
-                )}
-
-                {/* === TRANSFORM SECTION === */}
-                <SidebarSection title="Transform" icon={Move3D}>
-                  <ToolButton
-                    icon={MousePointer2}
-                    label="Select"
-                    active={activeTool === "select"}
-                    onClick={() => setTool("select")}
-                  />
-                  <ToolButton
-                    icon={Hand}
-                    label="Pan View"
-                    active={activeTool === "pan"}
-                    onClick={() => setTool("pan")}
-                  />
-
-                  <ToolDivider />
-
-                  <ToolSwitch
-                    icon={Move3D}
-                    label="Move Gizmo"
-                    checked={isMoveEnabled}
-                    onCheckedChange={(c) => {
-                      setIsMoveEnabled(c);
-                      viewerRef.current?.toggleGizmo("position");
-                    }}
-                  />
-                  <ToolSwitch
-                    icon={RotateCw}
-                    label="Rotate Gizmo"
-                    checked={isRotateEnabled}
-                    onCheckedChange={(c) => {
-                      setIsRotateEnabled(c);
-                      viewerRef.current?.toggleGizmo("rotation");
-                    }}
-                  />
-                  <ToolSwitch
-                    icon={Maximize2}
-                    label="Scale Gizmo"
-                    checked={isScaleEnabled}
-                    onCheckedChange={(c) => {
-                      setIsScaleEnabled(c);
-                      viewerRef.current?.toggleGizmo("scale");
-                    }}
-                  />
-                </SidebarSection>
-
-                {/* === SCENE SECTION === */}
-                <SidebarSection title="Scene" icon={Box}>
-                  <ToolSwitch
-                    icon={Grid3X3}
-                    label="Show Grid"
-                    checked={showGrid}
-                    onCheckedChange={(c) => {
-                      setShowGrid(c);
-                      viewerRef.current?.toggleGrid();
-                    }}
-                  />
-                  <ToolSwitch
-                    icon={Axis3D}
-                    label="Show Axes"
-                    checked={showAxes}
-                    onCheckedChange={(c) => {
-                      setShowAxes(c);
-                      viewerRef.current?.toggleAxes();
-                    }}
-                  />
-                  <ToolSwitch
-                    icon={Square}
-                    label="Show Ground"
-                    checked={showGround}
-                    onCheckedChange={(c) => {
-                      setShowGround(c);
-                      viewerRef.current?.toggleGround();
-                    }}
-                  />
-                </SidebarSection>
-
-                {/* === VIEW SECTION === */}
-                <SidebarSection title="View" icon={Eye}>
-                  <ToolButton
-                    icon={Focus}
-                    label="Frame Model"
-                    onClick={() => viewerRef.current?.frameModel()}
-                  />
-                  <ToolButton
-                    icon={Crosshair}
-                    label="Center View"
-                    onClick={() => viewerRef.current?.resetView()}
-                  />
-                </SidebarSection>
-
-                {/* === HISTORY SECTION === */}
-                <SidebarSection
-                  title="History"
-                  icon={History}
-                  defaultOpen={false}
-                >
-                  <ToolButton icon={Undo} label="Undo Action" disabled />
-                  <ToolButton icon={Redo} label="Redo Action" disabled />
-                </SidebarSection>
-
-                {/* === LIBRARY SECTION === */}
-                <SidebarSection title="Library" icon={FolderOpen}>
-                  <ToolButton
-                    icon={Boxes}
-                    label="Browse Models"
-                    onClick={() => setIsLibraryOpen(true)}
-                  />
-                  <ToolButton
-                    icon={Star}
-                    label="Saved Favorites"
-                    onClick={() => {
-                      setLibraryTab("favorites");
-                      setIsLibraryOpen(true);
-                    }}
-                  />
-                </SidebarSection>
-
-                {/* === DEVICE SIMULATION === */}
-                <SidebarSection
-                  title="Device Preview"
-                  icon={Monitor}
-                  defaultOpen={false}
-                >
-                  <ToolButton
-                    icon={Monitor}
-                    label="Desktop"
-                    active={deviceMode === "desktop"}
-                    onClick={() => setDeviceMode("desktop")}
-                  />
-                  <ToolButton
-                    icon={Tablet}
-                    label="Tablet"
-                    active={deviceMode === "tablet"}
-                    onClick={() => setDeviceMode("tablet")}
-                  />
-                  <ToolButton
-                    icon={Smartphone}
-                    label="Mobile"
-                    active={deviceMode === "mobile"}
-                    onClick={() => setDeviceMode("mobile")}
-                  />
-                </SidebarSection>
-              </div>
-
-              {/* Fixed Bottom Footer */}
-              <div className="p-3 border-t border-border/40 bg-muted/20">
-                <ToolButton
-                  icon={Settings}
-                  label="Preferences"
-                  onClick={() => setIsSettingsOpen(!isSettingsOpen)}
-                />
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        {uploadedModel && (
-          <button
-            onClick={() => setLeftSidebarOpen(!leftSidebarOpen)}
-            className={cn(
-              "absolute top-1/2 -translate-y-1/2 z-30 bg-background/80 backdrop-blur-xl border border-border/50 p-1.5 hover:bg-muted transition-all shadow-lg",
-              leftSidebarOpen ? "hidden" : "left-4 rounded-full",
-            )}
-          >
-            <PanelLeftOpen className="w-4 h-4" />
-          </button>
-        )}
-
-        {/* Main Viewer Area (Device Preview) */}
-        <div className="flex-1 relative bg-muted/10 flex items-center justify-center p-4 overflow-hidden">
-          <AnimatePresence mode="wait">
-            {!uploadedModel ? (
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                className="absolute inset-0 flex flex-col items-center justify-center p-4 overflow-y-auto"
-              >
-                {/* Upload Area */}
-                <div
-                  {...getRootProps()}
-                  className={cn(
-                    "w-full max-w-md aspect-[4/3] border-2 border-dashed rounded-2xl flex flex-col items-center justify-center p-6 transition-all duration-300 cursor-pointer group",
-                    isDragActive
-                      ? "border-primary bg-primary/10 scale-[1.02]"
-                      : "border-border hover:border-primary/50 hover:bg-muted/50",
-                  )}
-                >
-                  <input {...getInputProps()} />
-                  <div className="w-14 h-14 rounded-2xl bg-background shadow-lg flex items-center justify-center mb-4 group-hover:scale-110 transition-transform border border-border">
-                    {isUploading ? (
-                      <div className="w-5 h-5 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-                    ) : (
-                      <Upload className="w-5 h-5 text-primary" />
-                    )}
-                  </div>
-                  <h3 className="text-lg font-bold mb-1 text-center">
-                    {isUploading ? "Processing..." : "Drop your 3D model"}
-                  </h3>
-                  <p className="text-xs text-muted-foreground text-center">
-                    GLB, GLTF, OBJ, STL, FBX
-                  </p>
-                </div>
-
-                {/* OR Divider */}
-                <div className="flex items-center gap-3 my-4 w-full max-w-md">
-                  <div className="flex-1 h-px bg-border" />
-                  <span className="text-xs text-muted-foreground font-medium">
-                    OR
-                  </span>
-                  <div className="flex-1 h-px bg-border" />
-                </div>
-
-                {/* Sample Models Section */}
-                <div className="w-full max-w-2xl mt-8 text-center">
-                  <Button variant="link" onClick={() => setIsLibraryOpen(true)}>
-                    Allow me to browse the library instead
-                  </Button>
-                  <div className="grid grid-cols-4 gap-2 mt-4">
-                    {modelsData.slice(0, 4).map((m) => (
-                      <button
-                        key={m.title}
-                        onClick={() => loadSampleModel(m as any)}
-                        className="text-xs p-2 bg-muted/50 rounded-lg hover:bg-primary/10 transition-colors"
-                      >
-                        {m.title}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </motion.div>
-            ) : (
-              // DEVICE FRAME
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                className={cn(
-                  "relative shadow-2xl transition-all duration-500 bg-background overflow-hidden flex flex-col",
-                  deviceMode === "desktop" &&
-                    "w-full h-full rounded-none border-0",
-                  deviceMode === "tablet" &&
-                    "w-[768px] h-[1024px] max-h-full rounded-[24px] border-8 border-gray-800",
-                  deviceMode === "mobile" &&
-                    "w-[375px] h-[812px] max-h-full rounded-[40px] border-8 border-gray-800",
-                )}
-              >
-                {/* StatusBar for Mobile/Tablet */}
-                {(deviceMode === "mobile" || deviceMode === "tablet") && (
-                  <div className="h-6 w-full bg-gray-800 flex justify-center">
-                    <div className="h-4 w-32 bg-black rounded-b-xl" />
-                  </div>
-                )}
-
-                <div className="flex-1 relative">
-                  {/* Model Name Badge - Simplified */}
-                  <div className="absolute top-4 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2 bg-background/80 backdrop-blur-xl rounded-full px-4 py-1.5 border border-border/50 shadow-lg pointer-events-none opacity-50 hover:opacity-100 transition-opacity">
-                    <Box className="w-3.5 h-3.5 text-primary" />
-                    <span className="text-xs font-medium truncate max-w-[200px]">
-                      {uploadedModel.name}
-                    </span>
-                  </div>
-
-                  <BabylonViewer
-                    ref={viewerRef}
-                    modelUrl={uploadedModel.url}
-                    pluginExtension={uploadedModel.extension}
-                    className="w-full h-full"
-                    autoRotate={false}
-                    onEvents={handleLayerEvents}
-                  />
-
-                  {/* Virtual Try-On Layer (Behind Viewer) */}
-                  {isTryOnActive && (
-                    <div className="absolute inset-0 -z-10 pointer-events-none">
-                      <VirtualTryOn onPoseUpdate={handlePoseUpdate} />
-                    </div>
-                  )}
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
-
-          {/* UV Editor Panel */}
-          <AnimatePresence>
-            {isUVEditorOpen && uploadedModel && (
-              <motion.div
-                initial={{ opacity: 0, x: -20 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -20 }}
-                className="absolute top-4 left-20 z-30 w-[520px] h-[520px] bg-background border border-border rounded-xl shadow-2xl flex flex-col overflow-hidden"
-              >
-                <div className="p-2 border-b border-border flex items-center justify-between bg-muted/30">
-                  <div className="flex items-center gap-2">
-                    <Blend className="w-4 h-4 text-primary" />
-                    <h3 className="text-sm font-semibold">UV Texture Editor</h3>
-                  </div>
-                  <div className="flex items-center gap-1">
-                    <TooltipProvider delayDuration={100}>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-7 w-7"
+                    {/* Scrollable Content */}
+                    <div className="flex-1 overflow-y-auto scrollbar-thin scrollbar-thumb-muted-foreground/20 hover:scrollbar-thumb-muted-foreground/40">
+                      {/* === DECORATE SECTION === */}
+                      {STEPS[currentStep].id === "decorate" && (
+                        <SidebarSection
+                          title="Decorate"
+                          icon={Palette}
+                          defaultOpen={true}
+                        >
+                          <ToolButton
+                            icon={Blend}
+                            label="UV Editor"
+                            active={isUVEditorOpen}
+                            onClick={handleToggleUVEditor}
+                          />
+                          <ToolButton
+                            icon={Type}
+                            label="Add Text"
                             onClick={handleAddText}
-                          >
-                            <Type className="w-4 h-4" />
-                          </Button>
-                        </TooltipTrigger>
-                        <TooltipContent>Add Text</TooltipContent>
-                      </Tooltip>
-                    </TooltipProvider>
-                    <TooltipProvider delayDuration={100}>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
+                          />
+                          <ToolButton
+                            icon={Image}
+                            label="Add Image"
+                            onClick={() => imageInputRef.current?.click()}
+                          />
+                          <ToolButton icon={Circle} label="Add Shape" disabled />
+                        </SidebarSection>
+                      )}
+
+                      {/* === TRANSFORM SECTION === */}
+                      <SidebarSection title="Transform" icon={Move3D}>
+                        <ToolButton
+                          icon={MousePointer2}
+                          label="Select"
+                          active={activeTool === "select"}
+                          onClick={() => setTool("select")}
+                        />
+                        <ToolButton
+                          icon={Hand}
+                          label="Pan View"
+                          active={activeTool === "pan"}
+                          onClick={() => setTool("pan")}
+                        />
+
+                        <ToolDivider />
+
+                        <ToolSwitch
+                          icon={Move3D}
+                          label="Move Gizmo"
+                          checked={isMoveEnabled}
+                          onCheckedChange={(c) => {
+                            setIsMoveEnabled(c);
+                            viewerRef.current?.toggleGizmo("position");
+                          }}
+                        />
+                        <ToolSwitch
+                          icon={RotateCw}
+                          label="Rotate Gizmo"
+                          checked={isRotateEnabled}
+                          onCheckedChange={(c) => {
+                            setIsRotateEnabled(c);
+                            viewerRef.current?.toggleGizmo("rotation");
+                          }}
+                        />
+                        <ToolSwitch
+                          icon={Maximize2}
+                          label="Scale Gizmo"
+                          checked={isScaleEnabled}
+                          onCheckedChange={(c) => {
+                            setIsScaleEnabled(c);
+                            viewerRef.current?.toggleGizmo("scale");
+                          }}
+                        />
+                      </SidebarSection>
+
+                      {/* === SCENE SECTION === */}
+                      <SidebarSection title="Scene" icon={Box}>
+                        <ToolSwitch
+                          icon={Grid3X3}
+                          label="Show Grid"
+                          checked={showGrid}
+                          onCheckedChange={(c) => {
+                            setShowGrid(c);
+                            viewerRef.current?.toggleGrid();
+                          }}
+                        />
+                        <ToolSwitch
+                          icon={Axis3D}
+                          label="Show Axes"
+                          checked={showAxes}
+                          onCheckedChange={(c) => {
+                            setShowAxes(c);
+                            viewerRef.current?.toggleAxes();
+                          }}
+                        />
+                        <ToolSwitch
+                          icon={Square}
+                          label="Show Ground"
+                          checked={showGround}
+                          onCheckedChange={(c) => {
+                            setShowGround(c);
+                            viewerRef.current?.toggleGround();
+                          }}
+                        />
+                      </SidebarSection>
+
+                      {/* === VIEW SECTION === */}
+                      <SidebarSection title="View" icon={Eye}>
+                        <ToolButton
+                          icon={Focus}
+                          label="Frame Model"
+                          onClick={() => viewerRef.current?.frameModel()}
+                        />
+                        <ToolButton
+                          icon={Crosshair}
+                          label="Center View"
+                          onClick={() => viewerRef.current?.resetView()}
+                        />
+                      </SidebarSection>
+
+                      {/* === HISTORY SECTION === */}
+                      <SidebarSection
+                        title="History"
+                        icon={History}
+                        defaultOpen={false}
+                      >
+                        <ToolButton icon={Undo} label="Undo Action" disabled />
+                        <ToolButton icon={Redo} label="Redo Action" disabled />
+                      </SidebarSection>
+
+                      {/* === LIBRARY SECTION === */}
+                      <SidebarSection title="Library" icon={FolderOpen}>
+                        <ToolButton
+                          icon={Boxes}
+                          label="Browse Models"
+                          onClick={() => setIsLibraryOpen(true)}
+                        />
+                        <ToolButton
+                          icon={Star}
+                          label="Saved Favorites"
+                          onClick={() => {
+                            setLibraryTab("favorites");
+                            setIsLibraryOpen(true);
+                          }}
+                        />
+                      </SidebarSection>
+
+                      {/* === DEVICE SIMULATION === */}
+                      <SidebarSection
+                        title="Device Preview"
+                        icon={Monitor}
+                        defaultOpen={false}
+                      >
+                        <ToolButton
+                          icon={Monitor}
+                          label="Desktop"
+                          active={deviceMode === "desktop"}
+                          onClick={() => setDeviceMode("desktop")}
+                        />
+                        <ToolButton
+                          icon={Tablet}
+                          label="Tablet"
+                          active={deviceMode === "tablet"}
+                          onClick={() => setDeviceMode("tablet")}
+                        />
+                        <ToolButton
+                          icon={Smartphone}
+                          label="Mobile"
+                          active={deviceMode === "mobile"}
+                          onClick={() => setDeviceMode("mobile")}
+                        />
+                      </SidebarSection>
+                    </div>
+
+                    {/* Fixed Bottom Footer */}
+                    <div className="p-3 border-t border-border/40 bg-muted/20">
+                      <ToolButton
+                        icon={Settings}
+                        label="Preferences"
+                        onClick={() => setIsSettingsOpen(!isSettingsOpen)}
+                      />
+                    </div>
+                  </motion.div>
+                </Panel>
+              )}
+            </AnimatePresence>
+            {uploadedModel && leftSidebarOpen && <PanelResizeHandle className="w-1 bg-border/50 hover:bg-primary/50 transition-colors z-50" />}
+
+            {/* Main Viewer Area (Device Preview) */}
+            <Panel defaultSize={60} order={2}>
+              <div className="relative h-full w-full bg-muted/10 flex items-center justify-center p-4 overflow-hidden">
+                <AnimatePresence mode="wait">
+                  {!uploadedModel ? (
+                    <motion.div
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      exit={{ opacity: 0 }}
+                      className="absolute inset-0 flex flex-col items-center justify-center p-4 overflow-y-auto"
+                    >
+                      {/* Upload Area */}
+                      <div
+                        {...getRootProps()}
+                        className={cn(
+                          "w-full max-w-md aspect-[4/3] border-2 border-dashed rounded-2xl flex flex-col items-center justify-center p-6 transition-all duration-300 cursor-pointer group",
+                          isDragActive
+                            ? "border-primary bg-primary/10 scale-[1.02]"
+                            : "border-border hover:border-primary/50 hover:bg-muted/50",
+                        )}
+                      >
+                        <input {...getInputProps()} />
+                        <div className="w-14 h-14 rounded-2xl bg-background shadow-lg flex items-center justify-center mb-4 group-hover:scale-110 transition-transform border border-border">
+                          {isUploading ? (
+                            <div className="w-5 h-5 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+                          ) : (
+                            <Upload className="w-5 h-5 text-primary" />
+                          )}
+                        </div>
+                        <h3 className="text-lg font-bold mb-1 text-center">
+                          {isUploading ? "Processing..." : "Drop your 3D model"}
+                        </h3>
+                        <p className="text-xs text-muted-foreground text-center">
+                          GLB, GLTF, OBJ, STL, FBX
+                        </p>
+                      </div>
+
+                      {/* OR Divider */}
+                      <div className="flex items-center gap-3 my-4 w-full max-w-md">
+                        <div className="flex-1 h-px bg-border" />
+                        <span className="text-xs text-muted-foreground font-medium">
+                          OR
+                        </span>
+                        <div className="flex-1 h-px bg-border" />
+                      </div>
+
+                      {/* Sample Models Section */}
+                      <div className="w-full max-w-2xl mt-8 text-center">
+                        <Button variant="link" onClick={() => setIsLibraryOpen(true)}>
+                          Allow me to browse the library instead
+                        </Button>
+                        <div className="grid grid-cols-4 gap-2 mt-4">
+                          {modelsData.slice(0, 4).map((m) => (
+                            <button
+                              key={m.title}
+                              onClick={() => loadSampleModel(m as any)}
+                              className="text-xs p-2 bg-muted/50 rounded-lg hover:bg-primary/10 transition-colors"
+                            >
+                              {m.title}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    </motion.div>
+                  ) : (
+                    // DEVICE FRAME
+                    <motion.div
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      className={cn(
+                        "relative shadow-2xl transition-all duration-500 bg-background overflow-hidden flex flex-col",
+                        deviceMode === "desktop" &&
+                        "w-full h-full rounded-none border-0",
+                        deviceMode === "tablet" &&
+                        "w-[768px] h-[1024px] max-h-full rounded-[24px] border-8 border-gray-800",
+                        deviceMode === "mobile" &&
+                        "w-[375px] h-[812px] max-h-full rounded-[40px] border-8 border-gray-800",
+                      )}
+                    >
+                      {/* StatusBar for Mobile/Tablet */}
+                      {(deviceMode === "mobile" || deviceMode === "tablet") && (
+                        <div className="h-6 w-full bg-gray-800 flex justify-center">
+                          <div className="h-4 w-32 bg-black rounded-b-xl" />
+                        </div>
+                      )}
+
+                      <div className="flex-1 relative">
+                        {/* Model Name Badge - Simplified */}
+                        <div className="absolute top-4 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2 bg-background/80 backdrop-blur-xl rounded-full px-4 py-1.5 border border-border/50 shadow-lg pointer-events-none opacity-50 hover:opacity-100 transition-opacity">
+                          <Box className="w-3.5 h-3.5 text-primary" />
+                          <span className="text-xs font-medium truncate max-w-[200px]">
+                            {uploadedModel.name}
+                          </span>
+                        </div>
+
+                        <BabylonViewer
+                          ref={viewerRef}
+                          modelUrl={uploadedModel.url}
+                          pluginExtension={uploadedModel.extension}
+                          className="w-full h-full"
+                          autoRotate={false}
+                          onEvents={handleLayerEvents}
+                        />
+
+                        {/* Virtual Try-On Layer (Behind Viewer) */}
+                        {isTryOnActive && (
+                          <div className="absolute inset-0 -z-10 pointer-events-none">
+                            <VirtualTryOn onPoseUpdate={handlePoseUpdate} />
+                          </div>
+                        )}
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+
+                {/* UV Editor Panel */}
+                <AnimatePresence>
+                  {isUVEditorOpen && uploadedModel && (
+                    <motion.div
+                      initial={{ opacity: 0, x: -20 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      exit={{ opacity: 0, x: -20 }}
+                      className="absolute top-4 left-20 z-30 w-[520px] h-[520px] bg-background border border-border rounded-xl shadow-2xl flex flex-col overflow-hidden"
+                    >
+                      <div className="p-2 border-b border-border flex items-center justify-between bg-muted/30">
+                        <div className="flex items-center gap-2">
+                          <Blend className="w-4 h-4 text-primary" />
+                          <h3 className="text-sm font-semibold">UV Texture Editor</h3>
+                        </div>
+                        <div className="flex items-center gap-1">
+                          <TooltipProvider delayDuration={100}>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  className="h-7 w-7"
+                                  onClick={handleAddText}
+                                >
+                                  <Type className="w-4 h-4" />
+                                </Button>
+                              </TooltipTrigger>
+                              <TooltipContent>Add Text</TooltipContent>
+                            </Tooltip>
+                          </TooltipProvider>
+                          <TooltipProvider delayDuration={100}>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  className="h-7 w-7"
+                                  onClick={() => imageInputRef.current?.click()}
+                                >
+                                  <Image className="w-4 h-4" />
+                                </Button>
+                              </TooltipTrigger>
+                              <TooltipContent>Add Image</TooltipContent>
+                            </Tooltip>
+                          </TooltipProvider>
+                          <div className="w-px h-5 bg-border mx-1" />
                           <Button
                             variant="ghost"
                             size="icon"
                             className="h-7 w-7"
-                            onClick={() => imageInputRef.current?.click()}
+                            onClick={handleToggleUVEditor}
                           >
-                            <Image className="w-4 h-4" />
+                            <X className="w-4 h-4" />
                           </Button>
-                        </TooltipTrigger>
-                        <TooltipContent>Add Image</TooltipContent>
-                      </Tooltip>
-                    </TooltipProvider>
-                    <div className="w-px h-5 bg-border mx-1" />
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-7 w-7"
-                      onClick={handleToggleUVEditor}
-                    >
-                      <X className="w-4 h-4" />
-                    </Button>
-                  </div>
-                </div>
-                <div
-                  className="flex-1 overflow-auto relative"
-                  style={{
-                    backgroundImage:
-                      "linear-gradient(45deg, #e0e0e0 25%, transparent 25%), linear-gradient(-45deg, #e0e0e0 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #e0e0e0 75%), linear-gradient(-45deg, transparent 75%, #e0e0e0 75%)",
-                    backgroundSize: "20px 20px",
-                    backgroundPosition: "0 0, 0 10px, 10px -10px, -10px 0px",
-                  }}
-                >
-                  <div
-                    ref={uvEditorContainerRef}
-                    className="w-full h-full"
-                    style={{ minHeight: "460px" }}
-                  />
-                </div>
-                <div className="p-2 border-t border-border flex items-center gap-2 justify-between text-xs bg-muted/30">
-                  <span className="text-muted-foreground">
-                    Drag elements to reposition • Changes apply to 3D model
-                  </span>
-                  <div className="flex items-center gap-1 text-muted-foreground">
-                    <span>1024 × 1024</span>
-                  </div>
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
-
-        {/* RIGHT SIDEBAR - Enhanced */}
-        <AnimatePresence>
-          {uploadedModel && rightSidebarOpen && (
-            <motion.div
-              initial={{ x: 20, opacity: 0 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ x: 20, opacity: 0 }}
-              className="absolute right-4 top-4 bottom-4 w-60 bg-background/95 backdrop-blur-xl border border-border/50 rounded-2xl shadow-2xl flex flex-col z-40 overflow-hidden"
-            >
-              {/* Scrollable Content */}
-              <div className="flex-1 overflow-y-auto scrollbar-thin scrollbar-thumb-muted-foreground/20 hover:scrollbar-thumb-muted-foreground/40">
-                {/* === MODEL SECTION === */}
-                <SidebarSection title="Model" icon={Box}>
-                  <div className="p-2 text-xs text-muted-foreground bg-muted/30 rounded-md mb-2 space-y-1">
-                    <div className="flex justify-between">
-                      <span>Meshes:</span>
-                      <span className="font-medium text-foreground">
-                        {modelStats.meshes}
-                      </span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>Vertices:</span>
-                      <span className="font-medium text-foreground">
-                        {(modelStats.vertices / 1000).toFixed(1)}k
-                      </span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>Faces:</span>
-                      <span className="font-medium text-foreground">
-                        {(modelStats.faces / 1000).toFixed(1)}k
-                      </span>
-                    </div>
-                  </div>
-                  <ToolButton icon={Info} label="Model Information" />
-                  <ToolButton
-                    icon={X}
-                    label="Close / Remove"
-                    onClick={clearModel}
-                  />
-                </SidebarSection>
-
-                {/* === CAMERA SECTION === */}
-                <SidebarSection title="Camera" icon={Camera}>
-                  <ToolButton
-                    icon={ZoomIn}
-                    label="Zoom In"
-                    onClick={() => viewerRef.current?.zoomIn()}
-                  />
-                  <ToolButton
-                    icon={ZoomOut}
-                    label="Zoom Out"
-                    onClick={() => viewerRef.current?.zoomOut()}
-                  />
-                  <ToolButton
-                    icon={RotateCcw}
-                    label="Reset View"
-                    onClick={() => viewerRef.current?.resetView()}
-                  />
-                  <ToolSwitch
-                    icon={isAutoRotating ? Pause : Play}
-                    label="Auto Rotate"
-                    checked={isAutoRotating}
-                    onCheckedChange={(c) => {
-                      setIsAutoRotating(c);
-                      viewerRef.current?.toggleAutoRotate();
-                    }}
-                  />
-                </SidebarSection>
-
-                {/* === APPEARNACE SECTION === */}
-                <SidebarSection title="Appearance" icon={Sparkles}>
-                  <ToolSwitch
-                    icon={Cuboid}
-                    label="Perspective View"
-                    checked={isPerspective}
-                    onCheckedChange={(c) => {
-                      setIsPerspective(c);
-                      viewerRef.current?.togglePerspective();
-                    }}
-                  />
-                  <ToolSwitch
-                    icon={Workflow}
-                    label="Wireframe Mode"
-                    checked={isWireframe}
-                    onCheckedChange={(c) => {
-                      setIsWireframe(c);
-                      viewerRef.current?.toggleWireframe();
-                    }}
-                  />
-                  <ToolSwitch
-                    icon={Layers}
-                    label="Double Sided"
-                    checked={isDoubleSided}
-                    onCheckedChange={(c) => {
-                      setIsDoubleSided(c);
-                      viewerRef.current?.setDoubleSided(c);
-                    }}
-                  />
-                </SidebarSection>
-
-                {/* === LIGHTING SECTION === */}
-                <SidebarSection title="Lighting" icon={Sun}>
-                  <ToolButton
-                    icon={Sun}
-                    label="Bright Studio"
-                    onClick={() => viewerRef.current?.setLightIntensity(1.5)}
-                  />
-                  <ToolButton
-                    icon={Lightbulb}
-                    label="Normal Lighting"
-                    onClick={() => viewerRef.current?.setLightIntensity(1)}
-                  />
-                  <ToolButton
-                    icon={SunDim}
-                    label="Dim Lighting"
-                    onClick={() => viewerRef.current?.setLightIntensity(0.5)}
-                  />
-                </SidebarSection>
-
-                {/* === BACKGROUND SECTION === */}
-                <SidebarSection title="Scene Colors" icon={Palette}>
-                  <ToolButton
-                    icon={Image}
-                    label="Light Studio"
-                    onClick={() => handleBgChange("#f3f4f6")}
-                  />
-                  <ToolButton
-                    icon={Circle}
-                    label="Deep Space"
-                    onClick={() => handleBgChange("#0f172a")}
-                  />
-                </SidebarSection>
-
-                {/* === EXPORT SECTION === */}
-                <SidebarSection title="Export & Share" icon={Share2}>
-                  <ToolButton
-                    icon={ScanFace}
-                    label={isTryOnActive ? "Stop AR Try-On" : "Virtual Try-On"}
-                    active={isTryOnActive}
-                    onClick={toggleTryOn}
-                  />
-                  <ToolDivider />
-                  <ToolButton
-                    icon={Download}
-                    label="Capture Screenshot"
-                    onClick={() => viewerRef.current?.captureScreenshot()}
-                  />
-                  <ToolButton icon={Video} label="Record 360°" />
-                  <ToolButton icon={Share2} label="Share Creation" />
-                </SidebarSection>
-
-                {/* FULLSCREEN TOGGLE (Bottom of list) */}
-                <SidebarSection
-                  title="Window"
-                  icon={Maximize2}
-                  defaultOpen={false}
-                >
-                  <ToolButton
-                    icon={isFullscreen ? Minimize2 : Maximize2}
-                    label={
-                      isFullscreen ? "Exit Fullscreen" : "Enter Fullscreen"
-                    }
-                    onClick={() => setIsFullscreen(!isFullscreen)}
-                  />
-                </SidebarSection>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        {/* Toggle Right Sidebar */}
-        {uploadedModel && (
-          <button
-            onClick={() => setRightSidebarOpen(!rightSidebarOpen)}
-            className="absolute right-0 top-1/2 -translate-y-1/2 z-30 bg-background/80 backdrop-blur-xl border border-border/50 rounded-l-lg p-1 hover:bg-muted transition-colors"
-            style={{ right: rightSidebarOpen ? "56px" : "0" }}
-          >
-            {rightSidebarOpen ? (
-              <PanelRightClose className="w-3 h-3" />
-            ) : (
-              <PanelRightOpen className="w-3 h-3" />
-            )}
-          </button>
-        )}
-      </div>
-
-      {/* Bottom Control Bar - Auto Height */}
-      <div className="bg-background border-t border-border/20 relative z-30 shrink-0">
-        <div className="max-w-6xl mx-auto">
-          {/* Step Indicator */}
-          <div className="flex items-center justify-center py-2 border-b border-border/10">
-            <div className="flex items-center gap-6">
-              {STEPS.map((step, i) => (
-                <button
-                  key={step.id}
-                  onClick={() => uploadedModel && setCurrentStep(i)}
-                  className={cn(
-                    "flex items-center gap-2 text-xs font-medium transition-all",
-                    currentStep === i
-                      ? "text-foreground"
-                      : "text-muted-foreground hover:text-foreground",
+                        </div>
+                      </div>
+                      <div
+                        className="flex-1 overflow-auto relative"
+                        style={{
+                          backgroundImage:
+                            "linear-gradient(45deg, #e0e0e0 25%, transparent 25%), linear-gradient(-45deg, #e0e0e0 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #e0e0e0 75%), linear-gradient(-45deg, transparent 75%, #e0e0e0 75%)",
+                          backgroundSize: "20px 20px",
+                          backgroundPosition: "0 0, 0 10px, 10px -10px, -10px 0px",
+                        }}
+                      >
+                        <div
+                          ref={uvEditorContainerRef}
+                          className="w-full h-full"
+                          style={{ minHeight: "460px" }}
+                        />
+                      </div>
+                      <div className="p-2 border-t border-border flex items-center gap-2 justify-between text-xs bg-muted/30">
+                        <span className="text-muted-foreground">
+                          Drag elements to reposition • Changes apply to 3D model
+                        </span>
+                        <div className="flex items-center gap-1 text-muted-foreground">
+                          <span>1024 × 1024</span>
+                        </div>
+                      </div>
+                    </motion.div>
                   )}
-                >
-                  <span
-                    className={cn(
-                      "w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold transition-all",
-                      currentStep >= i
-                        ? "bg-primary text-primary-foreground"
-                        : "bg-muted text-muted-foreground",
+                </AnimatePresence>
+
+                {/* Toggle Left Sidebar */}
+                {uploadedModel && (
+                  <button
+                    onClick={() => setLeftSidebarOpen(!leftSidebarOpen)}
+                    className="absolute left-0 top-1/2 -translate-y-1/2 z-30 bg-background/80 backdrop-blur-xl border border-border/50 rounded-r-lg p-1 hover:bg-muted transition-colors"
+                  >
+                    {leftSidebarOpen ? (
+                      <PanelLeftClose className="w-3 h-3" />
+                    ) : (
+                      <PanelLeftOpen className="w-3 h-3" />
                     )}
-                  >
-                    {currentStep > i ? <Check className="w-3 h-3" /> : i + 1}
-                  </span>
-                  <span className="hidden sm:inline">{step.label}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Controls - py instead of fixed height for auto-height */}
-          <div className="py-3 flex items-center justify-between px-4 gap-4">
-            {/* Left: Navigation */}
-            <div className="flex items-center gap-2">
-              <Button
-                variant="outline"
-                size="icon"
-                className="h-9 w-9 rounded-full"
-                onClick={prevStep}
-                disabled={currentStep === 0}
-              >
-                <ChevronLeft className="w-4 h-4" />
-              </Button>
-            </div>
-
-            {/* Center: Step-specific controls */}
-            <div className="flex-1 flex items-center justify-center overflow-x-auto">
-              <AnimatePresence mode="popLayout">
-                {currentStep === 0 && !uploadedModel && (
-                  <motion.div
-                    key="info"
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -10 }}
-                    className="text-center"
-                  >
-                    <span className="text-sm text-muted-foreground">
-                      Upload a model to start
-                    </span>
-                  </motion.div>
+                  </button>
                 )}
 
-                {currentStep === 1 && uploadedModel && (
-                  <motion.div
-                    key="studio-controls"
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -10 }}
-                    className="flex flex-col items-center gap-2 w-full max-w-3xl px-2"
+                {/* Toggle Right Sidebar */}
+                {uploadedModel && (
+                  <button
+                    onClick={() => setRightSidebarOpen(!rightSidebarOpen)}
+                    className="absolute right-0 top-1/2 -translate-y-1/2 z-30 bg-background/80 backdrop-blur-xl border border-border/50 rounded-l-lg p-1 hover:bg-muted transition-colors"
                   >
-                    {/* Mode Toggles */}
-                    <div className="flex bg-muted/50 rounded-lg p-0.5">
-                      <button
-                        onClick={() => setStudioMode("camera")}
-                        className={cn(
-                          "px-3 py-1 rounded-md text-[10px] font-medium transition-all",
-                          studioMode === "camera"
-                            ? "bg-background shadow-sm text-primary"
-                            : "text-muted-foreground hover:text-foreground",
-                        )}
-                      >
-                        Camera
-                      </button>
-                      <button
-                        onClick={() => setStudioMode("color")}
-                        className={cn(
-                          "px-3 py-1 rounded-md text-[10px] font-medium transition-all",
-                          studioMode === "color"
-                            ? "bg-background shadow-sm text-primary"
-                            : "text-muted-foreground hover:text-foreground",
-                        )}
-                      >
-                        Color & Material
-                      </button>
-                    </div>
+                    {rightSidebarOpen ? (
+                      <PanelRightClose className="w-3 h-3" />
+                    ) : (
+                      <PanelRightOpen className="w-3 h-3" />
+                    )}
+                  </button>
+                )}
+              </div>
+            </Panel>
 
-                    {studioMode === "camera" ? (
-                      <div className="flex items-center gap-1 flex-wrap justify-center">
-                        {PRESETS.map((preset) => (
+            {/* RIGHT SIDEBAR - Enhanced */}
+            <AnimatePresence>
+              {uploadedModel && rightSidebarOpen && (
+                <>
+                  <PanelResizeHandle className="w-1 bg-border/50 hover:bg-primary/50 transition-colors z-50" />
+                  <Panel defaultSize={20} minSize={15} maxSize={30} order={3}>
+                    <motion.div
+                      initial={{ x: 20, opacity: 0 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      exit={{ x: 20, opacity: 0 }}
+                      className="h-full w-full bg-background/95 backdrop-blur-xl border-l border-border/50 flex flex-col z-40 overflow-hidden"
+                    >
+                      {/* Scrollable Content */}
+                      <div className="flex-1 overflow-y-auto scrollbar-thin scrollbar-thumb-muted-foreground/20 hover:scrollbar-thumb-muted-foreground/40">
+                        {/* === MODEL SECTION === */}
+                        <SidebarSection title="Model" icon={Box}>
+                          <div className="p-2 text-xs text-muted-foreground bg-muted/30 rounded-md mb-2 space-y-1">
+                            <div className="flex justify-between">
+                              <span>Meshes:</span>
+                              <span className="font-medium text-foreground">
+                                {modelStats.meshes}
+                              </span>
+                            </div>
+                            <div className="flex justify-between">
+                              <span>Vertices:</span>
+                              <span className="font-medium text-foreground">
+                                {(modelStats.vertices / 1000).toFixed(1)}k
+                              </span>
+                            </div>
+                            <div className="flex justify-between">
+                              <span>Faces:</span>
+                              <span className="font-medium text-foreground">
+                                {(modelStats.faces / 1000).toFixed(1)}k
+                              </span>
+                            </div>
+                          </div>
+                          <ToolButton icon={Info} label="Model Information" />
+                          <ToolButton
+                            icon={X}
+                            label="Close / Remove"
+                            onClick={clearModel}
+                          />
+                        </SidebarSection>
+
+                        {/* === CAMERA SECTION === */}
+                        <SidebarSection title="Camera" icon={Camera}>
+                          <ToolButton
+                            icon={ZoomIn}
+                            label="Zoom In"
+                            onClick={() => viewerRef.current?.zoomIn()}
+                          />
+                          <ToolButton
+                            icon={ZoomOut}
+                            label="Zoom Out"
+                            onClick={() => viewerRef.current?.zoomOut()}
+                          />
+                          <ToolButton
+                            icon={RotateCcw}
+                            label="Reset View"
+                            onClick={() => viewerRef.current?.resetView()}
+                          />
+                          <ToolSwitch
+                            icon={isAutoRotating ? Pause : Play}
+                            label="Auto Rotate"
+                            checked={isAutoRotating}
+                            onCheckedChange={(c) => {
+                              setIsAutoRotating(c);
+                              viewerRef.current?.toggleAutoRotate();
+                            }}
+                          />
+                        </SidebarSection>
+
+                        {/* === APPEARNACE SECTION === */}
+                        <SidebarSection title="Appearance" icon={Sparkles}>
+                          <ToolSwitch
+                            icon={Cuboid}
+                            label="Perspective View"
+                            checked={isPerspective}
+                            onCheckedChange={(c) => {
+                              setIsPerspective(c);
+                              viewerRef.current?.togglePerspective();
+                            }}
+                          />
+                          <ToolSwitch
+                            icon={Workflow}
+                            label="Wireframe Mode"
+                            checked={isWireframe}
+                            onCheckedChange={(c) => {
+                              setIsWireframe(c);
+                              viewerRef.current?.toggleWireframe();
+                            }}
+                          />
+                          <ToolSwitch
+                            icon={Layers}
+                            label="Double Sided"
+                            checked={isDoubleSided}
+                            onCheckedChange={(c) => {
+                              setIsDoubleSided(c);
+                              viewerRef.current?.setDoubleSided(c);
+                            }}
+                          />
+                        </SidebarSection>
+
+                        {/* === LIGHTING SECTION === */}
+                        <SidebarSection title="Lighting" icon={Sun}>
+                          <ToolButton
+                            icon={Sun}
+                            label="Bright Studio"
+                            onClick={() => viewerRef.current?.setLightIntensity(1.5)}
+                          />
+                          <ToolButton
+                            icon={Lightbulb}
+                            label="Normal Lighting"
+                            onClick={() => viewerRef.current?.setLightIntensity(1)}
+                          />
+                          <ToolButton
+                            icon={SunDim}
+                            label="Dim Lighting"
+                            onClick={() => viewerRef.current?.setLightIntensity(0.5)}
+                          />
+                        </SidebarSection>
+
+                        {/* === BACKGROUND SECTION === */}
+                        <SidebarSection title="Scene Colors" icon={Palette}>
+                          <ToolButton
+                            icon={Image}
+                            label="Light Studio"
+                            onClick={() => handleBgChange("#f3f4f6")}
+                          />
+                          <ToolButton
+                            icon={Circle}
+                            label="Deep Space"
+                            onClick={() => handleBgChange("#0f172a")}
+                          />
+                        </SidebarSection>
+
+                        {/* === EXPORT SECTION === */}
+                        <SidebarSection title="Export & Share" icon={Share2}>
+                          <ToolButton
+                            icon={ScanFace}
+                            label={isTryOnActive ? "Stop AR Try-On" : "Virtual Try-On"}
+                            active={isTryOnActive}
+                            onClick={toggleTryOn}
+                          />
+                          <ToolDivider />
+                          <ToolButton
+                            icon={Download}
+                            label="Capture Screenshot"
+                            onClick={() => viewerRef.current?.captureScreenshot()}
+                          />
+                          <ToolButton icon={Video} label="Record 360°" />
+                          <ToolButton icon={Share2} label="Share Creation" />
+                        </SidebarSection>
+
+                        {/* FULLSCREEN TOGGLE (Bottom of list) */}
+                        <SidebarSection
+                          title="Window"
+                          icon={Maximize2}
+                          defaultOpen={false}
+                        >
+                          <ToolButton
+                            icon={isFullscreen ? Minimize2 : Maximize2}
+                            label={
+                              isFullscreen ? "Exit Fullscreen" : "Enter Fullscreen"
+                            }
+                            onClick={() => setIsFullscreen(!isFullscreen)}
+                          />
+                        </SidebarSection>
+                      </div>
+                    </motion.div>
+                  </Panel>
+                </>
+              )}
+            </AnimatePresence>
+
+          </PanelGroup>
+        </Panel>
+
+        <PanelResizeHandle className="h-1 bg-border/50 hover:bg-primary/50 transition-colors z-50" />
+
+        {/* Bottom Control Bar - Auto Height */}
+        <Panel defaultSize={15} minSize={8} maxSize={30}>
+          <div className="h-full bg-background border-t border-border/20 relative z-30 shrink-0 overflow-y-auto">
+            <div className="max-w-6xl mx-auto">
+              {/* Step Indicator */}
+              <div className="flex items-center justify-center py-2 border-b border-border/10">
+                <div className="flex items-center gap-6">
+                  {STEPS.map((step, i) => (
+                    <button
+                      key={step.id}
+                      onClick={() => uploadedModel && setCurrentStep(i)}
+                      className={cn(
+                        "flex items-center gap-2 text-xs font-medium transition-all",
+                        currentStep === i
+                          ? "text-foreground"
+                          : "text-muted-foreground hover:text-foreground",
+                      )}
+                    >
+                      <span
+                        className={cn(
+                          "w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold transition-all",
+                          currentStep >= i
+                            ? "bg-primary text-primary-foreground"
+                            : "bg-muted text-muted-foreground",
+                        )}
+                      >
+                        {currentStep > i ? <Check className="w-3 h-3" /> : i + 1}
+                      </span>
+                      <span className="hidden sm:inline">{step.label}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Controls - py instead of fixed height for auto-height */}
+              <div className="py-3 flex items-center justify-between px-4 gap-4">
+                {/* Left: Navigation */}
+                <div className="flex items-center gap-2">
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    className="h-9 w-9 rounded-full"
+                    onClick={prevStep}
+                    disabled={currentStep === 0}
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </Button>
+                </div>
+
+                {/* Center: Step-specific controls */}
+                <div className="flex-1 flex items-center justify-center overflow-x-auto">
+                  <AnimatePresence mode="popLayout">
+                    {currentStep === 0 && !uploadedModel && (
+                      <motion.div
+                        key="info"
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -10 }}
+                        className="text-center"
+                      >
+                        <span className="text-sm text-muted-foreground">
+                          Upload a model to start
+                        </span>
+                      </motion.div>
+                    )}
+
+                    {currentStep === 1 && uploadedModel && (
+                      <motion.div
+                        key="studio-controls"
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -10 }}
+                        className="flex flex-col items-center gap-2 w-full max-w-3xl px-2"
+                      >
+                        {/* Mode Toggles */}
+                        <div className="flex bg-muted/50 rounded-lg p-0.5">
                           <button
-                            key={preset.id}
-                            onClick={() => handlePresetChange(preset.id)}
+                            onClick={() => setStudioMode("camera")}
                             className={cn(
-                              "flex flex-col items-center gap-1 px-2 py-1.5 rounded-lg transition-all min-w-[50px]",
-                              activePreset === preset.id
-                                ? "bg-primary/10 text-primary"
-                                : "text-muted-foreground hover:text-foreground hover:bg-muted/50",
+                              "px-3 py-1 rounded-md text-[10px] font-medium transition-all",
+                              studioMode === "camera"
+                                ? "bg-background shadow-sm text-primary"
+                                : "text-muted-foreground hover:text-foreground",
                             )}
                           >
-                            <div
-                              className={cn(
-                                "w-7 h-7 rounded-md flex items-center justify-center transition-all",
-                                activePreset === preset.id
-                                  ? "bg-primary text-primary-foreground"
-                                  : "bg-muted",
-                              )}
-                            >
-                              <preset.icon className="w-3.5 h-3.5" />
-                            </div>
-                            <span className="text-[9px] font-medium">
-                              {preset.label}
-                            </span>
+                            Camera
                           </button>
-                        ))}
-                      </div>
-                    ) : (
-                      <div className="flex items-center gap-4 flex-wrap justify-center">
-                        <div className="flex flex-col gap-1">
-                          <span className="text-[9px] uppercase tracking-wider text-muted-foreground font-semibold text-center">
-                            Model
-                          </span>
-                          <div className="flex items-center gap-1 bg-muted/30 p-1 rounded-full border border-border/50">
-                            {COLORS.map((color) => (
-                              <button
-                                key={color.name}
-                                onClick={() => handleColorChange(color.value)}
-                                className="w-5 h-5 rounded-full border border-border/20 shadow-sm hover:scale-110 transition-transform"
-                                style={{ backgroundColor: color.value }}
-                                title={color.name}
-                              />
-                            ))}
-                          </div>
-                        </div>
-                        <div className="w-px h-6 bg-border hidden sm:block" />
-                        <div className="flex flex-col gap-1">
-                          <span className="text-[9px] uppercase tracking-wider text-muted-foreground font-semibold text-center">
-                            Background
-                          </span>
-                          <div className="flex items-center gap-1 bg-muted/30 p-1 rounded-full border border-border/50">
-                            {BG_COLORS.map((color) => (
-                              <button
-                                key={color.name}
-                                onClick={() => handleBgChange(color.value)}
-                                className="w-5 h-5 rounded-full border border-border/20 shadow-sm hover:scale-110 transition-transform"
-                                style={{ backgroundColor: color.value }}
-                                title={color.name}
-                              />
-                            ))}
-                          </div>
-                        </div>
-                      </div>
-                    )}
-                  </motion.div>
-                )}
-
-                {currentStep === 3 && (
-                  <motion.div
-                    key="export"
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -10 }}
-                    className="flex items-center gap-3 flex-wrap justify-center"
-                  >
-                    <TooltipProvider delayDuration={100}>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <Button
-                            variant="outline"
-                            className="gap-2 h-9"
-                            onClick={() =>
-                              viewerRef.current?.captureScreenshot()
-                            }
+                          <button
+                            onClick={() => setStudioMode("color")}
+                            className={cn(
+                              "px-3 py-1 rounded-md text-[10px] font-medium transition-all",
+                              studioMode === "color"
+                                ? "bg-background shadow-sm text-primary"
+                                : "text-muted-foreground hover:text-foreground",
+                            )}
                           >
-                            <Download className="w-4 h-4" />
-                            Screenshot
-                          </Button>
-                        </TooltipTrigger>
-                        <TooltipContent>Download high-res image</TooltipContent>
-                      </Tooltip>
-                    </TooltipProvider>
-                    <TooltipProvider delayDuration={100}>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <Button variant="outline" className="gap-2 h-9">
-                            <Video className="w-4 h-4" />
-                            Record 360°
-                          </Button>
-                        </TooltipTrigger>
-                        <TooltipContent>
-                          Create a 360° rotation video
-                        </TooltipContent>
-                      </Tooltip>
-                    </TooltipProvider>
-                    <TooltipProvider delayDuration={100}>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <Button variant="outline" className="gap-2 h-9">
-                            <Share2 className="w-4 h-4" />
-                            Share
-                          </Button>
-                        </TooltipTrigger>
-                        <TooltipContent>
-                          Share link or embed code
-                        </TooltipContent>
-                      </Tooltip>
-                    </TooltipProvider>
-                    <TooltipProvider delayDuration={100}>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <Button variant="outline" className="gap-2 h-9">
-                            <Smartphone className="w-4 h-4" />
-                            AR Preview
-                          </Button>
-                        </TooltipTrigger>
-                        <TooltipContent>
-                          Open in Augmented Reality
-                        </TooltipContent>
-                      </Tooltip>
-                    </TooltipProvider>
-                    <TooltipProvider delayDuration={100}>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <Button className="gap-2 h-9">
-                            <ShoppingBag className="w-4 h-4" />
-                            Add to Cart
-                          </Button>
-                        </TooltipTrigger>
-                        <TooltipContent>
-                          Add customized product to cart
-                        </TooltipContent>
-                      </Tooltip>
-                    </TooltipProvider>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
+                            Color & Material
+                          </button>
+                        </div>
 
-            {/* Right: Main CTA */}
-            <div className="flex items-center gap-2">
-              <Button
-                className="h-9 px-4 rounded-full font-semibold gap-2"
-                onClick={nextStep}
-                disabled={!uploadedModel || currentStep === STEPS.length - 1}
-              >
-                {currentStep === STEPS.length - 1 ? "Done" : "Next"}
-                <ArrowRight className="w-4 h-4" />
-              </Button>
+                        {studioMode === "camera" ? (
+                          <div className="flex items-center gap-1 flex-wrap justify-center">
+                            {PRESETS.map((preset) => (
+                              <button
+                                key={preset.id}
+                                onClick={() => handlePresetChange(preset.id)}
+                                className={cn(
+                                  "flex flex-col items-center gap-1 px-2 py-1.5 rounded-lg transition-all min-w-[50px]",
+                                  activePreset === preset.id
+                                    ? "bg-primary/10 text-primary"
+                                    : "text-muted-foreground hover:text-foreground hover:bg-muted/50",
+                                )}
+                              >
+                                <div
+                                  className={cn(
+                                    "w-7 h-7 rounded-md flex items-center justify-center transition-all",
+                                    activePreset === preset.id
+                                      ? "bg-primary text-primary-foreground"
+                                      : "bg-muted",
+                                  )}
+                                >
+                                  <preset.icon className="w-3.5 h-3.5" />
+                                </div>
+                                <span className="text-[9px] font-medium">
+                                  {preset.label}
+                                </span>
+                              </button>
+                            ))}
+                          </div>
+                        ) : (
+                          <div className="flex items-center gap-4 flex-wrap justify-center">
+                            <div className="flex flex-col gap-1">
+                              <span className="text-[9px] uppercase tracking-wider text-muted-foreground font-semibold text-center">
+                                Model
+                              </span>
+                              <div className="flex items-center gap-1 bg-muted/30 p-1 rounded-full border border-border/50">
+                                {COLORS.map((color) => (
+                                  <button
+                                    key={color.name}
+                                    onClick={() => handleColorChange(color.value)}
+                                    className="w-5 h-5 rounded-full border border-border/20 shadow-sm hover:scale-110 transition-transform"
+                                    style={{ backgroundColor: color.value }}
+                                    title={color.name}
+                                  />
+                                ))}
+                              </div>
+                            </div>
+                            <div className="w-px h-6 bg-border hidden sm:block" />
+                            <div className="flex flex-col gap-1">
+                              <span className="text-[9px] uppercase tracking-wider text-muted-foreground font-semibold text-center">
+                                Background
+                              </span>
+                              <div className="flex items-center gap-1 bg-muted/30 p-1 rounded-full border border-border/50">
+                                {BG_COLORS.map((color) => (
+                                  <button
+                                    key={color.name}
+                                    onClick={() => handleBgChange(color.value)}
+                                    className="w-5 h-5 rounded-full border border-border/20 shadow-sm hover:scale-110 transition-transform"
+                                    style={{ backgroundColor: color.value }}
+                                    title={color.name}
+                                  />
+                                ))}
+                              </div>
+                            </div>
+                          </div>
+                        )}
+                      </motion.div>
+                    )}
+
+                    {currentStep === 3 && (
+                      <motion.div
+                        key="export"
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -10 }}
+                        className="flex items-center gap-3 flex-wrap justify-center"
+                      >
+                        <TooltipProvider delayDuration={100}>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Button
+                                variant="outline"
+                                className="gap-2 h-9"
+                                onClick={() =>
+                                  viewerRef.current?.captureScreenshot()
+                                }
+                              >
+                                <Download className="w-4 h-4" />
+                                Screenshot
+                              </Button>
+                            </TooltipTrigger>
+                            <TooltipContent>Download high-res image</TooltipContent>
+                          </Tooltip>
+                        </TooltipProvider>
+                        <TooltipProvider delayDuration={100}>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Button variant="outline" className="gap-2 h-9">
+                                <Video className="w-4 h-4" />
+                                Record 360°
+                              </Button>
+                            </TooltipTrigger>
+                            <TooltipContent>
+                              Create a 360° rotation video
+                            </TooltipContent>
+                          </Tooltip>
+                        </TooltipProvider>
+                        <TooltipProvider delayDuration={100}>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Button variant="outline" className="gap-2 h-9">
+                                <Share2 className="w-4 h-4" />
+                                Share
+                              </Button>
+                            </TooltipTrigger>
+                            <TooltipContent>
+                              Share link or embed code
+                            </TooltipContent>
+                          </Tooltip>
+                        </TooltipProvider>
+                        <TooltipProvider delayDuration={100}>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Button variant="outline" className="gap-2 h-9">
+                                <Smartphone className="w-4 h-4" />
+                                AR Preview
+                              </Button>
+                            </TooltipTrigger>
+                            <TooltipContent>
+                              Open in Augmented Reality
+                            </TooltipContent>
+                          </Tooltip>
+                        </TooltipProvider>
+                        <TooltipProvider delayDuration={100}>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Button className="gap-2 h-9">
+                                <ShoppingBag className="w-4 h-4" />
+                                Add to Cart
+                              </Button>
+                            </TooltipTrigger>
+                            <TooltipContent>
+                              Add customized product to cart
+                            </TooltipContent>
+                          </Tooltip>
+                        </TooltipProvider>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+
+                {/* Right: Main CTA */}
+                <div className="flex items-center gap-2">
+                  <Button
+                    className="h-9 px-4 rounded-full font-semibold gap-2"
+                    onClick={nextStep}
+                    disabled={!uploadedModel || currentStep === STEPS.length - 1}
+                  >
+                    {currentStep === STEPS.length - 1 ? "Done" : "Next"}
+                    <ArrowRight className="w-4 h-4" />
+                  </Button>
+                </div>
+              </div>
             </div>
           </div>
-        </div>
-      </div>
+        </Panel>
+      </PanelGroup>
 
       <input
         type="file"
