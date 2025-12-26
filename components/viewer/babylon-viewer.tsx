@@ -535,45 +535,80 @@ export const BabylonViewer = forwardRef<BabylonViewerRef, BabylonViewerProps>(({
         // Load model's existing texture as background if not already loaded
         if (layerRef.current && mainMeshRef.current && babylonRef.current) {
           const BABYLON = babylonRef.current;
-          const findTargetMesh = (root: BABYLON.AbstractMesh): BABYLON.AbstractMesh | null => {
-            if (root.material && (root.material instanceof BABYLON.PBRMaterial || root.material instanceof BABYLON.StandardMaterial)) {
-              return root;
-            }
-            const children = root.getChildMeshes(false);
-            for (const child of children) {
-              if (child.material && (child.material instanceof BABYLON.PBRMaterial || child.material instanceof BABYLON.StandardMaterial)) {
-                return child;
-              }
-            }
-            return null;
-          };
 
-          const targetMesh = findTargetMesh(mainMeshRef.current);
-          if (targetMesh && targetMesh.material) {
-            const mat = targetMesh.material as typeof BABYLON.PBRMaterial | typeof BABYLON.StandardMaterial;
-            let textureUrl: string | null = null;
+          // Check if we already have a background
+          const existingBg = layerRef.current.findOne((node: Konva.Node) => node.getAttr('isBackground') === true);
+          if (existingBg) return;
 
-            if ((mat as any).albedoTexture) {
-              textureUrl = ((mat as any).albedoTexture as BABYLON.Texture).url;
-            } else if ((mat as any).diffuseTexture) {
-              textureUrl = ((mat as any).diffuseTexture as BABYLON.Texture).url;
+          // Find ANY texture from ANY mesh in the scene
+          let textureUrl: string | null = null;
+          const allMeshes = mainMeshRef.current.getChildMeshes(true);
+          allMeshes.unshift(mainMeshRef.current as any);
+
+          for (const mesh of allMeshes) {
+            if (!mesh.material) continue;
+            const mat = mesh.material as any;
+
+            // Check PBR textures
+            if (mat.albedoTexture?.url) {
+              textureUrl = mat.albedoTexture.url;
+              break;
             }
-
-            // Check if we already have a background
-            const existingBg = layerRef.current.findOne((node: Konva.Node) => node.getAttr('isBackground') === true);
-
-            if (textureUrl && !existingBg) {
-              Konva.Image.fromURL(textureUrl, (bgImage) => {
-                if (!layerRef.current) return;
-                bgImage.width(1024);
-                bgImage.height(1024);
-                bgImage.setAttr('isBackground', true);
-                bgImage.listening(false); // Not interactive
-                layerRef.current.add(bgImage);
-                bgImage.moveToBottom();
-                layerRef.current.draw();
-              });
+            // Check Standard textures
+            if (mat.diffuseTexture?.url) {
+              textureUrl = mat.diffuseTexture.url;
+              break;
             }
+            // Check base color map
+            if (mat._albedoTexture?.url) {
+              textureUrl = mat._albedoTexture.url;
+              break;
+            }
+          }
+
+          if (textureUrl) {
+            Konva.Image.fromURL(textureUrl, (bgImage) => {
+              if (!layerRef.current) return;
+              bgImage.width(1024);
+              bgImage.height(1024);
+              bgImage.setAttr('isBackground', true);
+              bgImage.listening(false);
+              layerRef.current.add(bgImage);
+              bgImage.moveToBottom();
+              layerRef.current.draw();
+            });
+          } else {
+            // No texture found - create a placeholder
+            const placeholder = new Konva.Rect({
+              x: 0,
+              y: 0,
+              width: 1024,
+              height: 1024,
+              fill: '#f5f5f5',
+            });
+            placeholder.setAttr('isBackground', true);
+            placeholder.listening(false);
+            layerRef.current.add(placeholder);
+            placeholder.moveToBottom();
+
+            // Add centered text
+            const text = new Konva.Text({
+              x: 512,
+              y: 512,
+              text: 'No UV Texture\nDraw here to create',
+              fontSize: 48,
+              fontFamily: 'Arial',
+              fill: '#999',
+              align: 'center',
+            });
+            text.offsetX(text.width() / 2);
+            text.offsetY(text.height() / 2);
+            text.setAttr('isPlaceholder', true);
+            text.listening(false);
+            layerRef.current.add(text);
+            text.moveToBottom();
+
+            layerRef.current.draw();
           }
         }
       }

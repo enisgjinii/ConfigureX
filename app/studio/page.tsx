@@ -2,6 +2,7 @@
 
 import { useState, useCallback, useRef, useEffect } from "react";
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { BabylonViewer, type BabylonViewerRef } from "@/components/viewer/babylon-viewer";
 import { ThumbnailGrid, type Model } from "@/components/viewer/thumbnail-grid";
@@ -122,13 +123,15 @@ const BG_COLORS = [
 ];
 
 // Toolbar button component with Tooltip
+// Toolbar button component with List/Row support
 function ToolButton({
     icon: Icon,
     label,
     onClick,
     active = false,
     disabled = false,
-    size = "sm"
+    size = "sm",
+    variant = "row" // Defaulting to row for the new layout
 }: {
     icon: React.ElementType;
     label: string;
@@ -136,7 +139,31 @@ function ToolButton({
     active?: boolean;
     disabled?: boolean;
     size?: "sm" | "xs";
+    variant?: "icon" | "row";
 }) {
+    if (variant === "row") {
+        return (
+            <button
+                onClick={onClick}
+                disabled={disabled}
+                className={cn(
+                    "flex items-center gap-3 w-full px-2 py-1.5 rounded-md transition-all text-xs text-left group",
+                    active
+                        ? "bg-primary/10 text-primary font-medium"
+                        : "hover:bg-muted text-muted-foreground hover:text-foreground",
+                    disabled && "opacity-40 cursor-not-allowed"
+                )}
+            >
+                <Icon className={cn(
+                    "w-4 h-4 shrink-0 transition-colors",
+                    active ? "text-primary" : "text-muted-foreground group-hover:text-foreground"
+                )} />
+                <span>{label}</span>
+                {active && <div className="ml-auto w-1.5 h-1.5 rounded-full bg-primary" />}
+            </button>
+        );
+    }
+
     return (
         <TooltipProvider delayDuration={100}>
             <Tooltip>
@@ -161,6 +188,87 @@ function ToolButton({
                 </TooltipContent>
             </Tooltip>
         </TooltipProvider>
+    );
+}
+
+// Collapsible Sidebar Section
+function SidebarSection({
+    title,
+    children,
+    defaultOpen = true,
+    icon: Icon
+}: {
+    title: string;
+    children: React.ReactNode;
+    defaultOpen?: boolean;
+    icon?: React.ElementType;
+}) {
+    const [isOpen, setIsOpen] = useState(defaultOpen);
+
+    return (
+        <div className="border-b border-border/40 last:border-0">
+            <button
+                onClick={() => setIsOpen(!isOpen)}
+                className="flex items-center justify-between w-full p-3 hover:bg-muted/50 transition-colors group"
+            >
+                <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground group-hover:text-foreground transition-colors uppercase tracking-wider">
+                    {Icon && <Icon className="w-3.5 h-3.5" />}
+                    <span>{title}</span>
+                </div>
+                {isOpen ? <ChevronDown className="w-3 h-3 text-muted-foreground" /> : <ChevronRight className="w-3 h-3 text-muted-foreground" />}
+            </button>
+            <AnimatePresence initial={false}>
+                {isOpen && (
+                    <motion.div
+                        initial={{ height: 0, opacity: 0 }}
+                        animate={{ height: "auto", opacity: 1 }}
+                        exit={{ height: 0, opacity: 0 }}
+                        transition={{ duration: 0.2 }}
+                        className="overflow-hidden"
+                    >
+                        <div className="p-2 pt-0 flex flex-col gap-0.5 pb-3">
+                            {children}
+                        </div>
+                    </motion.div>
+                )}
+            </AnimatePresence>
+        </div>
+    );
+}
+
+// Switch Toggle Component for Sidebars
+function ToolSwitch({
+    icon: Icon,
+    label,
+    checked,
+    onCheckedChange,
+    disabled = false
+}: {
+    icon: React.ElementType;
+    label: string;
+    checked: boolean;
+    onCheckedChange: (checked: boolean) => void;
+    disabled?: boolean;
+}) {
+    return (
+        <div className={cn(
+            "flex items-center justify-between w-full px-2 py-2 rounded-md transition-all text-xs group select-none",
+            disabled && "opacity-40 cursor-not-allowed"
+        )}>
+            <div className="flex items-center gap-3 text-muted-foreground group-hover:text-foreground transition-colors">
+                <Icon className={cn(
+                    "w-4 h-4 shrink-0 transition-colors",
+                    checked ? "text-primary" : "text-muted-foreground"
+                )} />
+                <span>{label}</span>
+            </div>
+            <Switch
+                checked={checked}
+                onCheckedChange={disabled ? undefined : onCheckedChange}
+                disabled={disabled}
+                className="scale-75 origin-right data-[state=checked]:bg-primary"
+            />
+        </div>
     );
 }
 
@@ -203,6 +311,11 @@ export default function StudioPage() {
     const [showGround, setShowGround] = useState(false);
     const [isPerspective, setIsPerspective] = useState(true);
     const [isUVEditorOpen, setIsUVEditorOpen] = useState(false);
+
+    // Transform States
+    const [isMoveEnabled, setIsMoveEnabled] = useState(false);
+    const [isRotateEnabled, setIsRotateEnabled] = useState(false);
+    const [isScaleEnabled, setIsScaleEnabled] = useState(false);
 
     const [libraryTab, setLibraryTab] = useState<'all' | 'favorites'>('all');
 
@@ -469,79 +582,116 @@ export default function StudioPage() {
                 <AnimatePresence>
                     {uploadedModel && leftSidebarOpen && (
                         <motion.div
-                            initial={{ x: -60, opacity: 0 }}
+                            initial={{ x: -20, opacity: 0 }}
                             animate={{ x: 0, opacity: 1 }}
-                            exit={{ x: -60, opacity: 0 }}
-                            className="w-14 bg-background/80 backdrop-blur-xl border-r border-border/50 flex flex-col py-2 z-20 shrink-0"
+                            exit={{ x: -20, opacity: 0 }}
+                            className="absolute left-4 top-4 bottom-4 w-60 bg-background/95 backdrop-blur-xl border border-border/50 rounded-2xl shadow-2xl flex flex-col z-40 overflow-hidden"
                         >
-                            {/* Decorate Tools */}
-                            {STEPS[currentStep].id === 'decorate' && (
-                                <>
-                                    <div className="px-2 flex flex-col gap-1">
+                            {/* Scrollable Content */}
+                            <div className="flex-1 overflow-y-auto scrollbar-thin scrollbar-thumb-muted-foreground/20 hover:scrollbar-thumb-muted-foreground/40">
+
+                                {/* === DECORATE SECTION === */}
+                                {STEPS[currentStep].id === 'decorate' && (
+                                    <SidebarSection title="Decorate" icon={Palette} defaultOpen={true}>
                                         <ToolButton icon={Blend} label="UV Editor" active={isUVEditorOpen} onClick={handleToggleUVEditor} />
-                                        <ToolButton icon={Image} label="Add Image" onClick={() => imageInputRef.current?.click()} />
                                         <ToolButton icon={Type} label="Add Text" onClick={handleAddText} />
-                                    </div>
+                                        <ToolButton icon={Image} label="Add Image" onClick={() => imageInputRef.current?.click()} />
+                                        <ToolButton icon={Circle} label="Add Shape" disabled />
+                                    </SidebarSection>
+                                )}
+
+                                {/* === TRANSFORM SECTION === */}
+                                <SidebarSection title="Transform" icon={Move3D}>
+                                    <ToolButton icon={MousePointer2} label="Select" active={activeTool === 'select'} onClick={() => setTool('select')} />
+                                    <ToolButton icon={Hand} label="Pan View" active={activeTool === 'pan'} onClick={() => setTool('pan')} />
+
                                     <ToolDivider />
-                                </>
-                            )}
 
-                            {/* Selection Tools */}
-                            <div className="px-2 flex flex-col gap-1">
-                                <ToolButton icon={MousePointer2} label="Select" active={activeTool === 'select'} onClick={() => setTool('select')} />
-                                <ToolButton icon={Hand} label="Pan" active={activeTool === 'pan'} onClick={() => setTool('pan')} />
-                                <ToolButton icon={Move3D} label="Transform" active={activeTool === 'transform'} onClick={() => { setTool('transform'); viewerRef.current?.toggleGizmo('position'); }} />
+                                    <ToolSwitch
+                                        icon={Move3D}
+                                        label="Move Gizmo"
+                                        checked={isMoveEnabled}
+                                        onCheckedChange={(c) => { setIsMoveEnabled(c); viewerRef.current?.toggleGizmo('position'); }}
+                                    />
+                                    <ToolSwitch
+                                        icon={RotateCw}
+                                        label="Rotate Gizmo"
+                                        checked={isRotateEnabled}
+                                        onCheckedChange={(c) => { setIsRotateEnabled(c); viewerRef.current?.toggleGizmo('rotation'); }}
+                                    />
+                                    <ToolSwitch
+                                        icon={Maximize2}
+                                        label="Scale Gizmo"
+                                        checked={isScaleEnabled}
+                                        onCheckedChange={(c) => { setIsScaleEnabled(c); viewerRef.current?.toggleGizmo('scale'); }}
+                                    />
+                                </SidebarSection>
+
+                                {/* === SCENE SECTION === */}
+                                <SidebarSection title="Scene" icon={Box}>
+                                    <ToolSwitch
+                                        icon={Grid3X3}
+                                        label="Show Grid"
+                                        checked={showGrid}
+                                        onCheckedChange={(c) => { setShowGrid(c); viewerRef.current?.toggleGrid(); }}
+                                    />
+                                    <ToolSwitch
+                                        icon={Axis3D}
+                                        label="Show Axes"
+                                        checked={showAxes}
+                                        onCheckedChange={(c) => { setShowAxes(c); viewerRef.current?.toggleAxes(); }}
+                                    />
+                                    <ToolSwitch
+                                        icon={Square}
+                                        label="Show Ground"
+                                        checked={showGround}
+                                        onCheckedChange={(c) => { setShowGround(c); viewerRef.current?.toggleGround(); }}
+                                    />
+                                </SidebarSection>
+
+                                {/* === VIEW SECTION === */}
+                                <SidebarSection title="View" icon={Eye}>
+                                    <ToolButton icon={Focus} label="Frame Model" onClick={() => viewerRef.current?.frameModel()} />
+                                    <ToolButton icon={Crosshair} label="Center View" onClick={() => viewerRef.current?.resetView()} />
+                                </SidebarSection>
+
+                                {/* === HISTORY SECTION === */}
+                                <SidebarSection title="History" icon={History} defaultOpen={false}>
+                                    <ToolButton icon={Undo} label="Undo Action" disabled />
+                                    <ToolButton icon={Redo} label="Redo Action" disabled />
+                                </SidebarSection>
+
+                                {/* === LIBRARY SECTION === */}
+                                <SidebarSection title="Library" icon={FolderOpen}>
+                                    <ToolButton icon={Boxes} label="Browse Models" onClick={() => setIsLibraryOpen(true)} />
+                                    <ToolButton icon={Star} label="Saved Favorites" onClick={() => { setLibraryTab('favorites'); setIsLibraryOpen(true); }} />
+                                </SidebarSection>
+
+                                {/* === DEVICE SIMULATION === */}
+                                <SidebarSection title="Device Preview" icon={Monitor} defaultOpen={false}>
+                                    <ToolButton icon={Monitor} label="Desktop" active={deviceMode === 'desktop'} onClick={() => setDeviceMode('desktop')} />
+                                    <ToolButton icon={Tablet} label="Tablet" active={deviceMode === 'tablet'} onClick={() => setDeviceMode('tablet')} />
+                                    <ToolButton icon={Smartphone} label="Mobile" active={deviceMode === 'mobile'} onClick={() => setDeviceMode('mobile')} />
+                                </SidebarSection>
                             </div>
-                            <ToolDivider />
 
-                            {/* History */}
-                            <div className="px-2 flex flex-col gap-1">
-                                <ToolButton icon={Undo} label="Undo" disabled />
-                                <ToolButton icon={Redo} label="Redo" disabled />
-                                <ToolButton icon={History} label="History" />
-                            </div>
-                            <ToolDivider />
-
-                            {/* View */}
-                            <div className="px-2 flex flex-col gap-1">
-                                <ToolButton icon={Focus} label="Frame Model" onClick={() => viewerRef.current?.frameModel()} />
-                                <ToolButton icon={Crosshair} label="Center" onClick={() => viewerRef.current?.resetView()} />
-                            </div>
-                            <ToolDivider />
-
-                            {/* Scene Elements */}
-                            <div className="px-2 flex flex-col gap-1">
-                                <ToolButton icon={Grid3X3} label="Toggle Grid" active={showGrid} onClick={() => { setShowGrid(!showGrid); viewerRef.current?.toggleGrid(); }} />
-                                <ToolButton icon={Axis3D} label="Toggle Axes" active={showAxes} onClick={() => { setShowAxes(!showAxes); viewerRef.current?.toggleAxes(); }} />
-                                <ToolButton icon={Square} label="Toggle Ground" active={showGround} onClick={() => { setShowGround(!showGround); viewerRef.current?.toggleGround(); }} />
-                            </div>
-                            <ToolDivider />
-
-                            {/* Samples */}
-                            <div className="px-2 flex flex-col gap-1">
-                                <ToolButton icon={Boxes} label="Model Library" onClick={() => setIsLibraryOpen(true)} />
-                                <ToolButton icon={Star} label="Favorites" onClick={() => { setLibraryTab('favorites'); setIsLibraryOpen(true); }} />
-                            </div>
-
-                            <div className="flex-1" />
-
-                            {/* Bottom Actions */}
-                            <div className="px-2 flex flex-col gap-1">
-                                <ToolButton icon={Settings} label="Settings" onClick={() => setIsSettingsOpen(!isSettingsOpen)} />
-                                <ToolButton icon={HelpCircle} label="Help" onClick={() => setIsHelpOpen(!isHelpOpen)} />
+                            {/* Fixed Bottom Footer */}
+                            <div className="p-3 border-t border-border/40 bg-muted/20">
+                                <ToolButton icon={Settings} label="Preferences" onClick={() => setIsSettingsOpen(!isSettingsOpen)} />
                             </div>
                         </motion.div>
                     )}
                 </AnimatePresence>
 
-                {/* Toggle Left Sidebar */}
                 {uploadedModel && (
                     <button
                         onClick={() => setLeftSidebarOpen(!leftSidebarOpen)}
-                        className="absolute left-0 top-1/2 -translate-y-1/2 z-30 bg-background/80 backdrop-blur-xl border border-border/50 rounded-r-lg p-1 hover:bg-muted transition-colors"
-                        style={{ left: leftSidebarOpen ? '56px' : '0' }}
+                        className={cn(
+                            "absolute top-1/2 -translate-y-1/2 z-30 bg-background/80 backdrop-blur-xl border border-border/50 p-1.5 hover:bg-muted transition-all shadow-lg",
+                            leftSidebarOpen ? "hidden" : "left-4 rounded-full"
+                        )}
                     >
-                        {leftSidebarOpen ? <PanelLeftClose className="w-3 h-3" /> : <PanelLeftOpen className="w-3 h-3" />}
+                        <PanelLeftOpen className="w-4 h-4" />
                     </button>
                 )}
 
@@ -623,7 +773,7 @@ export default function StudioPage() {
 
                                 <div className="flex-1 relative">
                                     {/* Model Name Badge */}
-                                    <div className="absolute top-4 left-4 z-20 flex items-center gap-2 bg-background/80 backdrop-blur-xl rounded-full px-3 py-1.5 border border-border/50 shadow-lg pointer-events-none">
+                                    <div className="absolute top-4 left-24 z-20 flex items-center gap-2 bg-background/80 backdrop-blur-xl rounded-full px-3 py-1.5 border border-border/50 shadow-lg pointer-events-none">
                                         <Box className="w-3.5 h-3.5 text-primary" />
                                         <span className="text-xs font-medium truncate max-w-[150px]">
                                             {uploadedModel.name}
@@ -718,71 +868,83 @@ export default function StudioPage() {
                 <AnimatePresence>
                     {uploadedModel && rightSidebarOpen && (
                         <motion.div
-                            initial={{ x: 60, opacity: 0 }}
-                            animate={{ x: 0, opacity: 1 }}
-                            exit={{ x: 60, opacity: 0 }}
-                            className="w-14 bg-background/80 backdrop-blur-xl border-l border-border/50 flex flex-col py-2 z-20 shrink-0"
+                            initial={{ x: 20, opacity: 0 }}
+                            animate={{ opacity: 1, x: 0 }}
+                            exit={{ x: 20, opacity: 0 }}
+                            className="absolute right-4 top-4 bottom-4 w-60 bg-background/95 backdrop-blur-xl border border-border/50 rounded-2xl shadow-2xl flex flex-col z-40 overflow-hidden"
                         >
-                            {/* Close/Clear */}
-                            <div className="px-2 flex flex-col gap-1">
-                                <ToolButton icon={X} label="Close Model" onClick={clearModel} />
-                            </div>
-                            <ToolDivider />
+                            {/* Scrollable Content */}
+                            <div className="flex-1 overflow-y-auto scrollbar-thin scrollbar-thumb-muted-foreground/20 hover:scrollbar-thumb-muted-foreground/40">
 
-                            {/* Camera Controls */}
-                            <div className="px-2 flex flex-col gap-1">
-                                <ToolButton icon={ZoomIn} label="Zoom In" onClick={() => viewerRef.current?.zoomIn()} />
-                                <ToolButton icon={ZoomOut} label="Zoom Out" onClick={() => viewerRef.current?.zoomOut()} />
-                                <ToolButton icon={RotateCcw} label="Reset View" onClick={() => viewerRef.current?.resetView()} />
-                                <ToolButton icon={isAutoRotating ? Pause : Play} label="Auto Rotate" active={isAutoRotating} onClick={() => { setIsAutoRotating(!isAutoRotating); viewerRef.current?.toggleAutoRotate(); }} />
-                            </div>
-                            <ToolDivider />
+                                {/* === MODEL SECTION === */}
+                                <SidebarSection title="Model" icon={Box}>
+                                    <ToolButton icon={Info} label="Model Information" />
+                                    <ToolButton icon={X} label="Close / Remove" onClick={clearModel} />
+                                </SidebarSection>
 
-                            {/* View Modes */}
-                            <div className="px-2 flex flex-col gap-1">
-                                <ToolButton icon={Cuboid} label="Perspective/Ortho" active={!isPerspective} onClick={() => { setIsPerspective(!isPerspective); viewerRef.current?.togglePerspective(); }} />
-                                <ToolButton icon={Workflow} label="Wireframe" active={isWireframe} onClick={() => { setIsWireframe(!isWireframe); viewerRef.current?.toggleWireframe(); }} />
-                                <ToolButton icon={Layers} label="Double Sided" onClick={() => viewerRef.current?.toggleDoubleSided()} />
-                            </div>
-                            <ToolDivider />
+                                {/* === CAMERA SECTION === */}
+                                <SidebarSection title="Camera" icon={Camera}>
+                                    <ToolButton icon={ZoomIn} label="Zoom In" onClick={() => viewerRef.current?.zoomIn()} />
+                                    <ToolButton icon={ZoomOut} label="Zoom Out" onClick={() => viewerRef.current?.zoomOut()} />
+                                    <ToolButton icon={RotateCcw} label="Reset View" onClick={() => viewerRef.current?.resetView()} />
+                                    <ToolSwitch
+                                        icon={isAutoRotating ? Pause : Play}
+                                        label="Auto Rotate"
+                                        checked={isAutoRotating}
+                                        onCheckedChange={(c) => { setIsAutoRotating(c); viewerRef.current?.toggleAutoRotate(); }}
+                                    />
+                                </SidebarSection>
 
-                            {/* Lighting */}
-                            <div className="px-2 flex flex-col gap-1">
-                                <ToolButton icon={Sun} label="Bright Light" onClick={() => viewerRef.current?.setLightIntensity(1.5)} />
-                                <ToolButton icon={Lightbulb} label="Normal Light" onClick={() => viewerRef.current?.setLightIntensity(1)} />
-                            </div>
-                            <ToolDivider />
+                                {/* === APPEARNACE SECTION === */}
+                                <SidebarSection title="Appearance" icon={Sparkles}>
+                                    <ToolSwitch
+                                        icon={Cuboid}
+                                        label="Perspective View"
+                                        checked={isPerspective}
+                                        onCheckedChange={(c) => { setIsPerspective(c); viewerRef.current?.togglePerspective(); }}
+                                    />
+                                    <ToolSwitch
+                                        icon={Workflow}
+                                        label="Wireframe Mode"
+                                        checked={isWireframe}
+                                        onCheckedChange={(c) => { setIsWireframe(c); viewerRef.current?.toggleWireframe(); }}
+                                    />
+                                    <ToolSwitch
+                                        icon={Layers}
+                                        label="Double Sided"
+                                        checked={false} // Todo: track double sided state if needed
+                                        onCheckedChange={() => viewerRef.current?.toggleDoubleSided()}
+                                    />
+                                </SidebarSection>
 
-                            {/* Backgrounds */}
-                            <div className="px-2 flex flex-col gap-1">
-                                <ToolButton icon={Image} label="Studio BG" onClick={() => handleBgChange("#f3f4f6")} />
-                                <ToolButton icon={Circle} label="Dark BG" onClick={() => handleBgChange("#0f172a")} />
-                            </div>
-                            <ToolDivider />
+                                {/* === LIGHTING SECTION === */}
+                                <SidebarSection title="Lighting" icon={Sun}>
+                                    <ToolButton icon={Sun} label="Bright Studio" onClick={() => viewerRef.current?.setLightIntensity(1.5)} />
+                                    <ToolButton icon={Lightbulb} label="Normal Lighting" onClick={() => viewerRef.current?.setLightIntensity(1)} />
+                                    <ToolButton icon={SunDim} label="Dim Lighting" onClick={() => viewerRef.current?.setLightIntensity(0.5)} />
+                                </SidebarSection>
 
-                            {/* Export */}
-                            <div className="px-2 flex flex-col gap-1">
-                                <ToolButton icon={Download} label="Screenshot" onClick={() => viewerRef.current?.captureScreenshot()} />
-                                <ToolButton icon={Share2} label="Share" />
-                            </div>
-                            <ToolDivider />
+                                {/* === BACKGROUND SECTION === */}
+                                <SidebarSection title="Scene Colors" icon={Palette}>
+                                    <ToolButton icon={Image} label="Light Studio" onClick={() => handleBgChange("#f3f4f6")} />
+                                    <ToolButton icon={Circle} label="Deep Space" onClick={() => handleBgChange("#0f172a")} />
+                                </SidebarSection>
 
-                            {/* Fullscreen */}
-                            <div className="px-2 flex flex-col gap-1">
-                                <ToolButton
-                                    icon={isFullscreen ? Minimize2 : Maximize2}
-                                    label={isFullscreen ? "Exit Fullscreen" : "Fullscreen"}
-                                    onClick={() => setIsFullscreen(!isFullscreen)}
-                                />
-                            </div>
+                                {/* === EXPORT SECTION === */}
+                                <SidebarSection title="Export & Share" icon={Share2}>
+                                    <ToolButton icon={Download} label="Capture Screenshot" onClick={() => viewerRef.current?.captureScreenshot()} />
+                                    <ToolButton icon={Video} label="Record 360°" />
+                                    <ToolButton icon={Share2} label="Share Creation" />
+                                </SidebarSection>
 
-                            <div className="flex-1" />
-
-                            {/* Device Preview */}
-                            <div className="px-2 flex flex-col gap-1">
-                                <ToolButton icon={Monitor} label="Desktop View" active={deviceMode === 'desktop'} onClick={() => setDeviceMode('desktop')} />
-                                <ToolButton icon={Tablet} label="Tablet View" active={deviceMode === 'tablet'} onClick={() => setDeviceMode('tablet')} />
-                                <ToolButton icon={Smartphone} label="Mobile View" active={deviceMode === 'mobile'} onClick={() => setDeviceMode('mobile')} />
+                                {/* FULLSCREEN TOGGLE (Bottom of list) */}
+                                <SidebarSection title="Window" icon={Maximize2} defaultOpen={false}>
+                                    <ToolButton
+                                        icon={isFullscreen ? Minimize2 : Maximize2}
+                                        label={isFullscreen ? "Exit Fullscreen" : "Enter Fullscreen"}
+                                        onClick={() => setIsFullscreen(!isFullscreen)}
+                                    />
+                                </SidebarSection>
                             </div>
                         </motion.div>
                     )}
