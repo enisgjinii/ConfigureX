@@ -26,6 +26,7 @@ interface AuthContextType {
   login: (email: string, password: string) => Promise<void>;
   loginWithGoogle: () => Promise<void>;
   register: (email: string, password: string, name: string) => Promise<void>;
+  updateUserProfile: (name: string, photoURL?: string) => Promise<void>;
   logout: () => Promise<void>;
 }
 
@@ -66,13 +67,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser({ ...userCredential.user });
   };
 
+  const updateUserProfile = async (name: string, photoURL?: string) => {
+    if (auth.currentUser) {
+      await updateProfile(auth.currentUser, {
+        displayName: name,
+        photoURL: photoURL,
+      });
+      setUser({ ...auth.currentUser });
+    }
+  };
+
   const logout = async () => {
     await signOut(auth);
   };
 
   return (
     <AuthContext.Provider
-      value={{ user, isLoading, login, loginWithGoogle, register, logout }}
+      value={{ user, isLoading, login, loginWithGoogle, register, updateUserProfile, logout }}
     >
       {children}
     </AuthContext.Provider>

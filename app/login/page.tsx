@@ -35,7 +35,7 @@ export default function LoginPage() {
     try {
       await login(email, password);
       toast.success("Welcome back!");
-      router.push("/admin");
+      router.push("/studio");
     } catch (error: unknown) {
       const message =
         error instanceof Error ? error.message : "Invalid credentials";
@@ -50,7 +50,7 @@ export default function LoginPage() {
     try {
       await loginWithGoogle();
       toast.success("Welcome back!");
-      router.push("/admin");
+      router.push("/studio");
     } catch (error: unknown) {
       const message =
         error instanceof Error ? error.message : "Failed to login with Google";

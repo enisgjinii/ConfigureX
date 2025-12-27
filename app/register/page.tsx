@@ -59,8 +59,8 @@ export default function RegisterPage() {
         });
       }
 
-      toast.success("Account created! Redirecting to admin...");
-      router.push("/admin");
+      toast.success("Account created! Redirecting to studio...");
+      router.push("/studio");
     } catch (error: unknown) {
       const message =
         error instanceof Error ? error.message : "Failed to create account";
