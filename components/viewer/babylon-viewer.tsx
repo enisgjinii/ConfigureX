@@ -24,7 +24,7 @@ interface BabylonViewerProps {
   poster?: string;
   pluginExtension?: string;
   onEvents?: (
-    event: "layer-added" | "layer-removed" | "layer-selected",
+    event: "layer-added" | "layer-removed" | "layer-selected" | "mesh-selected",
     payload?: any,
   ) => void;
 }
@@ -84,6 +84,9 @@ export interface BabylonViewerRef {
   addGifLayer: (url: string) => void;
   removeLayer: (id: string) => void;
   selectLayer: (id: string) => void;
+  // Mesh/Part Interaction
+  setPartColor: (meshName: string, color: string) => void;
+  getMeshNames: () => string[];
   // UV Editor
   getKonvaStage: () => Konva.Stage | null;
   attachKonvaTo: (container: HTMLDivElement | null) => void;
@@ -397,6 +400,56 @@ export const BabylonViewer = forwardRef<BabylonViewerRef, BabylonViewerProps>(
       };
 
       updateMaterial(mainMeshRef.current);
+    }, []);
+
+    const updateMeshPartColor = useCallback((meshName: string, colorInput: string) => {
+      if (!sceneRef.current || !babylonRef.current) return;
+      
+      const BABYLON = babylonRef.current;
+      const r = Number.parseInt(colorInput.slice(1, 3), 16) / 255;
+      const g = Number.parseInt(colorInput.slice(3, 5), 16) / 255;
+      const b = Number.parseInt(colorInput.slice(5, 7), 16) / 255;
+
+      const updateMaterial = (mesh: any) => {
+        if (mesh.name === meshName || mesh.name.includes(meshName)) {
+          if (mesh.material) {
+            if (mesh.material.albedoColor) {
+              mesh.material.albedoColor = new BABYLON.Color3(r, g, b);
+            } else if (mesh.material.diffuseColor) {
+              mesh.material.diffuseColor = new BABYLON.Color3(r, g, b);
+            }
+          }
+        }
+        if (mesh.getChildren) {
+          mesh.getChildren().forEach((child: any) => updateMaterial(child));
+        }
+      };
+
+      // Search through all scene meshes
+      sceneRef.current.meshes.forEach((mesh: any) => {
+        updateMaterial(mesh);
+      });
+    }, []);
+
+    const getMeshNamesFromScene = useCallback(() => {
+      if (!sceneRef.current) return [];
+      
+      const meshNames: string[] = [];
+      sceneRef.current.meshes.forEach((mesh: any) => {
+        // Skip internal and helper meshes
+        if (
+          mesh.name &&
+          !mesh.name.startsWith("__") &&
+          mesh.name !== "ground" &&
+          mesh.name !== "grid" &&
+          mesh !== sceneRef.current?.activeCamera &&
+          mesh.isEnabled() &&
+          mesh.isVisible
+        ) {
+          meshNames.push(mesh.name);
+        }
+      });
+      return meshNames;
     }, []);
 
     const generateUvWireframe = (
@@ -1105,6 +1158,13 @@ export const BabylonViewer = forwardRef<BabylonViewerRef, BabylonViewerProps>(
       selectLayer: (id: string) => {
         selectLayerInKonva(id);
       },
+      // Mesh/Part Interaction
+      setPartColor: (meshName: string, color: string) => {
+        updateMeshPartColor(meshName, color);
+      },
+      getMeshNames: () => {
+        return getMeshNamesFromScene();
+      },
       getKonvaStage: () => {
         if (!stageRef.current) initKonva();
         return stageRef.current;
@@ -1218,6 +1278,38 @@ export const BabylonViewer = forwardRef<BabylonViewerRef, BabylonViewerProps>(
 
           scene.onPointerObservable.add((pointerInfo) => {
             if (pointerInfo.type === BABYLON.PointerEventTypes.POINTERDOWN) {
+              // Check for mesh part click
+              if (pointerInfo.pickInfo?.hit && pointerInfo.pickInfo.pickedMesh) {
+                const pickedMesh = pointerInfo.pickInfo.pickedMesh;
+                
+                // Only emit if it's not the main mesh (to avoid conflicts with layer selection)
+                if (pickedMesh !== mainMeshRef.current && pickedMesh.name && !pickedMesh.name.startsWith("__")) {
+                  const meshName = pickedMesh.name;
+                  
+                  // Get the current color of the mesh
+                  const material = pickedMesh.material as any;
+                  let currentColor = "#ffffff";
+                  
+                  if (material?.albedoColor) {
+                    const color = material.albedoColor;
+                    currentColor = `#${Math.round(color.r * 255).toString(16).padStart(2, "0")}${Math.round(color.g * 255).toString(16).padStart(2, "0")}${Math.round(color.b * 255).toString(16).padStart(2, "0")}`;
+                  } else if (material?.diffuseColor) {
+                    const color = material.diffuseColor;
+                    currentColor = `#${Math.round(color.r * 255).toString(16).padStart(2, "0")}${Math.round(color.g * 255).toString(16).padStart(2, "0")}${Math.round(color.b * 255).toString(16).padStart(2, "0")}`;
+                  }
+                  
+                  onEvents?.("mesh-selected", {
+                    meshName,
+                    currentColor,
+                    pickedPoint: pointerInfo.pickInfo.hit
+                      ? { x: pointerInfo.pickInfo.pickedPoint?.x, y: pointerInfo.pickInfo.pickedPoint?.y }
+                      : null,
+                  });
+                  return;
+                }
+              }
+
+              // Original layer selection logic
               if (
                 pointerInfo.pickInfo?.hit &&
                 pointerInfo.pickInfo.pickedMesh === mainMeshRef.current

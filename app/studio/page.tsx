@@ -109,6 +109,7 @@ import { BatchRenderPanel } from "@/components/studio/batch-render-panel";
 import { MaterialPresetsPanel } from "@/components/studio/material-presets-panel";
 import { LightingPresetsPanel } from "@/components/studio/lighting-presets-panel";
 import { CameraAnimationPanel } from "@/components/studio/camera-animation-panel";
+import { PartColorPopup } from "@/components/studio/part-color-popup";
 import { TierSwitcher } from "@/components/studio/tier-switcher";
 import { AnalyticsPanel } from "@/components/studio/analytics-panel";
 import { CollaborationPanel } from "@/components/studio/collaboration-panel";
@@ -477,6 +478,12 @@ function StudioContent() {
   const [isAnalyticsOpen, setIsAnalyticsOpen] = useState(false);
   const [isCollaborationOpen, setIsCollaborationOpen] = useState(false);
 
+  // Part color popup state
+  const [partColorPopup, setPartColorPopup] = useState<{
+    meshName: string;
+    currentColor: string;
+  } | null>(null);
+
   // === NEW FEATURE STATES ===
   const { isMobile, isTablet, breakpoint } = useMediaQuery();
   const isTouch = useIsTouchDevice();
@@ -747,7 +754,7 @@ function StudioContent() {
 
   const handleLayerEvents = useCallback(
     (
-      event: "layer-added" | "layer-removed" | "layer-selected",
+      event: "layer-added" | "layer-removed" | "layer-selected" | "mesh-selected",
       payload: any,
     ) => {
       if (event === "layer-added") {
@@ -756,6 +763,18 @@ function StudioContent() {
         setLayers((prev) => prev.filter((l) => l.id !== payload));
       } else if (event === "layer-selected") {
         // Highlight in UI if needed
+      } else if (event === "mesh-selected") {
+        // Handle part color popup
+        if (payload?.meshName) {
+          // Get canvas position for the popup - open in bottom right
+          const canvas = document.querySelector("canvas");
+          if (canvas) {
+            setPartColorPopup({
+              meshName: payload.meshName,
+              currentColor: payload.currentColor || "#ffffff",
+            });
+          }
+        }
       }
     },
     [],
@@ -1562,10 +1581,10 @@ function StudioContent() {
                 <AnimatePresence>
                   {isAITextureOpen && uploadedModel && (
                     <motion.div
-                      initial={{ opacity: 0, x: 20 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      exit={{ opacity: 0, x: 20 }}
-                      className="absolute top-4 right-4 z-30"
+                      initial={{ opacity: 0, y: 20 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: 20 }}
+                      className="absolute bottom-4 right-4 z-30"
                     >
                       <AITexturePanel
                         onApplyTexture={(url) => {
@@ -1608,10 +1627,10 @@ function StudioContent() {
                 <AnimatePresence>
                   {isHDRILibraryOpen && uploadedModel && (
                     <motion.div
-                      initial={{ opacity: 0, x: -20 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      exit={{ opacity: 0, x: -20 }}
-                      className="absolute top-4 left-4 z-30"
+                      initial={{ opacity: 0, y: 20 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: 20 }}
+                      className="absolute bottom-4 right-4 z-30"
                     >
                       <HDRILibraryPanel
                         onSelectHDRI={(hdriId) => {
@@ -1645,10 +1664,10 @@ function StudioContent() {
                 <AnimatePresence>
                   {isMaterialPresetsOpen && uploadedModel && (
                     <motion.div
-                      initial={{ opacity: 0, x: 20 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      exit={{ opacity: 0, x: 20 }}
-                      className="absolute top-20 right-4 z-30"
+                      initial={{ opacity: 0, y: 20 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: 20 }}
+                      className="absolute bottom-4 right-4 z-30"
                     >
                       <MaterialPresetsPanel
                         onApplyMaterial={(preset) => {
@@ -1672,10 +1691,10 @@ function StudioContent() {
                 <AnimatePresence>
                   {isLightingPresetsOpen && uploadedModel && (
                     <motion.div
-                      initial={{ opacity: 0, y: -20 }}
+                      initial={{ opacity: 0, y: 20 }}
                       animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -20 }}
-                      className="absolute top-4 left-1/2 -translate-x-1/2 z-30"
+                      exit={{ opacity: 0, y: 20 }}
+                      className="absolute bottom-4 right-4 z-30"
                     >
                       <LightingPresetsPanel
                         onApplyLighting={(preset) => {
@@ -1699,10 +1718,10 @@ function StudioContent() {
                 <AnimatePresence>
                   {isCameraAnimationOpen && uploadedModel && (
                     <motion.div
-                      initial={{ opacity: 0, x: -20 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      exit={{ opacity: 0, x: -20 }}
-                      className="absolute bottom-4 left-4 z-30"
+                      initial={{ opacity: 0, y: 20 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: 20 }}
+                      className="absolute bottom-4 right-4 z-30"
                     >
                       <CameraAnimationPanel
                         onPreview={(presetId) => {
@@ -1718,14 +1737,38 @@ function StudioContent() {
                   )}
                 </AnimatePresence>
 
+                {/* Part Color Popup */}
+                <AnimatePresence>
+                  {partColorPopup && (
+                    <motion.div
+                      initial={{ opacity: 0, y: 20 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: 20 }}
+                      className="absolute bottom-4 right-4 z-30"
+                    >
+                      <PartColorPopup
+                        partName={partColorPopup.meshName}
+                        currentColor={partColorPopup.currentColor}
+                        onColorChange={(color) => {
+                          viewerRef.current?.setPartColor?.(
+                            partColorPopup.meshName,
+                            color,
+                          );
+                        }}
+                        onClose={() => setPartColorPopup(null)}
+                      />
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+
                 {/* Analytics Panel */}
                 <AnimatePresence>
                   {isAnalyticsOpen && uploadedModel && (
                     <motion.div
-                      initial={{ opacity: 0, x: 20 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      exit={{ opacity: 0, x: 20 }}
-                      className="absolute top-16 right-4 z-30"
+                      initial={{ opacity: 0, y: 20 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: 20 }}
+                      className="absolute bottom-4 right-4 z-30"
                     >
                       <AnalyticsPanel
                         onClose={() => setIsAnalyticsOpen(false)}
@@ -1740,7 +1783,7 @@ function StudioContent() {
                       initial={{ opacity: 0, y: 20 }}
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: 20 }}
-                      className="absolute bottom-16 right-4 z-30"
+                      className="absolute bottom-4 right-4 z-30"
                     >
                       <CollaborationPanel
                         onClose={() => setIsCollaborationOpen(false)}
