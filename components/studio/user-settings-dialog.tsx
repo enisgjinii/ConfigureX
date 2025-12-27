@@ -444,21 +444,42 @@ export function UserSettingsDialog({
                                                     <Sparkles className="w-4 h-4" />
                                                     View Upgrade Options
                                                 </Button>
-                                                <Button
-                                                    variant="outline"
-                                                    size="sm"
-                                                    className="w-full gap-2 text-xs"
-                                                    onClick={async () => {
-                                                        if (isDemoMode) {
-                                                            toast.error("Sign in to sync subscription");
-                                                            return;
-                                                        }
-                                                        await syncSubscription?.();
-                                                    }}
-                                                >
-                                                    <CreditCard className="w-3 h-3" />
-                                                    Restore Purchases / Sync Status
-                                                </Button>
+
+                                                <div className="pt-2 border-t border-border/50">
+                                                    <Label className="text-[10px] text-muted-foreground mb-1.5 block">
+                                                        Trouble finding your subscription?
+                                                    </Label>
+                                                    <div className="flex gap-2">
+                                                        <Input
+                                                            placeholder="Payment Email (if different)"
+                                                            className="h-8 text-xs bg-background"
+                                                            id="sync-email-input"
+                                                        />
+                                                        <Button
+                                                            variant="outline"
+                                                            size="sm"
+                                                            className="h-8 px-3 shrink-0"
+                                                            onClick={async () => {
+                                                                if (isDemoMode) {
+                                                                    toast.error("Sign in to sync subscription");
+                                                                    return;
+                                                                }
+                                                                const emailInput = document.getElementById('sync-email-input') as HTMLInputElement;
+                                                                const altEmail = emailInput?.value?.trim();
+
+                                                                if (altEmail && !altEmail.includes('@')) {
+                                                                    toast.error("Please enter a valid email");
+                                                                    return;
+                                                                }
+
+                                                                await syncSubscription?.(altEmail || undefined);
+                                                            }}
+                                                        >
+                                                            <CreditCard className="w-3 h-3" />
+                                                            Sync
+                                                        </Button>
+                                                    </div>
+                                                </div>
                                             </div>
                                         </div>
                                     )}

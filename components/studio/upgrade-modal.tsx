@@ -16,6 +16,7 @@ import {
     getTierColorClass,
     useSubscription,
 } from "@/lib/subscription";
+import { useAuth } from "@/lib/auth-context";
 import { STRIPE_PRICES, getFormattedPrice } from "@/lib/stripe-config";
 import {
     Check,
@@ -62,6 +63,7 @@ export function UpgradeModal({
     requiredTier = "pro",
 }: UpgradeModalProps) {
     const { tier: currentTier, setTier } = useSubscription();
+    const { user } = useAuth();
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
@@ -88,6 +90,7 @@ export function UpgradeModal({
                 },
                 body: JSON.stringify({
                     tier: requiredTier,
+                    customerEmail: user?.email,
                 }),
             });
 

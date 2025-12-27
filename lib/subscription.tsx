@@ -179,7 +179,7 @@ interface SubscriptionContextValue {
     useCredits: (amount: number) => boolean;
     isLoading: boolean;
     isDemoMode: boolean;
-    syncSubscription?: () => Promise<boolean>;
+    syncSubscription?: (email?: string) => Promise<boolean>;
 }
 
 const SubscriptionContext = createContext<SubscriptionContextValue | null>(
@@ -297,15 +297,16 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
     };
 
     // Sync subscription from Stripe endpoint
-    const syncSubscription = async () => {
-        if (!user?.email) return false;
+    const syncSubscription = async (overrideEmail?: string) => {
+        const emailToSync = overrideEmail || user?.email;
+        if (!emailToSync) return false;
 
         try {
             setLoading(true);
             const response = await fetch('/api/stripe/sync', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ email: user.email })
+                body: JSON.stringify({ email: emailToSync })
             });
 
             const data = await response.json();
@@ -384,7 +385,7 @@ export function useSubscription() {
             useCredits: () => false,
             isLoading: false,
             isDemoMode: false,
-            syncSubscription: async () => false
+            syncSubscription: async (email?: string) => false
         };
     }
     return context;
