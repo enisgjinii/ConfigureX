@@ -16,6 +16,7 @@ import {
     getTierColorClass,
     useSubscription,
 } from "@/lib/subscription";
+import { STRIPE_PRICES, getFormattedPrice } from "@/lib/stripe-config";
 import {
     Check,
     Sparkles,
@@ -23,6 +24,7 @@ import {
     Crown,
     ArrowRight,
     X,
+    Loader2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
@@ -41,35 +43,9 @@ const TIER_FEATURES: Record<SubscriptionTier, string[]> = {
         "Basic Templates",
         "Community Support",
     ],
-    pro: [
-        "Unlimited Projects",
-        "4K Resolution Exports",
-        "Video Recording",
-        "Remove Watermark",
-        "AI Texture Credits (50/mo)",
-        "GLB/OBJ Export",
-        "Premium HDRI Library",
-        "Priority Email Support",
-    ],
-    business: [
-        "Everything in Pro",
-        "8K Resolution Exports",
-        "4K Video Export",
-        "Batch Rendering",
-        "Animation Timeline",
-        "Team Collaboration",
-        "API Access",
-        "Dedicated Support",
-    ],
-    enterprise: [
-        "Everything in Business",
-        "White Label Branding",
-        "Custom Domain",
-        "SSO/SAML Integration",
-        "On-premise Option",
-        "SLA Guarantee",
-        "Dedicated Account Manager",
-    ],
+    pro: [...STRIPE_PRICES.pro.features],
+    business: [...STRIPE_PRICES.business.features],
+    enterprise: [...STRIPE_PRICES.enterprise.features],
 };
 
 const TIER_ICONS: Record<SubscriptionTier, React.ElementType> = {
@@ -86,12 +62,64 @@ export function UpgradeModal({
     requiredTier = "pro",
 }: UpgradeModalProps) {
     const { tier: currentTier, setTier } = useSubscription();
+    const [isLoading, setIsLoading] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+
     const feature = featureId ? PREMIUM_FEATURES[featureId] : null;
     const tierInfo = TIER_INFO[requiredTier];
     const TierIcon = TIER_ICONS[requiredTier];
 
-    // For demo purposes - allow switching tiers
-    const handleUpgrade = () => {
+    // Get price from Stripe config
+    const stripePrice = requiredTier !== "free" ? STRIPE_PRICES[requiredTier as keyof typeof STRIPE_PRICES] : null;
+    const displayPrice = stripePrice ? getFormattedPrice(requiredTier as keyof typeof STRIPE_PRICES) : "Free";
+
+    // Handle real Stripe checkout
+    const handleStripeCheckout = async () => {
+        if (requiredTier === "free") return;
+
+        setIsLoading(true);
+        setError(null);
+
+        try {
+            const response = await fetch("/api/stripe/checkout", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify({
+                    tier: requiredTier,
+                }),
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.error || "Failed to create checkout session");
+            }
+
+            // Handle enterprise contact redirect
+            if (data.mode === "contact") {
+                window.location.href = data.redirectUrl;
+                return;
+            }
+
+            // Redirect to Stripe Checkout
+            if (data.url) {
+                window.location.href = data.url;
+            }
+        } catch (err: any) {
+            console.error("Checkout error:", err);
+            setError(err.message);
+
+            // Fallback to demo mode if Stripe fails
+            console.log("Falling back to demo mode");
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    // Demo mode upgrade (fallback)
+    const handleDemoUpgrade = () => {
         setTier(requiredTier);
         onOpenChange(false);
     };
@@ -169,10 +197,17 @@ export function UpgradeModal({
                         ))}
                     </div>
 
+                    {/* Error message */}
+                    {error && (
+                        <div className="mt-4 p-3 rounded-lg bg-red-500/10 border border-red-500/20 text-sm text-red-600">
+                            {error}
+                        </div>
+                    )}
+
                     {/* Pricing */}
                     <div className="mt-6 p-4 rounded-xl bg-muted/30 border border-border/50 flex items-center justify-between">
                         <div>
-                            <p className="text-2xl font-bold">{tierInfo.price}</p>
+                            <p className="text-2xl font-bold">{displayPrice}</p>
                             <p className="text-xs text-muted-foreground">
                                 Cancel anytime • 14-day free trial
                             </p>
@@ -183,18 +218,35 @@ export function UpgradeModal({
                                     Compare Plans
                                 </Button>
                             </Link>
-                            <Button onClick={handleUpgrade} className="gap-2">
-                                Upgrade Now
-                                <ArrowRight className="w-4 h-4" />
+                            <Button
+                                onClick={handleStripeCheckout}
+                                disabled={isLoading}
+                                className="gap-2"
+                            >
+                                {isLoading ? (
+                                    <>
+                                        <Loader2 className="w-4 h-4 animate-spin" />
+                                        Processing...
+                                    </>
+                                ) : (
+                                    <>
+                                        Upgrade Now
+                                        <ArrowRight className="w-4 h-4" />
+                                    </>
+                                )}
                             </Button>
                         </div>
                     </div>
 
-                    {/* Demo mode notice */}
-                    <p className="text-[10px] text-muted-foreground text-center mt-4">
-                        🎮 Demo Mode: Clicking "Upgrade Now" will unlock features for this
-                        session.
-                    </p>
+                    {/* Demo mode fallback */}
+                    <div className="mt-4 text-center">
+                        <button
+                            onClick={handleDemoUpgrade}
+                            className="text-[10px] text-muted-foreground hover:text-foreground transition-colors"
+                        >
+                            🎮 Try Demo Mode (unlock features for this session)
+                        </button>
+                    </div>
                 </div>
             </DialogContent>
         </Dialog>
