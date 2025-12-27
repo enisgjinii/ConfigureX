@@ -34,6 +34,27 @@ export async function POST(req: Request) {
     const { firstName, lastName, email, projectType, budget, details } =
       result.data;
 
+    // Save to Firestore
+    try {
+      // Dynamic import to avoid build-time static generation issues if any
+      const { db } = await import("@/lib/firebase");
+      const { collection, addDoc, serverTimestamp } = await import("firebase/firestore");
+
+      await addDoc(collection(db, "contacts"), {
+        firstName,
+        lastName,
+        email,
+        projectType,
+        budget,
+        details,
+        status: "unread",
+        createdAt: serverTimestamp(),
+      });
+    } catch (dbError) {
+      console.error("Failed to save contact to Firestore:", dbError);
+      // Continue to email sending even if DB save fails
+    }
+
     const resend = getResend();
 
     // Check if API key is present

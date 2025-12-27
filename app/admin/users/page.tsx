@@ -19,6 +19,9 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Card } from "@/components/ui/card";
 import {
     MoreHorizontal,
     Search,
@@ -26,10 +29,15 @@ import {
     ArrowUpDown,
     Check,
     CreditCard,
-    Shield
+    Shield,
+    Download,
+    Mail,
+    Ban,
+    CheckCircle,
+    UserPlus
 } from "lucide-react";
 import { db } from "@/lib/firebase";
-import { collection, getDocs, doc, updateDoc } from "firebase/firestore";
+import { collection, getDocs, doc, updateDoc, deleteDoc } from "firebase/firestore";
 import { TIER_INFO, SubscriptionTier } from "@/lib/subscription";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
@@ -41,9 +49,20 @@ interface AdminUser {
     credits: number;
     subscriptionStatus: string;
     stripeCustomerId?: string;
+    stripeSubscriptionId?: string;
     lastActive?: any;
     createdAt?: any;
 }
+
+const MODEL_LIMITS: Record<SubscriptionTier, string> = {
+    free: "3 Models",
+    pro: "Unlimited",
+    business: "Unlimited",
+    enterprise: "Unlimited"
+};
+
+type SortField = 'email' | 'tier' | 'credits' | 'createdAt';
+type SortOrder = 'asc' | 'desc';
 
 export default function UsersPage() {
     const [users, setUsers] = useState<AdminUser[]>([]);
@@ -51,6 +70,10 @@ export default function UsersPage() {
     const [isLoading, setIsLoading] = useState(true);
     const [searchQuery, setSearchQuery] = useState("");
     const [tierFilter, setTierFilter] = useState<SubscriptionTier | "all">("all");
+    const [statusFilter, setStatusFilter] = useState<string>("all");
+    const [selectedUsers, setSelectedUsers] = useState<Set<string>>(new Set());
+    const [sortField, setSortField] = useState<SortField>('createdAt');
+    const [sortOrder, setSortOrder] = useState<SortOrder>('desc');
 
     // Fetch users
     const fetchUsers = async () => {
@@ -68,6 +91,7 @@ export default function UsersPage() {
                     credits: typeof data.credits === "number" ? data.credits : 10,
                     subscriptionStatus: data.subscriptionStatus || "active",
                     stripeCustomerId: data.stripeCustomerId,
+                    stripeSubscriptionId: data.stripeSubscriptionId,
                     lastActive: data.lastActive,
                     createdAt: data.createdAt
                 });
@@ -106,8 +130,35 @@ export default function UsersPage() {
             result = result.filter(u => u.subscriptionTier === tierFilter);
         }
 
+        if (statusFilter !== "all") {
+            result = result.filter(u => u.subscriptionStatus === statusFilter);
+        }
+
+        // Sort
+        result = [...result].sort((a, b) => {
+            let aVal: any;
+            let bVal: any;
+
+            if (sortField === 'createdAt') {
+                aVal = a.createdAt?.toDate?.()?.getTime() || 0;
+                bVal = b.createdAt?.toDate?.()?.getTime() || 0;
+            } else if (sortField === 'tier') {
+                aVal = a.subscriptionTier;
+                bVal = b.subscriptionTier;
+            } else {
+                aVal = a[sortField];
+                bVal = b[sortField];
+            }
+
+            if (sortOrder === 'asc') {
+                return aVal > bVal ? 1 : -1;
+            } else {
+                return aVal < bVal ? 1 : -1;
+            }
+        });
+
         setFilteredUsers(result);
-    }, [users, searchQuery, tierFilter]);
+    }, [users, searchQuery, tierFilter, statusFilter, sortField, sortOrder]);
 
     // Handle tier update
     const handleUpdateTier = async (userId: string, newTier: SubscriptionTier) => {
@@ -116,11 +167,10 @@ export default function UsersPage() {
         try {
             await updateDoc(doc(db, "users", userId), {
                 subscriptionTier: newTier,
-                subscriptionStatus: 'active', // override status too
+                subscriptionStatus: 'active',
                 lastAdminUpdate: new Date()
             });
 
-            // Optimistic update
             setUsers(users.map(u =>
                 u.id === userId ? { ...u, subscriptionTier: newTier } : u
             ));
@@ -129,6 +179,57 @@ export default function UsersPage() {
         } catch (error) {
             console.error("Update error:", error);
             toast.error("Failed to update user tier");
+        }
+    };
+
+    // Export to CSV
+    const handleExport = () => {
+        const csvHeaders = "Email,Tier,Status,Credits,Created At,Stripe Customer ID\n";
+        const csvData = filteredUsers.map(u => 
+            `${u.email},${u.subscriptionTier},${u.subscriptionStatus},${u.credits},${u.createdAt?.toDate?.().toLocaleDateString() || 'N/A'},${u.stripeCustomerId || 'N/A'}`
+        ).join('\n');
+        
+        const blob = new Blob([csvHeaders + csvData], { type: 'text/csv' });
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `users-export-${new Date().toISOString().split('T')[0]}.csv`;
+        a.click();
+        toast.success('Users exported successfully');
+    };
+
+    // Bulk actions
+    const handleSelectAll = () => {
+        if (selectedUsers.size === filteredUsers.length) {
+            setSelectedUsers(new Set());
+        } else {
+            setSelectedUsers(new Set(filteredUsers.map(u => u.id)));
+        }
+    };
+
+    const handleBulkTierUpdate = async (newTier: SubscriptionTier) => {
+        if (selectedUsers.size === 0) {
+            toast.error("No users selected");
+            return;
+        }
+
+        if (!confirm(`Update ${selectedUsers.size} users to ${newTier.toUpperCase()}?`)) return;
+
+        try {
+            const promises = Array.from(selectedUsers).map(userId =>
+                updateDoc(doc(db, "users", userId), {
+                    subscriptionTier: newTier,
+                    lastAdminUpdate: new Date()
+                })
+            );
+
+            await Promise.all(promises);
+            await fetchUsers();
+            setSelectedUsers(new Set());
+            toast.success(`Updated ${selectedUsers.size} users`);
+        } catch (error) {
+            console.error("Bulk update error:", error);
+            toast.error("Failed to update users");
         }
     };
 
@@ -141,10 +242,57 @@ export default function UsersPage() {
                         Manage user accounts and subscriptions
                     </p>
                 </div>
-                <Button onClick={fetchUsers} variant="outline" size="sm">
-                    Refresh List
-                </Button>
+                <div className="flex gap-2">
+                    <Button onClick={handleExport} variant="outline" size="sm">
+                        <Download className="h-4 w-4 mr-2" />
+                        Export CSV
+                    </Button>
+                    <Button onClick={fetchUsers} variant="outline" size="sm">
+                        Refresh
+                    </Button>
+                </div>
             </div>
+
+            {/* Bulk Actions Bar */}
+            {selectedUsers.size > 0 && (
+                <Card className="p-4 bg-primary/5 border-primary/20">
+                    <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-3">
+                            <Badge variant="secondary">{selectedUsers.size} selected</Badge>
+                            <Button 
+                                size="sm" 
+                                variant="outline"
+                                onClick={() => setSelectedUsers(new Set())}
+                            >
+                                Clear
+                            </Button>
+                        </div>
+                        <div className="flex gap-2">
+                            <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                    <Button size="sm" variant="default">
+                                        Bulk Update Tier
+                                    </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent>
+                                    <DropdownMenuItem onClick={() => handleBulkTierUpdate('free')}>
+                                        Set to Free
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem onClick={() => handleBulkTierUpdate('pro')}>
+                                        Set to Pro
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem onClick={() => handleBulkTierUpdate('business')}>
+                                        Set to Business
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem onClick={() => handleBulkTierUpdate('enterprise')}>
+                                        Set to Enterprise
+                                    </DropdownMenuItem>
+                                </DropdownMenuContent>
+                            </DropdownMenu>
+                        </div>
+                    </div>
+                </Card>
+            )}
 
             {/* Filters */}
             <div className="flex flex-col sm:flex-row gap-4 items-center">
@@ -169,6 +317,16 @@ export default function UsersPage() {
                         <option value="business">Business</option>
                         <option value="enterprise">Enterprise</option>
                     </select>
+                    <select
+                        className="h-10 px-3 py-2 rounded-md border border-input bg-background text-sm ring-offset-background disabled:cursor-not-allowed disabled:opacity-50"
+                        value={statusFilter}
+                        onChange={(e) => setStatusFilter(e.target.value)}
+                    >
+                        <option value="all">All Status</option>
+                        <option value="active">Active</option>
+                        <option value="canceled">Canceled</option>
+                        <option value="past_due">Past Due</option>
+                    </select>
                 </div>
             </div>
 
@@ -177,8 +335,15 @@ export default function UsersPage() {
                 <Table>
                     <TableHeader>
                         <TableRow>
-                            <TableHead>Email / ID</TableHead>
-                            <TableHead>Current Tier</TableHead>
+                            <TableHead className="w-12">
+                                <Checkbox
+                                    checked={selectedUsers.size === filteredUsers.length && filteredUsers.length > 0}
+                                    onCheckedChange={handleSelectAll}
+                                />
+                            </TableHead>
+                            <TableHead>User Identification</TableHead>
+                            <TableHead>Stripe Plan</TableHead>
+                            <TableHead>Model Access</TableHead>
                             <TableHead>Credits</TableHead>
                             <TableHead>Status</TableHead>
                             <TableHead className="text-right">Actions</TableHead>
@@ -187,13 +352,13 @@ export default function UsersPage() {
                     <TableBody>
                         {isLoading ? (
                             <TableRow>
-                                <TableCell colSpan={5} className="h-24 text-center text-muted-foreground">
+                                <TableCell colSpan={7} className="h-24 text-center text-muted-foreground">
                                     Loading users...
                                 </TableCell>
                             </TableRow>
                         ) : filteredUsers.length === 0 ? (
                             <TableRow>
-                                <TableCell colSpan={5} className="h-24 text-center text-muted-foreground">
+                                <TableCell colSpan={7} className="h-24 text-center text-muted-foreground">
                                     No users found matching your filters.
                                 </TableCell>
                             </TableRow>
@@ -201,27 +366,61 @@ export default function UsersPage() {
                             filteredUsers.map((user) => (
                                 <TableRow key={user.id}>
                                     <TableCell>
+                                        <Checkbox
+                                            checked={selectedUsers.has(user.id)}
+                                            onCheckedChange={(checked) => {
+                                                const newSelected = new Set(selectedUsers);
+                                                if (checked) {
+                                                    newSelected.add(user.id);
+                                                } else {
+                                                    newSelected.delete(user.id);
+                                                }
+                                                setSelectedUsers(newSelected);
+                                            }}
+                                        />
+                                    </TableCell>
+                                    <TableCell>
                                         <div className="flex flex-col">
                                             <span className="font-medium">{user.email}</span>
-                                            <span className="text-[10px] text-muted-foreground font-mono">{user.id}</span>
+                                            <span className="text-[10px] text-muted-foreground font-mono" title={user.id}>
+                                                ID: {user.id.slice(0, 8)}...
+                                            </span>
+                                            {user.stripeCustomerId && (
+                                                <span className="text-[10px] text-blue-500 font-mono mt-0.5" title={user.stripeCustomerId}>
+                                                    Stripe: {user.stripeCustomerId.slice(0, 8)}...
+                                                </span>
+                                            )}
                                         </div>
                                     </TableCell>
                                     <TableCell>
-                                        <div className={cn(
-                                            "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold w-fit",
-                                            user.subscriptionTier === "free" && "bg-secondary text-secondary-foreground",
-                                            user.subscriptionTier === "pro" && "bg-blue-500/10 text-blue-500",
-                                            user.subscriptionTier === "business" && "bg-purple-500/10 text-purple-500",
-                                            user.subscriptionTier === "enterprise" && "bg-amber-500/10 text-amber-500",
-                                        )}>
-                                            {TIER_INFO[user.subscriptionTier].name}
+                                        <div className="flex flex-col gap-1">
+                                            <div className={cn(
+                                                "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold w-fit",
+                                                user.subscriptionTier === "free" && "bg-secondary text-secondary-foreground",
+                                                user.subscriptionTier === "pro" && "bg-blue-500/10 text-blue-500",
+                                                user.subscriptionTier === "business" && "bg-purple-500/10 text-purple-500",
+                                                user.subscriptionTier === "enterprise" && "bg-amber-500/10 text-amber-500",
+                                            )}>
+                                                {TIER_INFO[user.subscriptionTier].name}
+                                            </div>
+                                            {user.stripeSubscriptionId && (
+                                                <span className="text-[10px] text-muted-foreground font-mono">
+                                                    Sub: {user.stripeSubscriptionId.slice(0, 8)}...
+                                                </span>
+                                            )}
+                                        </div>
+                                    </TableCell>
+                                    <TableCell>
+                                        <div className="flex items-center gap-1.5 font-medium">
+                                            <Shield className={cn("w-3.5 h-3.5", user.subscriptionTier === 'free' ? "text-muted-foreground" : "text-green-500")} />
+                                            {MODEL_LIMITS[user.subscriptionTier]}
                                         </div>
                                     </TableCell>
                                     <TableCell>{user.credits}</TableCell>
                                     <TableCell>
                                         <span className={cn(
-                                            "text-xs capitalize",
-                                            user.subscriptionStatus === 'active' ? "text-green-500" : "text-muted-foreground"
+                                            "text-xs capitalize px-2 py-0.5 rounded-full",
+                                            user.subscriptionStatus === 'active' ? "bg-green-500/10 text-green-500" : "bg-gray-100 text-gray-500"
                                         )}>
                                             {user.subscriptionStatus}
                                         </span>
@@ -238,6 +437,9 @@ export default function UsersPage() {
                                                 <DropdownMenuLabel>Actions</DropdownMenuLabel>
                                                 <DropdownMenuItem onClick={() => navigator.clipboard.writeText(user.id)}>
                                                     Copy User ID
+                                                </DropdownMenuItem>
+                                                <DropdownMenuItem onClick={() => navigator.clipboard.writeText(user.email)}>
+                                                    Copy Email
                                                 </DropdownMenuItem>
                                                 <DropdownMenuSeparator />
                                                 <DropdownMenuLabel>Change Tier</DropdownMenuLabel>
@@ -263,8 +465,16 @@ export default function UsersPage() {
                 </Table>
             </div>
 
-            <div className="text-xs text-muted-foreground text-center">
-                Showing {filteredUsers.length} of {users.length} users
+            <div className="flex items-center justify-between text-xs text-muted-foreground">
+                <div>
+                    Showing {filteredUsers.length} of {users.length} users
+                    {selectedUsers.size > 0 && <span className="ml-2">({selectedUsers.size} selected)</span>}
+                </div>
+                <div className="flex items-center gap-4">
+                    <span>Free: {users.filter(u => u.subscriptionTier === 'free').length}</span>
+                    <span>Pro: {users.filter(u => u.subscriptionTier === 'pro').length}</span>
+                    <span>Business: {users.filter(u => u.subscriptionTier === 'business').length}</span>
+                </div>
             </div>
         </div>
     );

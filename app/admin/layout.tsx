@@ -14,7 +14,8 @@ import {
     LogOut,
     ChevronLeft,
     Loader2,
-    Shield
+    Shield,
+    BarChart3
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -37,6 +38,8 @@ const navItems = [
     { href: "/admin/plans", icon: CreditCard, label: "Plans & Billing" },
     { href: "/admin/models", icon: Box, label: "Models" },
     { href: "/admin/contacts", icon: MessageSquare, label: "Contacts" },
+    { href: "/admin/analytics", icon: BarChart3, label: "Analytics" },
+    { href: "/admin/settings", icon: Settings, label: "Settings" },
 ];
 
 export default function AdminLayout({ children }: AdminLayoutProps) {
