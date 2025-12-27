@@ -10,7 +10,7 @@ export default function AboutPage() {
       <div className="max-w-4xl mx-auto">
         <FadeIn>
           <h1 className="text-5xl font-bold mb-8">
-            We're on a mission to democratize 3D.
+            We&apos;re on a mission to democratize 3D.
           </h1>
           <p className="text-xl text-muted-foreground mb-12 leading-relaxed">
             ConfigureX was founded in 2024 with a simple belief: every
@@ -25,7 +25,7 @@ export default function AboutPage() {
             <div className="p-8 rounded-2xl bg-secondary/10 border border-primary/10">
               <h3 className="text-2xl font-bold mb-4">Innovation First</h3>
               <p className="text-muted-foreground">
-                We push the boundaries of what's possible in the browser,
+                We push the boundaries of what&apos;s possible in the browser,
                 leveraging WebGL and WebGPU.
               </p>
             </div>

@@ -101,7 +101,7 @@ export default function ContactPage() {
       <div className="max-w-6xl mx-auto grid md:grid-cols-2 gap-12 relative z-10">
         <FadeIn>
           <h1 className="text-5xl font-bold mb-6 tracking-tight">
-            Let's build something{" "}
+            Let&apos;s build something{" "}
             <span className="text-primary">extraordinary</span>
           </h1>
           <p className="text-xl text-muted-foreground mb-12 leading-relaxed">
@@ -244,7 +244,7 @@ export default function ContactPage() {
             <CardHeader>
               <CardTitle className="text-2xl">Request a Quote</CardTitle>
               <CardDescription>
-                Tell me about your project and I'll get back to you with an
+                Tell me about your project and I&apos;ll get back to you with an
                 estimate within 24 hours.
               </CardDescription>
             </CardHeader>

@@ -39,7 +39,7 @@ export default function CareersPage() {
         <FadeIn>
           <div className="text-center mb-20">
             <Badge className="mb-4 bg-primary/10 text-primary hover:bg-primary/20 transition-colors">
-              We're Hiring
+              We&apos;re Hiring
             </Badge>
             <h1 className="text-5xl font-bold mb-6">Join the Revolution</h1>
             <p className="text-xl text-muted-foreground max-w-2xl mx-auto">

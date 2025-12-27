@@ -47,7 +47,7 @@ import {
   Pause,
   SunDim,
   Lightbulb,
-  Image,
+  Image as ImageIcon,
   Palette,
   Ruler,
   Info,
@@ -479,7 +479,7 @@ export default function StudioPage() {
     viewerRef.current?.setModelColor(color);
   };
 
-  const handleLayerEvents = (
+  const handleLayerEvents = useCallback((
     event: "layer-added" | "layer-removed" | "layer-selected",
     payload: any,
   ) => {
@@ -490,7 +490,7 @@ export default function StudioPage() {
     } else if (event === "layer-selected") {
       // Highlight in UI if needed
     }
-  };
+  }, []);
 
   const handleGifUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -605,7 +605,7 @@ export default function StudioPage() {
   };
 
   // Virtual Try-On Handler
-  const handlePoseUpdate = (data: {
+  const handlePoseUpdate = useCallback((data: {
     x: number;
     y: number;
     scale: number;
@@ -616,7 +616,7 @@ export default function StudioPage() {
       viewerRef.current.setMeshScaling(data.scale, data.scale, data.scale);
       // viewerRef.current.setMeshRotation(0, 0, data.rotation); // Maybe?
     }
-  };
+  }, []);
 
   const toggleTryOn = () => {
     const newState = !isTryOnActive;
@@ -751,7 +751,7 @@ export default function StudioPage() {
                           onClick={handleAddText}
                         />
                         <ToolButton
-                          icon={Image}
+                          icon={ImageIcon}
                           label="Add Image"
                           onClick={() => imageInputRef.current?.click()}
                         />
@@ -994,11 +994,11 @@ export default function StudioPage() {
                       className={cn(
                         "relative shadow-2xl transition-all duration-500 bg-background overflow-hidden flex flex-col",
                         deviceMode === "desktop" &&
-                          "w-full h-full rounded-none border-0",
+                        "w-full h-full rounded-none border-0",
                         deviceMode === "tablet" &&
-                          "w-[768px] h-[1024px] max-h-full rounded-[24px] border-8 border-gray-800",
+                        "w-[768px] h-[1024px] max-h-full rounded-[24px] border-8 border-gray-800",
                         deviceMode === "mobile" &&
-                          "w-[375px] h-[812px] max-h-full rounded-[40px] border-8 border-gray-800",
+                        "w-[375px] h-[812px] max-h-full rounded-[40px] border-8 border-gray-800",
                       )}
                     >
                       {/* StatusBar for Mobile/Tablet */}
@@ -1078,7 +1078,7 @@ export default function StudioPage() {
                                   className="h-7 w-7"
                                   onClick={() => imageInputRef.current?.click()}
                                 >
-                                  <Image className="w-4 h-4" />
+                                  <ImageIcon className="w-4 h-4" />
                                 </Button>
                               </TooltipTrigger>
                               <TooltipContent>Add Image</TooltipContent>
@@ -1393,7 +1393,7 @@ export default function StudioPage() {
                         {/* === BACKGROUND SECTION === */}
                         <SidebarSection title="Scene Colors" icon={Palette}>
                           <ToolButton
-                            icon={Image}
+                            icon={ImageIcon}
                             label="Light Studio"
                             onClick={() => handleBgChange("#f3f4f6")}
                           />

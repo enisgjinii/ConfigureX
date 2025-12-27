@@ -327,8 +327,8 @@ export default function PortfolioPage() {
                   Have a project in mind?
                 </h2>
                 <p className="text-muted-foreground mb-8 max-w-xl mx-auto">
-                  I'm currently available for freelance work and new
-                  opportunities. Let's discuss how we can build something
+                  I&apos;m currently available for freelance work and new
+                  opportunities. Let&apos;s discuss how we can build something
                   amazing together.
                 </p>
                 <Link href="/contact">

@@ -192,87 +192,7 @@ export const BabylonViewer = forwardRef<BabylonViewerRef, BabylonViewerProps>(
       stage.draw();
     }, []);
 
-    const refreshUvEditorBackground = (container: HTMLDivElement | null) => {
-      if (!container) return;
-      konvaContainerRef.current = container;
-      initKonva(container);
 
-      // Delay a bit so Babylon buffers are ready (important for remote/library models)
-      setTimeout(() => {
-        if (!layerRef.current || !babylonRef.current) return;
-
-        // Clear previous background + placeholders so model switches refresh the UV map
-        const children = layerRef.current.getChildren();
-        for (const node of children) {
-          const isBg = node.getAttr("isBackground") === true;
-          const isPlaceholder = node.getAttr("isPlaceholder") === true;
-          if (isBg || isPlaceholder) {
-            node.destroy();
-          }
-        }
-
-        const uvMapUrl = findModelTexture({ forceGenerate: true });
-
-        const loadUvMapBackground = (url: string | null) => {
-          if (!url || typeof url !== "string" || !url.startsWith("data:"))
-            return false;
-
-          const img = new Image();
-          img.onload = () => {
-            if (!layerRef.current) return;
-
-            const bgImage = new Konva.Image({ image: img, x: 0, y: 0 });
-            bgImage.width(1024);
-            bgImage.height(1024);
-            bgImage.setAttr("isBackground", true);
-            bgImage.listening(false);
-            layerRef.current.add(bgImage);
-            bgImage.moveToBottom();
-            layerRef.current.draw();
-          };
-          img.onerror = (err) => {
-            console.error("UV map image failed to load:", err);
-          };
-          img.src = url;
-          return true;
-        };
-
-        const loaded = loadUvMapBackground(uvMapUrl);
-        if (!loaded) {
-          // Fallback placeholder
-          const placeholder = new Konva.Rect({
-            x: 0,
-            y: 0,
-            width: 1024,
-            height: 1024,
-            fill: "#eeeeee",
-          });
-          placeholder.setAttr("isBackground", true);
-          placeholder.setAttr("isPlaceholder", true);
-          placeholder.listening(false);
-          layerRef.current.add(placeholder);
-          placeholder.moveToBottom();
-
-          const text = new Konva.Text({
-            x: 512,
-            y: 512,
-            text: "No UV Data Available",
-            fontSize: 48,
-            fontFamily: "Arial",
-            fill: "#999",
-            align: "center",
-          });
-          text.offsetX(text.width() / 2);
-          text.offsetY(text.height() / 2);
-          text.setAttr("isPlaceholder", true);
-          text.listening(false);
-          layerRef.current.add(text);
-          text.moveToBottom();
-
-          layerRef.current.draw();
-        }
-      }, 200);
-    };
 
     const addKonvaNode = (
       node: Konva.Node,
@@ -681,6 +601,88 @@ export const BabylonViewer = forwardRef<BabylonViewerRef, BabylonViewerProps>(
       [],
     );
 
+    const refreshUvEditorBackground = useCallback((container: HTMLDivElement | null) => {
+      if (!container) return;
+      konvaContainerRef.current = container;
+      initKonva(container);
+
+      // Delay a bit so Babylon buffers are ready (important for remote/library models)
+      setTimeout(() => {
+        if (!layerRef.current || !babylonRef.current) return;
+
+        // Clear previous background + placeholders so model switches refresh the UV map
+        const children = layerRef.current.getChildren();
+        for (const node of children) {
+          const isBg = (node as any).getAttr("isBackground") === true;
+          const isPlaceholder = (node as any).getAttr("isPlaceholder") === true;
+          if (isBg || isPlaceholder) {
+            node.destroy();
+          }
+        }
+
+        const uvMapUrl = findModelTexture({ forceGenerate: true });
+
+        const loadUvMapBackground = (url: string | null) => {
+          if (!url || typeof url !== "string" || !url.startsWith("data:"))
+            return false;
+
+          const img = new Image();
+          img.onload = () => {
+            if (!layerRef.current) return;
+
+            const bgImage = new Konva.Image({ image: img, x: 0, y: 0 });
+            bgImage.width(1024);
+            bgImage.height(1024);
+            bgImage.setAttr("isBackground", true);
+            bgImage.listening(false);
+            layerRef.current.add(bgImage);
+            bgImage.moveToBottom();
+            layerRef.current.draw();
+          };
+          img.onerror = (err) => {
+            console.error("UV map image failed to load:", err);
+          };
+          img.src = url;
+          return true;
+        };
+
+        const loaded = loadUvMapBackground(uvMapUrl);
+        if (!loaded) {
+          // Fallback placeholder
+          const placeholder = new Konva.Rect({
+            x: 0,
+            y: 0,
+            width: 1024,
+            height: 1024,
+            fill: "#eeeeee",
+          });
+          placeholder.setAttr("isBackground", true);
+          placeholder.setAttr("isPlaceholder", true);
+          placeholder.listening(false);
+          layerRef.current.add(placeholder);
+          placeholder.moveToBottom();
+
+          const text = new Konva.Text({
+            x: 512,
+            y: 512,
+            text: "No UV Data Available",
+            fontSize: 48,
+            fontFamily: "Arial",
+            fill: "#999",
+            align: "center",
+          });
+          text.offsetX(text.width() / 2);
+          text.offsetY(text.height() / 2);
+          text.setAttr("isPlaceholder", true);
+          text.listening(false);
+          layerRef.current.add(text);
+          text.moveToBottom();
+
+          layerRef.current.draw();
+        }
+      }, 200);
+    }, [initKonva, findModelTexture]);
+
     useImperativeHandle(ref, () => ({
       zoomIn: () => {
         if (cameraRef.current) cameraRef.current.radius -= 2;
@@ -812,8 +814,8 @@ export const BabylonViewer = forwardRef<BabylonViewerRef, BabylonViewerProps>(
           .getChildMeshes(false)
           .forEach((child) => updateWireframe(child));
       },
-      toggleShadows: () => {},
-      toggleReflections: () => {},
+      toggleShadows: () => { },
+      toggleReflections: () => { },
       toggleGround: () => {
         if (!sceneRef.current || !babylonRef.current) return;
         const BABYLON = babylonRef.current;
@@ -1313,6 +1315,9 @@ export const BabylonViewer = forwardRef<BabylonViewerRef, BabylonViewerProps>(
       pluginExtension,
       color,
       updateMeshColor,
+      onEvents,
+      refreshUvEditorBackground,
+      updateTexture,
     ]);
 
     if (error) {

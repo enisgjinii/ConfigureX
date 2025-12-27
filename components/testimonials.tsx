@@ -139,11 +139,11 @@ export function Testimonials() {
                 <CardContent className="p-6 pt-0">
                   <p className="text-muted-foreground leading-relaxed italic relative">
                     <span className="absolute -top-4 -left-2 text-4xl text-primary/10 font-serif">
-                      "
+                      &quot;
                     </span>
                     {testimonial.content}
                     <span className="absolute -bottom-4 -right-2 text-4xl text-primary/10 font-serif">
-                      "
+                      &quot;
                     </span>
                   </p>
                 </CardContent>
