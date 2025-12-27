@@ -54,7 +54,7 @@ export function UserSettingsDialog({
 }: UserSettingsDialogProps) {
     const { user, updateUserProfile, logout } = useAuth();
     const { theme, setTheme } = useTheme();
-    const { tier, credits, isDemoMode } = useSubscription();
+    const { tier, credits, isDemoMode, syncSubscription } = useSubscription();
     const router = useRouter();
     const [activeTab, setActiveTab] = useState<"profile" | "settings" | "subscription">(defaultTab);
     const [name, setName] = useState(user?.displayName || "");
@@ -433,16 +433,33 @@ export function UserSettingsDialog({
                                             <p className="text-xs text-muted-foreground mb-4">
                                                 Upgrade to unlock higher resolution exports, more AI credits, and team features.
                                             </p>
-                                            <Button
-                                                className="w-full gap-2"
-                                                onClick={() => {
-                                                    onOpenChange(false);
-                                                    toast.info("Unlock premium panels to upgrade using the Lock icons in the interface!");
-                                                }}
-                                            >
-                                                <Sparkles className="w-4 h-4" />
-                                                Upgrade Options
-                                            </Button>
+                                            <div className="flex flex-col gap-2">
+                                                <Button
+                                                    className="w-full gap-2"
+                                                    onClick={() => {
+                                                        onOpenChange(false);
+                                                        toast.info("Unlock premium panels to upgrade using the Lock icons in the interface!");
+                                                    }}
+                                                >
+                                                    <Sparkles className="w-4 h-4" />
+                                                    View Upgrade Options
+                                                </Button>
+                                                <Button
+                                                    variant="outline"
+                                                    size="sm"
+                                                    className="w-full gap-2 text-xs"
+                                                    onClick={async () => {
+                                                        if (isDemoMode) {
+                                                            toast.error("Sign in to sync subscription");
+                                                            return;
+                                                        }
+                                                        await syncSubscription?.();
+                                                    }}
+                                                >
+                                                    <CreditCard className="w-3 h-3" />
+                                                    Restore Purchases / Sync Status
+                                                </Button>
+                                            </div>
                                         </div>
                                     )}
                                 </div>

@@ -179,6 +179,7 @@ interface SubscriptionContextValue {
     useCredits: (amount: number) => boolean;
     isLoading: boolean;
     isDemoMode: boolean;
+    syncSubscription?: () => Promise<boolean>;
 }
 
 const SubscriptionContext = createContext<SubscriptionContextValue | null>(
@@ -295,6 +296,50 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
         }
     };
 
+    // Sync subscription from Stripe endpoint
+    const syncSubscription = async () => {
+        if (!user?.email) return false;
+
+        try {
+            setLoading(true);
+            const response = await fetch('/api/stripe/sync', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email: user.email })
+            });
+
+            const data = await response.json();
+
+            if (data.active && data.tier && user) {
+                // Update Firestore
+                const userRef = doc(db, "users", user.uid);
+                await setDoc(userRef, {
+                    subscriptionTier: data.tier,
+                    subscriptionStatus: 'active',
+                    stripeSubscriptionId: data.subscriptionId,
+                    stripeCustomerId: data.customerId,
+                    lastSync: new Date()
+                }, { merge: true });
+
+                toast.success(`Subscription synced! Active plan: ${TIER_INFO[data.tier as SubscriptionTier].name}`);
+                return true;
+            } else if (data.unknownPrice) {
+                toast.error(`Found subscription (${data.priceId}) but it doesn't match any known plan.`);
+                console.warn("Unknown price ID:", data.priceId);
+                return false;
+            } else {
+                toast.error("No active subscription found on Stripe.");
+                return false;
+            }
+        } catch (error) {
+            console.error("Sync error:", error);
+            toast.error("Failed to sync subscription");
+            return false;
+        } finally {
+            setLoading(false);
+        }
+    };
+
     const value: SubscriptionContextValue = {
         tier,
         setTier,
@@ -315,7 +360,8 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
             return false;
         },
         isLoading: loading || authLoading,
-        isDemoMode
+        isDemoMode,
+        syncSubscription
     };
 
     return (
@@ -337,7 +383,8 @@ export function useSubscription() {
             credits: 0,
             useCredits: () => false,
             isLoading: false,
-            isDemoMode: false
+            isDemoMode: false,
+            syncSubscription: async () => false
         };
     }
     return context;
