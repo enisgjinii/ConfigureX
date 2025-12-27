@@ -11,6 +11,7 @@ import {
 } from "react";
 import { Loader2 } from "lucide-react";
 import Konva from "konva";
+import { fetchModelAsBlob, revokeModelUrl } from "@/lib/model-protection";
 
 interface BabylonViewerProps {
   modelUrl?: string;
@@ -1179,15 +1180,40 @@ export const BabylonViewer = forwardRef<BabylonViewerRef, BabylonViewerProps>(
           // Load model or create placeholder
           if (modelUrl) {
             try {
+              // PROTECTION: Convert model URL to blob URL to hide from Network tab
+              let protectedUrl = modelUrl;
+              let blobUrl: string | null = null;
+
+              // Only convert non-blob URLs
+              if (!modelUrl.startsWith('blob:') && !modelUrl.startsWith('data:')) {
+                try {
+                  blobUrl = await fetchModelAsBlob(modelUrl);
+                  protectedUrl = blobUrl;
+                  console.log('[Model Protection] Loaded model as blob URL');
+                } catch (e) {
+                  // Fallback to original URL if blob conversion fails
+                  console.warn('[Model Protection] Blob conversion failed, using original URL:', e);
+                  protectedUrl = modelUrl;
+                }
+              }
+
               const result = await BABYLON.SceneLoader.ImportMeshAsync(
                 "",
                 "",
-                modelUrl,
+                protectedUrl,
                 scene,
                 null,
                 pluginExtension || undefined,
               );
 
+              // Revoke blob URL after model is loaded to prevent reuse
+              if (blobUrl) {
+                // Delay revocation slightly to ensure model buffers are parsed
+                setTimeout(() => {
+                  revokeModelUrl(blobUrl!);
+                  console.log('[Model Protection] Blob URL revoked');
+                }, 2000);
+              }
               if (!mounted) return;
 
               const rootMesh = result.meshes[0];

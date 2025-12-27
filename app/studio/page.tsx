@@ -108,7 +108,10 @@ import { BatchRenderPanel } from "@/components/studio/batch-render-panel";
 import { MaterialPresetsPanel } from "@/components/studio/material-presets-panel";
 import { LightingPresetsPanel } from "@/components/studio/lighting-presets-panel";
 import { CameraAnimationPanel } from "@/components/studio/camera-animation-panel";
-import { Wand2, FileBox, Crown, Zap, Sunrise, Film } from "lucide-react";
+import { TierSwitcher } from "@/components/studio/tier-switcher";
+import { AnalyticsPanel } from "@/components/studio/analytics-panel";
+import { CollaborationPanel } from "@/components/studio/collaboration-panel";
+import { Wand2, FileBox, Crown, Zap, Sunrise, Film, BarChart3, Users as UsersIcon } from "lucide-react";
 
 // Steps configuration
 const STEPS = [
@@ -373,6 +376,8 @@ function StudioContent() {
   const [isMaterialPresetsOpen, setIsMaterialPresetsOpen] = useState(false);
   const [isLightingPresetsOpen, setIsLightingPresetsOpen] = useState(false);
   const [isCameraAnimationOpen, setIsCameraAnimationOpen] = useState(false);
+  const [isAnalyticsOpen, setIsAnalyticsOpen] = useState(false);
+  const [isCollaborationOpen, setIsCollaborationOpen] = useState(false);
 
   const viewerRef = useRef<BabylonViewerRef>(null);
 
@@ -834,6 +839,19 @@ function StudioContent() {
                             console.log("GLB Export - Premium feature");
                           }}
                         />
+                        <ToolDivider />
+                        <LockedToolButton
+                          icon={BarChart3}
+                          label="Analytics"
+                          featureId="apiAccess"
+                          onClick={() => setIsAnalyticsOpen(true)}
+                        />
+                        <LockedToolButton
+                          icon={UsersIcon}
+                          label="Collaboration"
+                          featureId="collaboration"
+                          onClick={() => setIsCollaborationOpen(true)}
+                        />
                       </SidebarSection>
 
                       {/* === TRANSFORM SECTION === */}
@@ -1293,7 +1311,8 @@ function StudioContent() {
                     >
                       <HDRILibraryPanel
                         onSelectHDRI={(hdriId) => {
-                          console.log("Apply HDRI:", hdriId);
+                          // Apply HDRI environment to viewer
+                          viewerRef.current?.setEnvironment?.(hdriId);
                           setIsHDRILibraryOpen(false);
                         }}
                         onClose={() => setIsHDRILibraryOpen(false)}
@@ -1329,7 +1348,8 @@ function StudioContent() {
                     >
                       <MaterialPresetsPanel
                         onApplyMaterial={(preset) => {
-                          console.log("Apply material:", preset);
+                          // Apply material color to model
+                          viewerRef.current?.setModelColor?.(preset.colors.base);
                           setIsMaterialPresetsOpen(false);
                         }}
                         onClose={() => setIsMaterialPresetsOpen(false)}
@@ -1349,7 +1369,9 @@ function StudioContent() {
                     >
                       <LightingPresetsPanel
                         onApplyLighting={(preset) => {
-                          console.log("Apply lighting:", preset);
+                          // Apply lighting settings to viewer
+                          viewerRef.current?.setLightIntensity?.(preset.settings.intensity);
+                          // TODO: Add temperature control to viewer when available
                           setIsLightingPresetsOpen(false);
                         }}
                         onClose={() => setIsLightingPresetsOpen(false)}
@@ -1376,6 +1398,38 @@ function StudioContent() {
                           setIsCameraAnimationOpen(false);
                         }}
                         onClose={() => setIsCameraAnimationOpen(false)}
+                      />
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+
+                {/* Analytics Panel */}
+                <AnimatePresence>
+                  {isAnalyticsOpen && uploadedModel && (
+                    <motion.div
+                      initial={{ opacity: 0, x: 20 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      exit={{ opacity: 0, x: 20 }}
+                      className="absolute top-16 right-4 z-30"
+                    >
+                      <AnalyticsPanel
+                        onClose={() => setIsAnalyticsOpen(false)}
+                      />
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+
+                {/* Collaboration Panel */}
+                <AnimatePresence>
+                  {isCollaborationOpen && uploadedModel && (
+                    <motion.div
+                      initial={{ opacity: 0, y: 20 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: 20 }}
+                      className="absolute bottom-16 right-4 z-30"
+                    >
+                      <CollaborationPanel
+                        onClose={() => setIsCollaborationOpen(false)}
                       />
                     </motion.div>
                   )}
