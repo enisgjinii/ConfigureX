@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useRef, useEffect } from "react";
+import { useState, useCallback, useRef, useEffect, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import {
@@ -427,15 +427,26 @@ function StudioContent() {
   const [isAnimationPlaying, setIsAnimationPlaying] = useState(false);
   const [scenePresets, setScenePresets] = useState<any[]>([]);
 
-  const sessionData = {
-    currentStep,
-    uploadedModel,
-    layers,
-    activePreset,
-    annotations,
-    measurements,
-    studioMode,
-  };
+  const sessionData = useMemo(
+    () => ({
+      currentStep,
+      uploadedModel,
+      layers,
+      activePreset,
+      annotations,
+      measurements,
+      studioMode,
+    }),
+    [
+      currentStep,
+      uploadedModel,
+      layers,
+      activePreset,
+      annotations,
+      measurements,
+      studioMode,
+    ],
+  );
 
   const { saveNow, getSavedSession, hasUnsavedChanges, isSaving, lastSaved, error: autoSaveError } = useSessionAutoSave({
     sessionData,
