@@ -22,7 +22,9 @@ import {
     UserCog,
     FileText,
     Sun,
-    Moon
+    Moon,
+    Bell,
+    Server
 } from "lucide-react";
 import { useTheme } from "next-themes";
 import { Button } from "@/components/ui/button";
@@ -52,6 +54,8 @@ const navItems = [
     { href: "/admin/roles", icon: UserCog, label: "Roles" },
     { href: "/admin/api-keys", icon: Key, label: "API Keys" },
     { href: "/admin/webhook-logs", icon: Webhook, label: "Webhook Logs" },
+    { href: "/admin/notifications", icon: Bell, label: "Notifications" },
+    { href: "/admin/system", icon: Server, label: "System Status" },
     { href: "/admin/settings", icon: Settings, label: "Settings" },
 ];
 
@@ -180,33 +184,37 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
                             </div>
                         )}
                     </div>
-                    <div className={cn("mt-3 flex gap-2", isCollapsed && "flex-col")}>
+                    <div className={cn("mt-4 grid gap-2", isCollapsed ? "grid-cols-1" : "grid-cols-3")}>
                         <Button
                             variant="ghost"
-                            size="sm"
-                            className={cn("flex-1 justify-start relative", isCollapsed && "w-full px-0 justify-center")}
+                            size="icon"
+                            className="w-full h-9 hover:bg-muted"
                             onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+                            title="Toggle Theme"
                         >
                             <Sun className="h-4 w-4 rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
                             <Moon className="absolute h-4 w-4 rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
-                            {!isCollapsed && <span className="ml-2">Theme</span>}
+                            <span className="sr-only">Toggle theme</span>
                         </Button>
                         <Button
                             variant="ghost"
-                            size="sm"
-                            className={cn("flex-1 justify-start", isCollapsed && "w-full px-0 justify-center")}
+                            size="icon"
+                            className="w-full h-9 hover:bg-muted"
                             onClick={() => router.push("/studio")}
+                            title="Go to Studio"
                         >
                             <Settings className="h-4 w-4" />
-                            {!isCollapsed && <span className="ml-2">Studio</span>}
+                            <span className="sr-only">Studio</span>
                         </Button>
                         <Button
                             variant="ghost"
-                            size="sm"
-                            className={cn("text-red-500 hover:text-red-600 hover:bg-red-500/10", isCollapsed && "w-full px-0 justify-center")}
+                            size="icon"
+                            className="w-full h-9 hover:bg-red-500/10 hover:text-red-500 text-muted-foreground"
                             onClick={() => logout()}
+                            title="Sign Out"
                         >
                             <LogOut className="h-4 w-4" />
+                            <span className="sr-only">Log out</span>
                         </Button>
                     </div>
                 </div>
