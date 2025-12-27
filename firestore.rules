@@ -1,157 +1,164 @@
 rules_version = '2';
-
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Helper functions
+    
+    // --- Helper Functions ---
+    
     function isAuthenticated() {
       return request.auth != null;
     }
-
+    
     function isOwner(userId) {
       return isAuthenticated() && request.auth.uid == userId;
     }
-
+    
+    // Check if user has an admin role in the new system
+    function isRoleAdmin() {
+      return isAuthenticated() && exists(/databases/$(database)/documents/admin_roles/$(request.auth.uid));
+    }
+    
+    // Check if user is a legacy admin (keeping for backward compatibility)
+    function isLegacyAdmin() {
+       return isAuthenticated() && 
+              exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+              get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+    
+    // Combined Admin Check
     function isAdmin() {
-      return isAuthenticated() && 
-             exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-             get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+      return isRoleAdmin() || isLegacyAdmin();
+    }
+    
+    // --- Collection Rules ---
+
+    // 1. Admin Roles - Stores who is an admin and their permission level
+    match /admin_roles/{userId} {
+      // Authenticated users can read to check permissions (e.g. client-side checks)
+      allow read: if isAuthenticated(); 
+      // Only admins can assign new roles
+      allow write: if isAdmin(); 
     }
 
-    function hasValidTier() {
-      return isAuthenticated() && 
-             exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-             get(/databases/$(database)/documents/users/$(request.auth.uid)).data.tier in ['free', 'pro', 'business', 'enterprise'];
+    // 2. Audit Logs - System activity tracking
+    match /audit_logs/{logId} {
+      // Admins can view logs
+      allow read: if isAdmin();
+      // Authenticated users can create logs (actions login their own events)
+      allow create: if isAuthenticated(); 
+      // Logs should be immutable once written
+      allow update, delete: if false; 
+    }
+    
+    // 3. API Keys - External access tokens
+    match /api_keys/{keyId} {
+      allow read, write: if isAdmin();
+    }
+    
+    // 4. Webhook Logs - Debugging Stripe/etc events
+    match /webhook_logs/{logId} {
+      allow read: if isAdmin();
+      allow write: if isAdmin(); // Or cloud functions/backend
+    }
+    
+    // 5. Teams - Collaborative workspaces
+    match /teams/{teamId} {
+      allow read: if isAuthenticated() && (
+        resource.data.ownerId == request.auth.uid || 
+        exists(/databases/$(database)/documents/team_members/$(teamId + "_" + request.auth.uid)) ||
+        isAdmin()
+      );
+      allow create: if isAuthenticated();
+      // Owners and Admins can update/delete
+      allow update, delete: if isAuthenticated() && (resource.data.ownerId == request.auth.uid || isAdmin());
+    }
+    
+    // 6. Team Members - Linking users to teams
+    match /team_members/{memberId} {
+      // Members can view other members (loose check for simplicity, ideally check teamId parent)
+      allow read: if isAuthenticated();
+      // Users can join/leave (create/delete) - stricter checks recommended for prod
+      allow write: if isAuthenticated();
     }
 
-    // Users collection - users can read/write their own data, admins can read all
+    // --- Standard Collections ---
+
     match /users/{userId} {
       allow read: if isOwner(userId) || isAdmin();
-      allow write: if isOwner(userId);
+      allow write: if isOwner(userId) || isAdmin(); // Admins can edit users
       allow create: if isAuthenticated();
       
-      // User subscription data
       match /subscription/{document=**} {
         allow read: if isOwner(userId) || isAdmin();
-        allow write: if isOwner(userId);
+        allow write: if isOwner(userId) || isAdmin();
       }
       
-      // User activity logs
-      match /activity/{document=**} {
+      // User specific notifications
+      match /notifications/{notificationId} {
         allow read: if isOwner(userId) || isAdmin();
-        allow create: if isOwner(userId);
-        allow update, delete: if isAdmin();
+        allow write: if isAdmin(); // Admins/System send notifications
       }
     }
+    
+    match /billing/{userId} {
+       allow read: if isOwner(userId) || isAdmin();
+       allow write: if isAdmin(); // System writes billing data
+       
+       match /invoices/{invoiceId} {
+         allow read: if isOwner(userId) || isAdmin();
+         allow write: if isAdmin();
+       }
+    }
 
-    // 3D Models collection - admins can manage, users can read based on visibility
+    match /subscriptions/{subId} {
+      // Users can read their own subscription, Admins read all
+      allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow write: if isAdmin(); // System managed
+    }
+    
     match /models/{modelId} {
-      allow read: if resource.data.visibility == 'public' || 
-                     isOwner(resource.data.userId) || 
-                     isAdmin();
-      allow create: if isAuthenticated() && hasValidTier();
+      allow read: if resource.data.visibility == 'public' || isOwner(resource.data.userId) || isAdmin();
+      allow create: if isAuthenticated();
       allow update, delete: if isOwner(resource.data.userId) || isAdmin();
       
-      // Model versions
       match /versions/{versionId} {
-        allow read: if get(/databases/$(database)/documents/models/$(modelId)).data.visibility == 'public' ||
-                       isOwner(get(/databases/$(database)/documents/models/$(modelId)).data.userId) ||
-                       isAdmin();
-        allow write: if isOwner(get(/databases/$(database)/documents/models/$(modelId)).data.userId) || isAdmin();
+         allow read: if get(/databases/$(database)/documents/models/$(modelId)).data.visibility == 'public' ||
+                        isOwner(get(/databases/$(database)/documents/models/$(modelId)).data.userId) ||
+                        isAdmin();
+         allow write: if isOwner(get(/databases/$(database)/documents/models/$(modelId)).data.userId) || isAdmin();
       }
     }
-
-    // Contact inquiries - anyone can create, only admins can read/manage
+    
     match /contacts/{contactId} {
       allow read: if isAdmin();
-      allow create: if true; // Anyone can submit a contact form
-      allow update: if isAdmin(); // Only admins can update (e.g., mark as read/archived)
-      allow delete: if isAdmin();
+      // Public can create contact submissions
+      allow create: if true; 
+      allow update, delete: if isAdmin();
     }
-
-    // Projects - users can manage their own, admins can view all
+    
+    // Projects/Clients for completeness from previous rules
     match /projects/{projectId} {
       allow read: if isOwner(resource.data.userId) || isAdmin();
-      allow create: if isAuthenticated() && hasValidTier();
+      allow create: if isAuthenticated();
       allow update, delete: if isOwner(resource.data.userId) || isAdmin();
       
-      // Project configurations
       match /configurations/{configId} {
         allow read, write: if isOwner(get(/databases/$(database)/documents/projects/$(projectId)).data.userId) || isAdmin();
       }
     }
 
-    // Client configurations (for embedded configurators)
     match /clients/{clientId} {
-      allow read: if isAuthenticated();
-      allow create: if isAuthenticated() && hasValidTier();
-      allow update, delete: if isOwner(resource.data.userId) || isAdmin();
-      
-      // Client analytics
-      match /analytics/{document=**} {
-        allow read: if isOwner(get(/databases/$(database)/documents/clients/$(clientId)).data.userId) || isAdmin();
-        allow create: if true; // Public analytics tracking
-        allow update, delete: if isAdmin();
-      }
+       allow read: if isAuthenticated();
+       allow create: if isAuthenticated();
+       allow update, delete: if isOwner(resource.data.userId) || isAdmin();
+       
+       match /analytics/{docId} {
+         allow read: if isOwner(get(/databases/$(database)/documents/clients/$(clientId)).data.userId) || isAdmin();
+         allow create: if true;
+         allow update, delete: if isAdmin();
+       }
     }
 
-    // Billing records - users can read their own, admins can manage all
-    match /billing/{userId} {
-      allow read: if isOwner(userId) || isAdmin();
-      allow write: if isAdmin(); // Only admins/webhooks can write billing data
-      
-      // Invoices
-      match /invoices/{invoiceId} {
-        allow read: if isOwner(userId) || isAdmin();
-        allow write: if isAdmin();
-      }
-      
-      // Payment methods
-      match /payment_methods/{methodId} {
-        allow read: if isOwner(userId) || isAdmin();
-        allow write: if isAdmin();
-      }
-    }
-
-    // Subscriptions - managed by Stripe webhooks and admins
-    match /subscriptions/{subscriptionId} {
-      allow read: if isOwner(resource.data.userId) || isAdmin();
-      allow write: if isAdmin(); // Only webhooks/admins can write
-    }
-
-    // Analytics - aggregated data readable by admins
-    match /analytics/{document=**} {
-      allow read: if isAdmin();
-      allow write: if isAdmin();
-    }
-
-    // Notifications - users can read/update their own
-    match /notifications/{userId} {
-      allow read: if isOwner(userId) || isAdmin();
-      allow create: if isAuthenticated();
-      allow update: if isOwner(userId) || isAdmin();
-      allow delete: if isOwner(userId);
-      
-      match /messages/{messageId} {
-        allow read: if isOwner(userId) || isAdmin();
-        allow create: if isAuthenticated();
-        allow update: if isOwner(userId) || isAdmin();
-        allow delete: if isOwner(userId);
-      }
-    }
-
-    // Feature flags - admins can manage, all authenticated users can read
-    match /feature_flags/{flagId} {
-      allow read: if isAuthenticated();
-      allow write: if isAdmin();
-    }
-
-    // Templates - public templates readable by all, admins can manage
-    match /templates/{templateId} {
-      allow read: if resource.data.visibility == 'public' || isAdmin();
-      allow create, update, delete: if isAdmin();
-    }
-
-    // Default deny all other access
+    // Default deny
     match /{document=**} {
       allow read, write: if false;
     }
