@@ -5,6 +5,11 @@ import { useAuth } from "@/lib/auth-context";
 import { useTheme } from "next-themes";
 import { useRouter } from "next/navigation";
 import {
+    useSubscription,
+    TIER_INFO,
+    getTierColorClass
+} from "@/lib/subscription";
+import {
     Dialog,
     DialogContent,
     DialogHeader,
@@ -30,6 +35,8 @@ import {
     Bell,
     Palette,
     Check,
+    CreditCard,
+    Rocket
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -37,7 +44,7 @@ import { cn } from "@/lib/utils";
 interface UserSettingsDialogProps {
     open: boolean;
     onOpenChange: (open: boolean) => void;
-    defaultTab?: "profile" | "settings";
+    defaultTab?: "profile" | "settings" | "subscription";
 }
 
 export function UserSettingsDialog({
@@ -47,8 +54,9 @@ export function UserSettingsDialog({
 }: UserSettingsDialogProps) {
     const { user, updateUserProfile, logout } = useAuth();
     const { theme, setTheme } = useTheme();
+    const { tier, credits, isDemoMode } = useSubscription();
     const router = useRouter();
-    const [activeTab, setActiveTab] = useState<"profile" | "settings">(defaultTab);
+    const [activeTab, setActiveTab] = useState<"profile" | "settings" | "subscription">(defaultTab);
     const [name, setName] = useState(user?.displayName || "");
     const [isLoading, setIsLoading] = useState(false);
     const [isSaved, setIsSaved] = useState(false);
@@ -146,6 +154,18 @@ export function UserSettingsDialog({
                             >
                                 <Palette className="w-4 h-4" />
                                 Appearance
+                            </button>
+                            <button
+                                onClick={() => setActiveTab("subscription")}
+                                className={cn(
+                                    "w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-all",
+                                    activeTab === "subscription"
+                                        ? "bg-primary text-primary-foreground shadow-sm"
+                                        : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                                )}
+                            >
+                                <CreditCard className="w-4 h-4" />
+                                Billing & Plans
                             </button>
                         </nav>
 
@@ -329,6 +349,102 @@ export function UserSettingsDialog({
                                             ))}
                                         </div>
                                     </div>
+                                </div>
+                            </>
+                        )}
+
+                        {/* Subscription Tab */}
+                        {activeTab === "subscription" && (
+                            <>
+                                <div className="p-5 border-b border-border">
+                                    <div className="flex items-center gap-3">
+                                        <div className="h-9 w-9 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+                                            <CreditCard className="w-4 h-4 text-primary" />
+                                        </div>
+                                        <div>
+                                            <h3 className="font-semibold">Subscription</h3>
+                                            <p className="text-xs text-muted-foreground">Manage your plan and usage</p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div className="flex-1 p-5 overflow-y-auto space-y-5">
+                                    {/* Current Plan Card */}
+                                    <div className="p-4 rounded-xl border border-primary/20 bg-primary/5 relative overflow-hidden">
+                                        <div className="absolute top-0 right-0 p-4 opacity-5">
+                                            <Rocket className="w-24 h-24" />
+                                        </div>
+
+                                        <div className="relative z-10">
+                                            <div className="flex items-center justify-between mb-4">
+                                                <div>
+                                                    <p className="text-xs text-muted-foreground uppercase font-bold tracking-wider mb-1">Current Plan</p>
+                                                    <h4 className="text-2xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-primary to-primary/60">
+                                                        {TIER_INFO[tier].name}
+                                                    </h4>
+                                                </div>
+                                                <div className={cn("px-2 py-1 rounded text-xs font-bold border", getTierColorClass(tier))}>
+                                                    Active
+                                                </div>
+                                            </div>
+
+                                            <div className="flex items-center gap-4 text-sm text-muted-foreground">
+                                                <div className="flex items-center gap-1.5">
+                                                    <Check className="w-4 h-4 text-green-500" />
+                                                    {TIER_INFO[tier].price}
+                                                </div>
+                                                {isDemoMode && (
+                                                    <div className="flex items-center gap-1.5 text-amber-500">
+                                                        <Sparkles className="w-3 h-3" />
+                                                        Demo Mode
+                                                    </div>
+                                                )}
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {/* Usage Stats */}
+                                    <div className="space-y-3">
+                                        <Label className="text-xs font-medium uppercase text-muted-foreground">Usage</Label>
+                                        <div className="grid grid-cols-2 gap-3">
+                                            <div className="p-3 rounded-lg bg-muted/30 border border-border/50">
+                                                <div className="flex items-center gap-2 mb-2">
+                                                    <Sparkles className="w-4 h-4 text-amber-500" />
+                                                    <span className="text-xs font-medium">Credits</span>
+                                                </div>
+                                                <p className="text-2xl font-bold">{credits}</p>
+                                                <p className="text-[10px] text-muted-foreground">Available for AI tasks</p>
+                                            </div>
+                                            <div className="p-3 rounded-lg bg-muted/30 border border-border/50">
+                                                <div className="flex items-center gap-2 mb-2">
+                                                    <Monitor className="w-4 h-4 text-blue-500" />
+                                                    <span className="text-xs font-medium">Projects</span>
+                                                </div>
+                                                <p className="text-2xl font-bold">{tier === 'free' ? '3' : '∞'}</p>
+                                                <p className="text-[10px] text-muted-foreground">Active projects limit</p>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {/* Upgrade CTA */}
+                                    {tier !== 'enterprise' && (
+                                        <div className="p-4 rounded-lg bg-muted/20 border border-border/50">
+                                            <h4 className="font-semibold mb-2">Need more power?</h4>
+                                            <p className="text-xs text-muted-foreground mb-4">
+                                                Upgrade to unlock higher resolution exports, more AI credits, and team features.
+                                            </p>
+                                            <Button
+                                                className="w-full gap-2"
+                                                onClick={() => {
+                                                    onOpenChange(false);
+                                                    toast.info("Unlock premium panels to upgrade using the Lock icons in the interface!");
+                                                }}
+                                            >
+                                                <Sparkles className="w-4 h-4" />
+                                                Upgrade Options
+                                            </Button>
+                                        </div>
+                                    )}
                                 </div>
                             </>
                         )}
