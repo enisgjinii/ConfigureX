@@ -36,7 +36,8 @@ import {
     Palette,
     Check,
     CreditCard,
-    Rocket
+    Rocket,
+    LayoutDashboard
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";

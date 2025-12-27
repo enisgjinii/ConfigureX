@@ -31,6 +31,7 @@ import {
   User,
   Settings,
   Loader2,
+  LayoutDashboard
 } from "lucide-react";
 import { UserSettingsDialog } from "@/components/studio/user-settings-dialog";
 
@@ -174,6 +175,11 @@ export default function StudioLayout({
                       </p>
                     </div>
                   </DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={() => router.push('/admin')}>
+                    <LayoutDashboard className="mr-2 h-4 w-4" />
+                    <span>Admin Panel</span>
+                  </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={() => handleOpenSettings("profile")}>
                     <User className="mr-2 h-4 w-4" />
