@@ -17,7 +17,7 @@ import {
 } from "@/components/ui/card";
 import { Logo } from "@/components/icons";
 import { toast } from "sonner";
-import { Loader2 } from "lucide-react";
+import { Loader2, Eye, EyeOff, Mail, Lock, ArrowRight } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 
 export default function LoginPage() {
@@ -25,6 +25,7 @@ export default function LoginPage() {
   const { login, loginWithGoogle } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
 
@@ -61,152 +62,241 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center p-4 relative overflow-hidden transition-colors duration-300">
-      {/* Background decorations */}
-      <div className="absolute top-0 left-1/4 w-[500px] h-[500px] bg-primary/20 rounded-full blur-[100px] animate-pulse" />
-      <div className="absolute bottom-0 right-1/4 w-[500px] h-[500px] bg-blue-500/10 rounded-full blur-[100px] animate-pulse delay-1000" />
+    <div className="min-h-screen bg-gradient-to-br from-background via-background to-primary/5 flex items-center justify-center p-4 relative overflow-hidden">
+      {/* Animated Background Elements */}
+      <div className="absolute top-0 left-1/4 w-[600px] h-[600px] bg-primary/15 rounded-full blur-[120px] animate-pulse" />
+      <div className="absolute bottom-0 right-1/4 w-[600px] h-[600px] bg-blue-500/10 rounded-full blur-[120px] animate-pulse animation-delay-2000" />
+      <div className="absolute top-1/2 left-1/2 w-[400px] h-[400px] bg-purple-500/5 rounded-full blur-[100px]" />
 
-      {/* Grid Pattern */}
-      <div className="absolute inset-0 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-20 pointer-events-none mix-blend-overlay"></div>
+      {/* Grid Pattern Overlay */}
+      <div className="absolute inset-0 opacity-40" style={{
+        backgroundImage: `linear-gradient(0deg, transparent 24%, rgba(255, 255, 255, 0.05) 25%, rgba(255, 255, 255, 0.05) 26%, transparent 27%, transparent 74%, rgba(255, 255, 255, 0.05) 75%, rgba(255, 255, 255, 0.05) 76%, transparent 77%, transparent), linear-gradient(90deg, transparent 24%, rgba(255, 255, 255, 0.05) 25%, rgba(255, 255, 255, 0.05) 26%, transparent 27%, transparent 74%, rgba(255, 255, 255, 0.05) 75%, rgba(255, 255, 255, 0.05) 76%, transparent 77%, transparent)`,
+        backgroundSize: '60px 60px'
+      }} />
 
-      <Card className="w-full max-w-md bg-card/50 backdrop-blur-xl border-border/50 shadow-2xl relative z-10 overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-br from-background/50 to-transparent pointer-events-none" />
+      {/* Content Container */}
+      <div className="relative z-10 w-full max-w-md">
+        <style>{`
+          @keyframes slideUp {
+            from {
+              opacity: 0;
+              transform: translateY(20px);
+            }
+            to {
+              opacity: 1;
+              transform: translateY(0);
+            }
+          }
+          @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+          }
+          .animate-slideup {
+            animation: slideUp 0.6s ease-out forwards;
+          }
+          .animate-fadeup {
+            animation: slideUp 0.6s ease-out forwards;
+          }
+          .animation-delay-200 { animation-delay: 0.2s; }
+          .animation-delay-400 { animation-delay: 0.4s; }
+          .animation-delay-2000 { animation-delay: 2s; }
+        `}</style>
 
-        <CardHeader className="text-center pb-2 pt-8">
-          <div className="flex justify-center mb-6">
-            <div className="bg-primary/10 p-4 rounded-2xl shadow-lg shadow-primary/20 border border-primary/20">
-              <Logo className="w-10 h-10 text-primary" />
+        <Card className="bg-card/80 backdrop-blur-xl border border-border/50 shadow-2xl relative overflow-hidden group animate-slideup">
+          {/* Gradient Border Effect */}
+          <div className="absolute inset-0 bg-gradient-to-br from-primary/20 via-transparent to-blue-500/10 opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+          <div className="absolute inset-0 bg-gradient-to-br from-background/50 to-transparent pointer-events-none" />
+
+          <CardHeader className="text-center space-y-4 pb-6 pt-10 px-6">
+            <div className="flex justify-center animate-fadeup animation-delay-200">
+              <div className="relative">
+                <div className="absolute inset-0 bg-gradient-to-br from-primary/30 to-blue-500/30 rounded-2xl blur-xl opacity-60 group-hover:opacity-100 transition-opacity" />
+                <div className="relative bg-gradient-to-br from-primary/20 to-primary/10 p-3 rounded-2xl border border-primary/30 shadow-lg shadow-primary/20 group-hover:shadow-primary/30 transition-all">
+                  <Logo className="w-12 h-12 text-primary" />
+                </div>
+              </div>
             </div>
-          </div>
-          <CardTitle className="text-3xl font-bold tracking-tight text-foreground">
-            Welcome back
-          </CardTitle>
-          <CardDescription className="text-muted-foreground">
-            Sign in to your ConfigureX account
-          </CardDescription>
-        </CardHeader>
-        <form onSubmit={handleSubmit}>
-          <CardContent className="space-y-5 px-8">
-            <div className="space-y-2">
-              <Label htmlFor="email" className="text-foreground">
-                Email
-              </Label>
-              <Input
-                id="email"
-                type="email"
-                placeholder="you@example.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="bg-background/50 border-input text-foreground placeholder:text-muted-foreground focus:border-primary/50 focus:ring-primary/20 transition-all h-11"
-                required
-              />
+            <div className="space-y-2 animate-fadeup animation-delay-400">
+              <CardTitle className="text-4xl font-bold bg-gradient-to-r from-foreground via-foreground to-foreground/80 bg-clip-text text-transparent">
+                Welcome back
+              </CardTitle>
+              <CardDescription className="text-base text-muted-foreground">
+                Sign in to access your 3D configurators
+              </CardDescription>
             </div>
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <Label htmlFor="password" className="text-foreground">
-                  Password
+          </CardHeader>
+
+          <form onSubmit={handleSubmit} className="animate-fadeup animation-delay-400">
+            <CardContent className="space-y-4 px-6">
+              {/* Email Field */}
+              <div className="space-y-2 group/field">
+                <Label htmlFor="email" className="text-sm font-semibold text-foreground block">
+                  Email Address
                 </Label>
-                <Link
-                  href="#"
-                  className="text-xs text-primary hover:text-primary/80 transition-colors"
-                >
-                  Forgot password?
-                </Link>
+                <div className="relative">
+                  <Mail className="absolute left-3 top-3 w-5 h-5 text-muted-foreground/50 group-focus-within/field:text-primary transition-colors" />
+                  <Input
+                    id="email"
+                    type="email"
+                    placeholder="you@example.com"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className="pl-10 bg-background/50 border border-border/50 text-foreground placeholder:text-muted-foreground/60 focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all h-12 rounded-lg hover:border-border/80"
+                    required
+                  />
+                </div>
               </div>
-              <Input
-                id="password"
-                type="password"
-                placeholder="••••••••"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="bg-background/50 border-input text-foreground placeholder:text-muted-foreground focus:border-primary/50 focus:ring-primary/20 transition-all h-11"
-                required
-              />
-            </div>
-          </CardContent>
-          <CardFooter className="flex flex-col gap-4 px-8 pb-8 pt-2">
-            <Button
-              type="submit"
-              className="w-full h-11 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold shadow-lg shadow-primary/20 transition-all hover:scale-[1.02]"
-              disabled={isLoading || isGoogleLoading}
-            >
-              {isLoading ? (
-                <>
-                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                  Signing in...
-                </>
-              ) : (
-                "Sign in"
-              )}
-            </Button>
 
-            <div className="relative my-2">
-              <div className="absolute inset-0 flex items-center">
-                <span className="w-full border-t border-border" />
+              {/* Password Field */}
+              <div className="space-y-2 group/field">
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="password" className="text-sm font-semibold text-foreground">
+                    Password
+                  </Label>
+                  <Link
+                    href="/forgot-password"
+                    className="text-xs text-primary hover:text-primary/80 transition-colors font-medium hover:underline"
+                  >
+                    Forgot?
+                  </Link>
+                </div>
+                <div className="relative">
+                  <Lock className="absolute left-3 top-3 w-5 h-5 text-muted-foreground/50 group-focus-within/field:text-primary transition-colors" />
+                  <Input
+                    id="password"
+                    type={showPassword ? "text" : "password"}
+                    placeholder="••••••••"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="pl-10 pr-10 bg-background/50 border border-border/50 text-foreground placeholder:text-muted-foreground/60 focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all h-12 rounded-lg hover:border-border/80"
+                    required
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-3 top-3 text-muted-foreground/50 hover:text-foreground transition-colors"
+                  >
+                    {showPassword ? (
+                      <EyeOff className="w-5 h-5" />
+                    ) : (
+                      <Eye className="w-5 h-5" />
+                    )}
+                  </button>
+                </div>
               </div>
-              <div className="relative flex justify-center text-xs uppercase">
-                <span className="bg-card px-2 text-muted-foreground backdrop-blur-sm rounded-full">
-                  Or continue with
-                </span>
+
+              {/* Remember Me */}
+              <div className="flex items-center gap-2 pt-1">
+                <input
+                  type="checkbox"
+                  id="remember"
+                  className="w-4 h-4 rounded border-border/50 bg-background/50 cursor-pointer accent-primary"
+                />
+                <label htmlFor="remember" className="text-sm text-muted-foreground cursor-pointer hover:text-foreground transition-colors">
+                  Keep me signed in
+                </label>
               </div>
-            </div>
+            </CardContent>
 
-            <Button
-              type="button"
-              variant="outline"
-              className="w-full h-11 border-border bg-background/50 hover:bg-background/80 text-foreground transition-all hover:scale-[1.02]"
-              onClick={handleGoogleLogin}
-              disabled={isLoading || isGoogleLoading}
-            >
-              {isGoogleLoading ? (
-                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-              ) : (
-                <svg className="w-4 h-4 mr-2" viewBox="0 0 24 24">
-                  <path
-                    d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
-                    fill="#4285F4"
-                  />
-                  <path
-                    d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-                    fill="#34A853"
-                  />
-                  <path
-                    d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
-                    fill="#FBBC05"
-                  />
-                  <path
-                    d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
-                    fill="#EA4335"
-                  />
-                </svg>
-              )}
-              Google
-            </Button>
-
-            <p className="text-sm text-muted-foreground text-center mt-4">
-              {"Don't have an account? "}
-              <Link
-                href="/register"
-                className="text-primary hover:text-primary/80 font-medium transition-colors hover:underline"
+            <CardFooter className="flex flex-col gap-4 px-6 pb-6 pt-2">
+              <Button
+                type="submit"
+                className="w-full h-12 bg-gradient-to-r from-primary to-primary/90 hover:from-primary/90 hover:to-primary text-primary-foreground font-semibold shadow-lg shadow-primary/30 hover:shadow-primary/40 transition-all hover:scale-[1.01] active:scale-[0.99] rounded-lg group/btn"
+                disabled={isLoading || isGoogleLoading}
               >
-                Sign up
-              </Link>
-            </p>
-          </CardFooter>
-        </form>
-      </Card>
+                {isLoading ? (
+                  <>
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    Signing in...
+                  </>
+                ) : (
+                  <>
+                    Sign in
+                    <ArrowRight className="w-4 h-4 ml-2 group-hover/btn:translate-x-0.5 transition-transform" />
+                  </>
+                )}
+              </Button>
 
-      {/* Footer Links */}
-      <div className="absolute bottom-6 flex gap-6 text-sm text-muted-foreground z-10">
-        <Link href="/" className="hover:text-foreground transition-colors">
-          Home
-        </Link>
-        <Link href="#" className="hover:text-foreground transition-colors">
-          Privacy
-        </Link>
-        <Link href="#" className="hover:text-foreground transition-colors">
-          Terms
-        </Link>
+              {/* Divider */}
+              <div className="relative my-2">
+                <div className="absolute inset-0 flex items-center">
+                  <span className="w-full border-t border-border/30" />
+                </div>
+                <div className="relative flex justify-center text-xs uppercase tracking-wider">
+                  <span className="bg-card px-3 text-muted-foreground/70 font-medium">
+                    Or continue with
+                  </span>
+                </div>
+              </div>
+
+              {/* Google Login */}
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full h-12 border border-border/50 bg-background/50 hover:bg-background/80 hover:border-border text-foreground transition-all hover:scale-[1.01] active:scale-[0.99] rounded-lg font-medium group/google"
+                onClick={handleGoogleLogin}
+                disabled={isLoading || isGoogleLoading}
+              >
+                {isGoogleLoading ? (
+                  <>
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    Connecting...
+                  </>
+                ) : (
+                  <>
+                    <svg className="w-5 h-5 mr-2 group-hover/google:scale-110 transition-transform" viewBox="0 0 24 24">
+                      <path
+                        d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+                        fill="#4285F4"
+                      />
+                      <path
+                        d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+                        fill="#34A853"
+                      />
+                      <path
+                        d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
+                        fill="#FBBC05"
+                      />
+                      <path
+                        d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
+                        fill="#EA4335"
+                      />
+                    </svg>
+                    Sign in with Google
+                  </>
+                )}
+              </Button>
+
+              {/* Sign Up Link */}
+              <div className="text-center pt-2">
+                <p className="text-sm text-muted-foreground">
+                  Don't have an account?{" "}
+                  <Link
+                    href="/register"
+                    className="text-primary hover:text-primary/80 font-semibold transition-colors hover:underline"
+                  >
+                    Create one free
+                  </Link>
+                </p>
+              </div>
+            </CardFooter>
+          </form>
+        </Card>
+
+        {/* Footer Links */}
+        <div className="mt-8 flex justify-center gap-6 text-sm text-muted-foreground/70">
+          <Link href="/" className="hover:text-foreground transition-colors hover:underline">
+            Home
+          </Link>
+          <span className="text-border/30">•</span>
+          <Link href="#" className="hover:text-foreground transition-colors hover:underline">
+            Privacy
+          </Link>
+          <span className="text-border/30">•</span>
+          <Link href="#" className="hover:text-foreground transition-colors hover:underline">
+            Terms
+          </Link>
+        </div>
       </div>
     </div>
   );

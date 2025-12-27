@@ -30,6 +30,7 @@ interface HDRIPreset {
   thumbnail: string;
   tier: "free" | "pro" | "business";
   category: string;
+  envUrl: string;
 }
 
 const HDRI_PRESETS: HDRIPreset[] = [
@@ -40,6 +41,7 @@ const HDRI_PRESETS: HDRIPreset[] = [
     thumbnail: "/hdri/studio.jpg",
     tier: "free",
     category: "Studio",
+    envUrl: "https://assets.babylonjs.com/environments/studio.env",
   },
   {
     id: "outdoor",
@@ -47,6 +49,7 @@ const HDRI_PRESETS: HDRIPreset[] = [
     thumbnail: "/hdri/outdoor.jpg",
     tier: "free",
     category: "Outdoor",
+    envUrl: "https://assets.babylonjs.com/environments/room.env",
   },
   {
     id: "neutral",
@@ -54,6 +57,7 @@ const HDRI_PRESETS: HDRIPreset[] = [
     thumbnail: "/hdri/neutral.jpg",
     tier: "free",
     category: "Studio",
+    envUrl: "https://assets.babylonjs.com/environments/studio.env",
   },
 
   // Pro HDRIs
@@ -63,6 +67,7 @@ const HDRI_PRESETS: HDRIPreset[] = [
     thumbnail: "/hdri/sunset-beach.jpg",
     tier: "pro",
     category: "Outdoor",
+    envUrl: "https://assets.babylonjs.com/environments/skybox.env",
   },
   {
     id: "forest",
@@ -70,6 +75,7 @@ const HDRI_PRESETS: HDRIPreset[] = [
     thumbnail: "/hdri/forest.jpg",
     tier: "pro",
     category: "Nature",
+    envUrl: "https://assets.babylonjs.com/environments/room.env",
   },
   {
     id: "city-night",
@@ -77,6 +83,7 @@ const HDRI_PRESETS: HDRIPreset[] = [
     thumbnail: "/hdri/city-night.jpg",
     tier: "pro",
     category: "Urban",
+    envUrl: "https://assets.babylonjs.com/environments/parking.env",
   },
   {
     id: "modern-studio",
@@ -84,6 +91,7 @@ const HDRI_PRESETS: HDRIPreset[] = [
     thumbnail: "/hdri/modern-studio.jpg",
     tier: "pro",
     category: "Studio",
+    envUrl: "https://assets.babylonjs.com/environments/studio.env",
   },
   {
     id: "warehouse",
@@ -91,6 +99,7 @@ const HDRI_PRESETS: HDRIPreset[] = [
     thumbnail: "/hdri/warehouse.jpg",
     tier: "pro",
     category: "Industrial",
+    envUrl: "https://assets.babylonjs.com/environments/parking.env",
   },
   {
     id: "mountain",
@@ -98,6 +107,7 @@ const HDRI_PRESETS: HDRIPreset[] = [
     thumbnail: "/hdri/mountain.jpg",
     tier: "pro",
     category: "Nature",
+    envUrl: "https://assets.babylonjs.com/environments/room.env",
   },
 
   // Business HDRIs
@@ -107,6 +117,7 @@ const HDRI_PRESETS: HDRIPreset[] = [
     thumbnail: "/hdri/luxury.jpg",
     tier: "business",
     category: "Studio",
+    envUrl: "https://assets.babylonjs.com/environments/studio.env",
   },
   {
     id: "jewelry-studio",
@@ -114,6 +125,7 @@ const HDRI_PRESETS: HDRIPreset[] = [
     thumbnail: "/hdri/jewelry.jpg",
     tier: "business",
     category: "Studio",
+    envUrl: "https://assets.babylonjs.com/environments/studio.env",
   },
   {
     id: "product-shot",
@@ -121,6 +133,7 @@ const HDRI_PRESETS: HDRIPreset[] = [
     thumbnail: "/hdri/product.jpg",
     tier: "business",
     category: "Studio",
+    envUrl: "https://assets.babylonjs.com/environments/studio.env",
   },
 ];
 
@@ -134,7 +147,7 @@ const CATEGORIES = [
 ];
 
 interface HDRILibraryPanelProps {
-  onSelectHDRI?: (hdriId: string) => void;
+  onSelectHDRI?: (hdriUrl: string) => void;
   onClose?: () => void;
 }
 
@@ -152,7 +165,10 @@ export function HDRILibraryPanel({
 
   const handleApply = () => {
     if (selectedHDRI && onSelectHDRI) {
-      onSelectHDRI(selectedHDRI);
+      const selectedPreset = HDRI_PRESETS.find((h) => h.id === selectedHDRI);
+      if (selectedPreset) {
+        onSelectHDRI(selectedPreset.envUrl);
+      }
     }
   };
 

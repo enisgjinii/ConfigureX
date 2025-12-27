@@ -75,6 +75,8 @@ export interface BabylonViewerRef {
   setModelColor: (color: string) => void;
   setBackgroundColor: (color: string) => void;
   setLightIntensity: (intensity: number) => void;
+  setLightTemperature: (temperature: number) => void;
+  setMaterialProperties: (properties: { metallic?: number; roughness?: number; clearcoat?: number }) => void;
   setEnvironment: (env: string) => void;
   // Layers
   addImageLayer: (url: string) => void;
@@ -967,6 +969,59 @@ export const BabylonViewer = forwardRef<BabylonViewerRef, BabylonViewerProps>(
       setLightIntensity: (intensity: number) => {
         if (lightRef.current) lightRef.current.intensity = intensity;
       },
+      setLightTemperature: (temperature: number) => {
+        if (lightRef.current && babylonRef.current) {
+          const BABYLON = babylonRef.current;
+          // Convert Kelvin to RGB color
+          let r = 1, g = 1, b = 1;
+          
+          if (temperature < 6600) {
+            r = 1;
+            g = (temperature - 1000) / 4600;
+            g = Math.max(0, Math.min(1, g));
+            
+            if (temperature < 2000) {
+              b = 0;
+            } else {
+              b = (temperature - 2000) / 4600;
+              b = Math.max(0, Math.min(1, b));
+            }
+          } else {
+            r = (10000 - temperature) / 3400;
+            r = Math.max(0, Math.min(1, r));
+            g = 1;
+            b = 1;
+          }
+          
+          lightRef.current.diffuse = new BABYLON.Color3(r, g, b);
+        }
+      },
+      setMaterialProperties: (properties: { metallic?: number; roughness?: number; clearcoat?: number }) => {
+        if (!mainMeshRef.current || !babylonRef.current) return;
+        const BABYLON = babylonRef.current;
+        
+        const updateMaterial = (mesh: any) => {
+          if (mesh.material) {
+            if (mesh.material instanceof BABYLON.PBRMaterial) {
+              if (properties.metallic !== undefined) {
+                mesh.material.metallic = properties.metallic;
+              }
+              if (properties.roughness !== undefined) {
+                mesh.material.roughness = properties.roughness;
+              }
+            } else if (mesh.material instanceof BABYLON.StandardMaterial) {
+              if (properties.roughness !== undefined) {
+                mesh.material.specularPower = 128 * (1 - properties.roughness);
+              }
+            }
+          }
+          if (mesh.getChildren) {
+            mesh.getChildren().forEach((child: any) => updateMaterial(child));
+          }
+        };
+        
+        updateMaterial(mainMeshRef.current);
+      },
       setEnvironment: (env: string) => {
         if (!sceneRef.current || !babylonRef.current) return;
         const BABYLON = babylonRef.current;
@@ -983,12 +1038,16 @@ export const BabylonViewer = forwardRef<BabylonViewerRef, BabylonViewerProps>(
         }
 
         let envUrl = env;
-        if (env === "studio")
+        // Check if env is already a full URL
+        if (env.startsWith("http")) {
+          envUrl = env;
+        } else if (env === "studio") {
           envUrl = "https://assets.babylonjs.com/environments/studio.env";
-        if (env === "parking")
+        } else if (env === "parking") {
           envUrl = "https://assets.babylonjs.com/environments/parking.env";
-        if (env === "room")
+        } else if (env === "room") {
           envUrl = "https://assets.babylonjs.com/environments/room.env";
+        }
 
         const envTexture = BABYLON.CubeTexture.CreateFromPrefilteredData(
           envUrl,

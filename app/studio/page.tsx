@@ -1656,6 +1656,10 @@ function StudioContent() {
                           viewerRef.current?.setModelColor?.(
                             preset.colors.base,
                           );
+                          // Apply material properties
+                          viewerRef.current?.setMaterialProperties?.(
+                            preset.properties,
+                          );
                           setIsMaterialPresetsOpen(false);
                         }}
                         onClose={() => setIsMaterialPresetsOpen(false)}
@@ -1679,7 +1683,10 @@ function StudioContent() {
                           viewerRef.current?.setLightIntensity?.(
                             preset.settings.intensity,
                           );
-                          // TODO: Add temperature control to viewer when available
+                          // Apply temperature control to viewer
+                          viewerRef.current?.setLightTemperature?.(
+                            preset.settings.temperature,
+                          );
                           setIsLightingPresetsOpen(false);
                         }}
                         onClose={() => setIsLightingPresetsOpen(false)}
