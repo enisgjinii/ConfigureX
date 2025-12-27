@@ -1,6 +1,11 @@
 "use client";
 
-import { createContext, useContext, useState, ReactNode } from "react";
+import { createContext, useContext, useState, useEffect, ReactNode } from "react";
+import { useAuth } from "@/lib/auth-context";
+import { db } from "@/lib/firebase";
+import { doc, onSnapshot, setDoc, updateDoc, getDoc } from "firebase/firestore";
+import { StripeTier } from "@/lib/stripe-config";
+import { toast } from "sonner"; // Assuming sonner is used, or console.log/alert
 
 // Subscription tier definitions
 export type SubscriptionTier = "free" | "pro" | "business" | "enterprise";
@@ -172,6 +177,8 @@ interface SubscriptionContextValue {
     canAccessFeature: (featureId: string) => boolean;
     credits: number;
     useCredits: (amount: number) => boolean;
+    isLoading: boolean;
+    isDemoMode: boolean;
 }
 
 const SubscriptionContext = createContext<SubscriptionContextValue | null>(
@@ -179,9 +186,114 @@ const SubscriptionContext = createContext<SubscriptionContextValue | null>(
 );
 
 // Provider component
-export function SubscriptionProvider({children}: { children: ReactNode }) {
-    const [tier, setTier] = useState<SubscriptionTier>("free");
+export function SubscriptionProvider({ children }: { children: ReactNode }) {
+    const { user, isLoading: authLoading } = useAuth();
+    const [tier, setTierState] = useState<SubscriptionTier>("free");
     const [credits, setCredits] = useState(10);
+    const [loading, setLoading] = useState(true);
+    const [isDemoMode, setIsDemoMode] = useState(false);
+
+    // Sync with Firestore for logged-in users
+    useEffect(() => {
+        if (!user) {
+            setLoading(false);
+            setIsDemoMode(true);
+            return;
+        }
+
+        setIsDemoMode(false);
+        const userRef = doc(db, "users", user.uid);
+
+        const unsubscribe = onSnapshot(userRef, (docSnapshot) => {
+            if (docSnapshot.exists()) {
+                const data = docSnapshot.data();
+                if (data.subscriptionTier) {
+                    setTierState(data.subscriptionTier as SubscriptionTier);
+                }
+                if (typeof data.credits === "number") {
+                    setCredits(data.credits);
+                }
+            } else {
+                // Create document if it doesn't exist
+                setDoc(userRef, { subscriptionTier: "free", credits: 10 }, { merge: true });
+            }
+            setLoading(false);
+        }, (error) => {
+            console.error("Firestore subscription sync error:", error);
+            setLoading(false);
+        });
+
+        return () => unsubscribe();
+    }, [user]);
+
+    // Check for Stripe Session ID in URL (Verification Flow)
+    useEffect(() => {
+        if (typeof window === "undefined") return;
+
+        const handleVerification = async () => {
+            const params = new URLSearchParams(window.location.search);
+            const sessionId = params.get("session_id");
+
+            if (sessionId) {
+                try {
+                    // Verify with our backend
+                    const response = await fetch(`/api/stripe/verify?session_id=${sessionId}`);
+                    const data = await response.json();
+
+                    if (data.success && data.tier) {
+                        const verifiedTier = data.tier as SubscriptionTier;
+
+                        if (user) {
+                            // Update Firestore for authenticated user
+                            const userRef = doc(db, "users", user.uid);
+                            await setDoc(userRef, {
+                                subscriptionTier: verifiedTier,
+                                subscriptionStatus: 'active',
+                                stripeSubscriptionId: data.subscriptionId,
+                                lastUpdated: new Date()
+                            }, { merge: true });
+
+                            alert(`Successfully upgraded to ${verifiedTier}!`);
+                        } else {
+                            // Demo user - just update state (not persistent)
+                            setTierState(verifiedTier);
+                            setIsDemoMode(true);
+                            alert(`Successfully upgraded to ${verifiedTier} (Demo Mode)`);
+                        }
+
+                        // Remove query param
+                        const newUrl = window.location.pathname;
+                        window.history.replaceState({}, "", newUrl);
+                    }
+                } catch (error) {
+                    console.error("Verification failed:", error);
+                    alert("Failed to verify subscription. Please contact support.");
+                }
+            }
+        };
+
+        handleVerification();
+    }, [user]);
+
+    const setTier = async (newTier: SubscriptionTier) => {
+        if (user) {
+            // In a real app, you wouldn't allow setting tier directly without payment
+            // checking if this is just for demo/dev purposes or admin override
+            // For now, allow it but log it, or treat as update for free tier
+            if (newTier === "free") {
+                const userRef = doc(db, "users", user.uid);
+                await updateDoc(userRef, { subscriptionTier: "free" });
+            } else {
+                console.warn("Direct tier update blocked for persistent user. Must verify payment.");
+                // Optionally allow for dev testing:
+                // const userRef = doc(db, "users", user.uid);
+                // await updateDoc(userRef, { subscriptionTier: newTier });
+            }
+        } else {
+            // For guest/demo users, allow local state update
+            setTierState(newTier);
+        }
+    };
 
     const value: SubscriptionContextValue = {
         tier,
@@ -191,18 +303,26 @@ export function SubscriptionProvider({children}: { children: ReactNode }) {
         credits,
         useCredits: (amount) => {
             if (credits >= amount) {
+                // Optimistic update
                 setCredits((c) => c - amount);
+                if (user) {
+                    // Sync to DB
+                    const userRef = doc(db, "users", user.uid);
+                    updateDoc(userRef, { credits: credits - amount });
+                }
                 return true;
             }
             return false;
         },
+        isLoading: loading || authLoading,
+        isDemoMode
     };
 
     return (
         <SubscriptionContext.Provider value={value}>
-        {children}
+            {children}
         </SubscriptionContext.Provider>
-  );
+    );
 }
 
 // Hook to access subscription context
@@ -216,6 +336,8 @@ export function useSubscription() {
             canAccessFeature: () => false,
             credits: 0,
             useCredits: () => false,
+            isLoading: false,
+            isDemoMode: false
         };
     }
     return context;

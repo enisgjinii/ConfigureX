@@ -46,7 +46,7 @@ export async function POST(request: NextRequest) {
                     quantity: 1,
                 },
             ],
-            success_url: successUrl || `${origin}/studio?upgrade=success&tier=${tier}`,
+            success_url: successUrl || `${origin}/studio?session_id={CHECKOUT_SESSION_ID}`,
             cancel_url: cancelUrl || `${origin}/studio?upgrade=cancelled`,
             customer_email: customerEmail,
             metadata: {
