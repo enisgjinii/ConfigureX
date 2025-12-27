@@ -24,9 +24,20 @@ service cloud.firestore {
               get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
     }
     
+    // Check if user is one of the hardcoded root admins (Bootstrap access)
+    function isHardcodedAdmin() {
+      return isAuthenticated() && 
+             request.auth.token.email in [
+               'enisgjini@icloud.com', 
+               'admin@configurex.io', 
+               'egjini17@gmail.com', 
+               'Contactinternetdub@gmail.com'
+             ];
+    }
+    
     // Combined Admin Check
     function isAdmin() {
-      return isRoleAdmin() || isLegacyAdmin();
+      return isHardcodedAdmin() || isRoleAdmin() || isLegacyAdmin();
     }
     
     // --- Collection Rules ---

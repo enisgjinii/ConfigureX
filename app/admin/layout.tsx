@@ -20,8 +20,11 @@ import {
     Key,
     Webhook,
     UserCog,
-    FileText
+    FileText,
+    Sun,
+    Moon
 } from "lucide-react";
+import { useTheme } from "next-themes";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
@@ -54,6 +57,7 @@ const navItems = [
 
 export default function AdminLayout({ children }: AdminLayoutProps) {
     const { user, isLoading, logout } = useAuth();
+    const { theme, setTheme } = useTheme();
     const router = useRouter();
     const pathname = usePathname();
     const [isCollapsed, setIsCollapsed] = useState(false);
@@ -177,6 +181,16 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
                         )}
                     </div>
                     <div className={cn("mt-3 flex gap-2", isCollapsed && "flex-col")}>
+                        <Button
+                            variant="ghost"
+                            size="sm"
+                            className={cn("flex-1 justify-start relative", isCollapsed && "w-full px-0 justify-center")}
+                            onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+                        >
+                            <Sun className="h-4 w-4 rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
+                            <Moon className="absolute h-4 w-4 rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
+                            {!isCollapsed && <span className="ml-2">Theme</span>}
+                        </Button>
                         <Button
                             variant="ghost"
                             size="sm"
