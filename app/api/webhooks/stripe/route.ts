@@ -183,11 +183,11 @@ async function handleSubscriptionUpdate(subscription: Stripe.Subscription) {
             tier,
             status: subscription.status,
             priceId,
-            currentPeriodStart: (subscription as any).current_period_start 
-                ? new Date((subscription as any).current_period_start * 1000) 
+            currentPeriodStart: (subscription as any).current_period_start
+                ? new Date((subscription as any).current_period_start * 1000)
                 : new Date(),
-            currentPeriodEnd: (subscription as any).current_period_end 
-                ? new Date((subscription as any).current_period_end * 1000) 
+            currentPeriodEnd: (subscription as any).current_period_end
+                ? new Date((subscription as any).current_period_end * 1000)
                 : new Date(),
             cancelAtPeriodEnd: (subscription as any).cancel_at_period_end || false,
             canceledAt: (subscription as any).canceled_at ? new Date((subscription as any).canceled_at * 1000) : null,
@@ -248,8 +248,8 @@ async function handleInvoicePaid(invoice: Stripe.Invoice) {
     console.log(`[Stripe Webhook] Processing invoice paid: ${invoice.id}`);
 
     const customerId = invoice.customer as string;
-    const subscriptionId = typeof (invoice as any).subscription === 'string' 
-        ? (invoice as any).subscription 
+    const subscriptionId = typeof (invoice as any).subscription === 'string'
+        ? (invoice as any).subscription
         : (invoice as any).subscription?.id || null;
 
     if (!subscriptionId) {
@@ -300,14 +300,15 @@ async function handleInvoicePaymentFailed(invoice: Stripe.Invoice) {
     if (customer.deleted) return;
 
     const userId = customer.metadata?.userId;
-    if (!userId) return;
+    const customerEmail = customer.email;
+    const customerName = customer.name || customerEmail?.split("@")[0] || "Customer";
 
     // Store failed invoice and potentially notify user
-    const invoiceRef = doc(db, "billing", userId, "invoices", invoice.id);
+    const invoiceRef = doc(db, "billing", userId || "unknown", "invoices", invoice.id);
 
     try {
         await setDoc(invoiceRef, {
-            userId,
+            userId: userId || null,
             invoiceId: invoice.id,
             customerId,
             amount: invoice.amount_due,
@@ -317,18 +318,85 @@ async function handleInvoicePaymentFailed(invoice: Stripe.Invoice) {
             createdAt: new Date(invoice.created * 1000),
         });
 
-        // Optionally create a notification for the user
-        const notificationRef = doc(db, "notifications", userId, "messages", `payment_failed_${invoice.id}`);
-        await setDoc(notificationRef, {
-            type: "payment_failed",
-            title: "Payment Failed",
-            message: "We couldn't process your payment. Please update your payment method.",
-            invoiceId: invoice.id,
-            read: false,
-            createdAt: Timestamp.now(),
-        });
+        // Create a notification for the user
+        if (userId) {
+            const notificationRef = doc(db, "notifications", userId, "messages", `payment_failed_${invoice.id}`);
+            await setDoc(notificationRef, {
+                type: "payment_failed",
+                title: "Payment Failed",
+                message: "We couldn't process your payment. Please update your payment method.",
+                invoiceId: invoice.id,
+                read: false,
+                createdAt: Timestamp.now(),
+            });
+        }
 
-        console.log(`[Stripe Webhook] Recorded failed payment for user ${userId}`);
+        // Send email notification via Resend
+        if (customerEmail) {
+            try {
+                const { PaymentFailedEmail, PaymentFailedEmailText } = await import(
+                    "@/components/emails/payment-failed-email"
+                );
+
+                const amount = (invoice.amount_due / 100).toFixed(2);
+                const hostedUrl = (invoice as any).hosted_invoice_url;
+
+                // Check if Resend is configured
+                if (process.env.RESEND_API_KEY) {
+                    const { Resend } = await import("resend");
+                    const resend = new Resend(process.env.RESEND_API_KEY);
+
+                    await resend.emails.send({
+                        from: "ConfigureX <billing@configurex.io>",
+                        to: [customerEmail],
+                        subject: "Payment Failed - Action Required",
+                        html: PaymentFailedEmail({
+                            customerName,
+                            customerEmail,
+                            amount,
+                            currency: invoice.currency || "usd",
+                            invoiceUrl: hostedUrl,
+                        }),
+                        text: PaymentFailedEmailText({
+                            customerName,
+                            customerEmail,
+                            amount,
+                            currency: invoice.currency || "usd",
+                            invoiceUrl: hostedUrl,
+                        }),
+                    });
+
+                    console.log(`[Stripe Webhook] Sent payment failed email to ${customerEmail}`);
+                } else {
+                    console.log(`[Stripe Webhook] RESEND_API_KEY not set, skipping email notification`);
+                }
+            } catch (emailError) {
+                console.error("[Stripe Webhook] Error sending email:", emailError);
+                // Don't throw - email failure shouldn't break webhook
+            }
+        }
+
+        // Log to webhook_logs collection
+        try {
+            const { logWebhookEvent } = await import("@/lib/webhook-logs");
+            await logWebhookEvent({
+                eventType: "invoice.payment_failed",
+                eventId: invoice.id,
+                source: "stripe",
+                status: "success",
+                payload: {
+                    customerId,
+                    userId,
+                    amount: invoice.amount_due,
+                    currency: invoice.currency,
+                },
+                processingTimeMs: Date.now() - invoice.created * 1000,
+            });
+        } catch (logError) {
+            console.error("[Stripe Webhook] Error logging webhook:", logError);
+        }
+
+        console.log(`[Stripe Webhook] Recorded failed payment for user ${userId || customerEmail}`);
     } catch (error) {
         console.error("[Stripe Webhook] Error handling failed payment:", error);
     }

@@ -66,13 +66,54 @@ export const STRIPE_PRICES = {
 // Type for tier keys
 export type StripeTier = keyof typeof STRIPE_PRICES;
 
+// Annual Pricing (20% discount)
+export const STRIPE_ANNUAL_PRICES = {
+    pro: {
+        priceId: "price_annual_pro_placeholder", // Replace with actual Stripe annual price ID
+        name: "Pro (Annual)",
+        price: 566, // 59 * 12 * 0.8 = €566/year (save €142)
+        monthlyEquivalent: 47,
+        currency: "EUR",
+        interval: "year",
+        savings: 142,
+    },
+    business: {
+        priceId: "price_annual_business_placeholder", // Replace with actual Stripe annual price ID
+        name: "Business (Annual)",
+        price: 950, // 99 * 12 * 0.8 = €950/year (save €238)
+        monthlyEquivalent: 79,
+        currency: "EUR",
+        interval: "year",
+        savings: 238,
+    },
+    enterprise: {
+        priceId: "price_annual_enterprise_placeholder",
+        name: "Enterprise (Annual)",
+        price: null,
+        monthlyEquivalent: null,
+        currency: "EUR",
+        interval: "year",
+        savings: null,
+    },
+} as const;
+
 // Helper to get price by tier
-export function getStripePriceId(tier: StripeTier): string {
+export function getStripePriceId(tier: StripeTier, annual: boolean = false): string {
+    if (annual) {
+        return STRIPE_ANNUAL_PRICES[tier].priceId;
+    }
     return STRIPE_PRICES[tier].priceId;
 }
 
 // Helper to get formatted price
-export function getFormattedPrice(tier: StripeTier): string {
+export function getFormattedPrice(tier: StripeTier, annual: boolean = false): string {
+    if (annual) {
+        const priceInfo = STRIPE_ANNUAL_PRICES[tier];
+        if (priceInfo.price === null) {
+            return "Custom";
+        }
+        return `€${priceInfo.monthlyEquivalent}/mo (billed annually)`;
+    }
     const priceInfo = STRIPE_PRICES[tier];
     if (priceInfo.price === null) {
         return "Custom";
@@ -83,6 +124,11 @@ export function getFormattedPrice(tier: StripeTier): string {
 // Helper to get all features for a tier
 export function getTierFeatures(tier: StripeTier): readonly string[] {
     return STRIPE_PRICES[tier].features;
+}
+
+// Get annual savings
+export function getAnnualSavings(tier: StripeTier): number | null {
+    return STRIPE_ANNUAL_PRICES[tier].savings;
 }
 
 // Check if Stripe is configured

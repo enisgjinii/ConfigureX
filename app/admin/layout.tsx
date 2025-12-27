@@ -15,7 +15,12 @@ import {
     ChevronLeft,
     Loader2,
     Shield,
-    BarChart3
+    BarChart3,
+    Activity,
+    Key,
+    Webhook,
+    UserCog,
+    FileText
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -39,6 +44,11 @@ const navItems = [
     { href: "/admin/models", icon: Box, label: "Models" },
     { href: "/admin/contacts", icon: MessageSquare, label: "Contacts" },
     { href: "/admin/analytics", icon: BarChart3, label: "Analytics" },
+    { href: "/admin/reports", icon: FileText, label: "Reports" },
+    { href: "/admin/audit", icon: Activity, label: "Audit Logs" },
+    { href: "/admin/roles", icon: UserCog, label: "Roles" },
+    { href: "/admin/api-keys", icon: Key, label: "API Keys" },
+    { href: "/admin/webhook-logs", icon: Webhook, label: "Webhook Logs" },
     { href: "/admin/settings", icon: Settings, label: "Settings" },
 ];
 

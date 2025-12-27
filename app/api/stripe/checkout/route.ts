@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import Stripe from "stripe";
-import { STRIPE_PRICES, StripeTier } from "@/lib/stripe-config";
+import { STRIPE_PRICES, STRIPE_ANNUAL_PRICES, StripeTier } from "@/lib/stripe-config";
 
 // Initialize Stripe with secret key
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
@@ -8,23 +8,26 @@ const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
 export async function POST(request: NextRequest) {
     try {
         const body = await request.json();
-        const { tier, successUrl, cancelUrl, customerEmail, userId } = body as {
+        const { tier, successUrl, cancelUrl, customerEmail, userId, annual, existingSubscriptionId } = body as {
             tier: StripeTier;
             successUrl?: string;
             cancelUrl?: string;
             customerEmail?: string;
             userId?: string;
+            annual?: boolean;
+            existingSubscriptionId?: string;
         };
 
         // Validate tier
-        if (!tier || !STRIPE_PRICES[tier]) {
+        const prices = annual ? STRIPE_ANNUAL_PRICES : STRIPE_PRICES;
+        if (!tier || !prices[tier]) {
             return NextResponse.json(
                 { error: "Invalid subscription tier" },
                 { status: 400 }
             );
         }
 
-        const priceInfo = STRIPE_PRICES[tier];
+        const priceInfo = prices[tier];
 
         // For Enterprise tier, redirect to contact
         if (tier === "enterprise" && priceInfo.price === null) {
@@ -37,6 +40,33 @@ export async function POST(request: NextRequest) {
         // Get origin for redirect URLs
         const origin = request.headers.get("origin") || process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
 
+        // Handle upgrade with proration
+        if (existingSubscriptionId) {
+            // Update existing subscription with proration
+            const subscription = await stripe.subscriptions.retrieve(existingSubscriptionId);
+
+            const updatedSubscription = await stripe.subscriptions.update(existingSubscriptionId, {
+                items: [{
+                    id: subscription.items.data[0].id,
+                    price: priceInfo.priceId,
+                }],
+                proration_behavior: "create_prorations", // Prorate the change
+                metadata: {
+                    tier,
+                    userId: userId || "",
+                    annual: annual ? "true" : "false",
+                },
+            });
+
+            return NextResponse.json({
+                mode: "upgrade",
+                subscription: {
+                    id: updatedSubscription.id,
+                    status: updatedSubscription.status,
+                },
+            });
+        }
+
         // Create or get customer
         let customerId: string | undefined;
         if (customerEmail) {
@@ -48,7 +78,7 @@ export async function POST(request: NextRequest) {
 
             if (existingCustomers.data.length > 0) {
                 customerId = existingCustomers.data[0].id;
-                
+
                 // Update metadata if userId is provided
                 if (userId) {
                     await stripe.customers.update(customerId, {
@@ -76,11 +106,13 @@ export async function POST(request: NextRequest) {
                 tier,
                 source: "configurex_studio",
                 userId: userId || "",
+                annual: annual ? "true" : "false",
             },
             subscription_data: {
                 metadata: {
                     tier,
                     userId: userId || "",
+                    annual: annual ? "true" : "false",
                 },
             },
             customer_update: customerId ? {

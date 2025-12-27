@@ -23,6 +23,12 @@ import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Card } from "@/components/ui/card";
 import {
+    Popover,
+    PopoverContent,
+    PopoverTrigger,
+} from "@/components/ui/popover";
+import { Slider } from "@/components/ui/slider";
+import {
     MoreHorizontal,
     Search,
     Filter,
@@ -34,13 +40,18 @@ import {
     Mail,
     Ban,
     CheckCircle,
-    UserPlus
+    UserPlus,
+    Upload,
+    SlidersHorizontal,
+    Calendar,
+    X
 } from "lucide-react";
 import { db } from "@/lib/firebase";
 import { collection, getDocs, doc, updateDoc, deleteDoc } from "firebase/firestore";
 import { TIER_INFO, SubscriptionTier } from "@/lib/subscription";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
+import { EmailModal } from "@/components/admin/EmailModal";
 
 interface AdminUser {
     id: string;
@@ -74,6 +85,9 @@ export default function UsersPage() {
     const [selectedUsers, setSelectedUsers] = useState<Set<string>>(new Set());
     const [sortField, setSortField] = useState<SortField>('createdAt');
     const [sortOrder, setSortOrder] = useState<SortOrder>('desc');
+    const [isEmailModalOpen, setIsEmailModalOpen] = useState(false);
+    const [creditsRange, setCreditsRange] = useState<[number, number]>([0, 1000]);
+    const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
 
     // Fetch users
     const fetchUsers = async () => {
@@ -185,10 +199,10 @@ export default function UsersPage() {
     // Export to CSV
     const handleExport = () => {
         const csvHeaders = "Email,Tier,Status,Credits,Created At,Stripe Customer ID\n";
-        const csvData = filteredUsers.map(u => 
+        const csvData = filteredUsers.map(u =>
             `${u.email},${u.subscriptionTier},${u.subscriptionStatus},${u.credits},${u.createdAt?.toDate?.().toLocaleDateString() || 'N/A'},${u.stripeCustomerId || 'N/A'}`
         ).join('\n');
-        
+
         const blob = new Blob([csvHeaders + csvData], { type: 'text/csv' });
         const url = window.URL.createObjectURL(blob);
         const a = document.createElement('a');
@@ -259,8 +273,8 @@ export default function UsersPage() {
                     <div className="flex items-center justify-between">
                         <div className="flex items-center gap-3">
                             <Badge variant="secondary">{selectedUsers.size} selected</Badge>
-                            <Button 
-                                size="sm" 
+                            <Button
+                                size="sm"
                                 variant="outline"
                                 onClick={() => setSelectedUsers(new Set())}
                             >
@@ -268,6 +282,14 @@ export default function UsersPage() {
                             </Button>
                         </div>
                         <div className="flex gap-2">
+                            <Button
+                                size="sm"
+                                variant="secondary"
+                                onClick={() => setIsEmailModalOpen(true)}
+                            >
+                                <Mail className="h-4 w-4 mr-2" />
+                                Send Email
+                            </Button>
                             <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
                                     <Button size="sm" variant="default">
@@ -476,6 +498,16 @@ export default function UsersPage() {
                     <span>Business: {users.filter(u => u.subscriptionTier === 'business').length}</span>
                 </div>
             </div>
+
+            {/* Email Modal */}
+            <EmailModal
+                open={isEmailModalOpen}
+                onOpenChange={setIsEmailModalOpen}
+                recipients={Array.from(selectedUsers).map(id => {
+                    const user = users.find(u => u.id === id);
+                    return { id, email: user?.email || id };
+                })}
+            />
         </div>
     );
 }
