@@ -410,45 +410,50 @@ export const BabylonViewer = forwardRef<BabylonViewerRef, BabylonViewerProps>(
       const g = Number.parseInt(colorInput.slice(3, 5), 16) / 255;
       const b = Number.parseInt(colorInput.slice(5, 7), 16) / 255;
 
-      const updateMaterial = (mesh: any) => {
-        if (mesh.name === meshName || mesh.name.includes(meshName)) {
-          if (mesh.material) {
-            if (mesh.material.albedoColor) {
-              mesh.material.albedoColor = new BABYLON.Color3(r, g, b);
-            } else if (mesh.material.diffuseColor) {
-              mesh.material.diffuseColor = new BABYLON.Color3(r, g, b);
-            }
-          }
+      // Find the exact mesh by name (not includes, exact match)
+      const targetMesh = sceneRef.current.meshes.find((mesh: any) => mesh.name === meshName);
+      
+      if (targetMesh && targetMesh.material) {
+        // Apply color only to this specific mesh
+        if (targetMesh.material.albedoColor) {
+          targetMesh.material.albedoColor = new BABYLON.Color3(r, g, b);
+        } else if (targetMesh.material.diffuseColor) {
+          targetMesh.material.diffuseColor = new BABYLON.Color3(r, g, b);
         }
-        if (mesh.getChildren) {
-          mesh.getChildren().forEach((child: any) => updateMaterial(child));
-        }
-      };
-
-      // Search through all scene meshes
-      sceneRef.current.meshes.forEach((mesh: any) => {
-        updateMaterial(mesh);
-      });
+      }
     }, []);
 
     const getMeshNamesFromScene = useCallback(() => {
       if (!sceneRef.current) return [];
       
       const meshNames: string[] = [];
-      sceneRef.current.meshes.forEach((mesh: any) => {
-        // Skip internal and helper meshes
+      
+      // Get all meshes including nested nodes
+      const getAllMeshes = (node: any) => {
+        // Add this mesh if it has a material (actual geometry, not just transform node)
         if (
-          mesh.name &&
-          !mesh.name.startsWith("__") &&
-          mesh.name !== "ground" &&
-          mesh.name !== "grid" &&
-          mesh !== sceneRef.current?.activeCamera &&
-          mesh.isEnabled() &&
-          mesh.isVisible
+          node.name &&
+          !node.name.startsWith("__") &&
+          node.name !== "ground" &&
+          node.name !== "grid" &&
+          node !== sceneRef.current?.activeCamera &&
+          node.isEnabled() &&
+          node.isVisible &&
+          node.material // Only include nodes with materials
         ) {
-          meshNames.push(mesh.name);
+          meshNames.push(node.name);
         }
+        
+        // Recursively check children
+        if (node.getChildMeshes) {
+          node.getChildMeshes(false).forEach((child: any) => getAllMeshes(child));
+        }
+      };
+      
+      sceneRef.current.meshes.forEach((mesh: any) => {
+        getAllMeshes(mesh);
       });
+      
       return meshNames;
     }, []);
 
@@ -1282,8 +1287,14 @@ export const BabylonViewer = forwardRef<BabylonViewerRef, BabylonViewerProps>(
               if (pointerInfo.pickInfo?.hit && pointerInfo.pickInfo.pickedMesh) {
                 const pickedMesh = pointerInfo.pickInfo.pickedMesh;
                 
-                // Only emit if it's not the main mesh (to avoid conflicts with layer selection)
-                if (pickedMesh !== mainMeshRef.current && pickedMesh.name && !pickedMesh.name.startsWith("__")) {
+                // Only select meshes that have a material (actual geometry, not groups/transforms)
+                // Skip main mesh, helper meshes, and meshes without materials
+                if (
+                  pickedMesh !== mainMeshRef.current && 
+                  pickedMesh.name && 
+                  !pickedMesh.name.startsWith("__") &&
+                  pickedMesh.material // Only pick meshes with materials (not empty groups)
+                ) {
                   const meshName = pickedMesh.name;
                   
                   // Get the current color of the mesh
@@ -1444,12 +1455,26 @@ export const BabylonViewer = forwardRef<BabylonViewerRef, BabylonViewerProps>(
 
               console.log("Model loaded:", result.meshes.length, "meshes");
 
-              // Enable double-sided materials by default
+              // Enable double-sided materials and individual picking for all nodes
               result.meshes.forEach((m: any) => {
                 if (m.material) {
                   m.material.backFaceCulling = false;
                 }
+                // Enable picking for each individual node/mesh
+                m.isPickable = true;
               });
+              
+              // Also enable picking for all child nodes recursively
+              const enablePickingRecursive = (node: any) => {
+                node.isPickable = true;
+                if (node.getChildMeshes) {
+                  node.getChildMeshes(false).forEach((child: any) => {
+                    child.isPickable = true;
+                    enablePickingRecursive(child);
+                  });
+                }
+              };
+              enablePickingRecursive(rootMesh);
 
               // If UV editor is open (Konva already attached), refresh UV background for this model.
               if (konvaContainerRef.current) {
