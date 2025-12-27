@@ -12,6 +12,9 @@ import {
   serverTimestamp,
 } from "firebase/firestore";
 
+// Export db for use in other files
+export { db };
+
 export interface ColorOption {
   id: string;
   name: string;
