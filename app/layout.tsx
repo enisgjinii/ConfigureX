@@ -17,17 +17,7 @@ export const metadata: Metadata = {
   title: "ConfigureX",
   description: "Next Generation 3D Product Configurator",
   icons: {
-    icon: [
-      {
-        url: "/icon.svg",
-        type: "image/svg+xml",
-      },
-      {
-        url: "/icon.png",
-        type: "image/png",
-      },
-    ],
-    apple: "/icon.png",
+    icon: "/icon.svg",
   },
 };
 
