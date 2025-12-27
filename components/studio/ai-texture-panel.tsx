@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import Image from "next/image";
 import {
     Sparkles,
     Wand2,
@@ -45,7 +46,7 @@ export function AITexturePanel({
     onApplyTexture,
     onClose,
 }: AITexturePanelProps) {
-    const { credits, useCredits, tier, canAccessFeature } = useSubscription();
+    const { credits, useCredits: spendCredits, tier, canAccessFeature } = useSubscription();
     const [prompt, setPrompt] = useState("");
     const [selectedStyle, setSelectedStyle] = useState("realistic");
     const [isGenerating, setIsGenerating] = useState(false);
@@ -69,7 +70,7 @@ export function AITexturePanel({
         await new Promise((resolve) => setTimeout(resolve, 2000));
 
         // Use a credit
-        useCredits(1);
+        spendCredits(1);
 
         // Mock generated textures (in production, these would be real generated images)
         const mockTextures = [
@@ -200,10 +201,12 @@ export function AITexturePanel({
                                                 : "border-transparent hover:border-border"
                                         )}
                                     >
-                                        <img
+                                        <Image
                                             src={url}
                                             alt={`Generated texture ${i + 1}`}
-                                            className="w-full h-full object-cover"
+                                            fill
+                                            className="object-cover"
+                                            sizes="(min-width: 768px) 160px, 50vw"
                                         />
                                         {selectedTexture === url && (
                                             <div className="absolute inset-0 bg-primary/20 flex items-center justify-center">

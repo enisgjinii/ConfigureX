@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { useAuth } from "@/lib/auth-context";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -48,15 +48,7 @@ export default function ProfilePage() {
     const [avatarUrl, setAvatarUrl] = useState("");
     const [joinedDate, setJoinedDate] = useState<Date | null>(null);
 
-    useEffect(() => {
-        if (user) {
-            setDisplayName(user.displayName || "");
-            setAvatarUrl(user.photoURL || "");
-            loadUserProfile();
-        }
-    }, [user]);
-
-    const loadUserProfile = async () => {
+    const loadUserProfile = useCallback(async () => {
         if (!user) return;
 
         try {
@@ -74,7 +66,15 @@ export default function ProfilePage() {
         } catch (error) {
             console.error("Error loading profile:", error);
         }
-    };
+    }, [user]);
+
+    useEffect(() => {
+        if (user) {
+            setDisplayName(user.displayName || "");
+            setAvatarUrl(user.photoURL || "");
+            loadUserProfile();
+        }
+    }, [user, loadUserProfile]);
 
     const handleSaveProfile = async () => {
         if (!user || !displayName.trim()) {

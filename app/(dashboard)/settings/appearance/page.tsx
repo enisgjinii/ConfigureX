@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useTheme } from "next-themes";
 import { useAuth } from "@/lib/auth-context";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -87,12 +87,7 @@ export default function AppearancePage() {
     const [showGridlines, setShowGridlines] = useState(true);
     const [enableBlur, setEnableBlur] = useState(true);
 
-    useEffect(() => {
-        setMounted(true);
-        loadAppearanceSettings();
-    }, []);
-
-    const loadAppearanceSettings = async () => {
+    const loadAppearanceSettings = useCallback(async () => {
         if (!user) return;
 
         try {
@@ -112,7 +107,12 @@ export default function AppearancePage() {
         } catch (error) {
             console.error("Error loading appearance settings:", error);
         }
-    };
+    }, [user]);
+
+    useEffect(() => {
+        setMounted(true);
+        loadAppearanceSettings();
+    }, [loadAppearanceSettings]);
 
     const handleSaveSettings = async () => {
         if (!user) return;

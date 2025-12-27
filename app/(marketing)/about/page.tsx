@@ -2,6 +2,7 @@
 
 import { FadeIn } from "@/components/ui/motion-wrapper";
 import { Button } from "@/components/ui/button";
+import Image from "next/image";
 import Link from "next/link";
 
 export default function AboutPage() {
@@ -44,10 +45,13 @@ export default function AboutPage() {
           <div className="grid grid-cols-2 md:grid-cols-4 gap-6 mb-20">
             <div className="col-span-2 md:col-start-2 text-center">
               <div className="w-40 h-40 rounded-full overflow-hidden border-2 border-primary/20 mx-auto mb-6">
-                <img
+                <Image
                   src="https://enis-gjini.netlify.app/assets/profile.jpg"
                   alt="Enis Gjini"
+                  width={160}
+                  height={160}
                   className="w-full h-full object-cover"
+                  priority
                 />
               </div>
               <h4 className="font-bold text-xl mb-1">Enis Gjini</h4>

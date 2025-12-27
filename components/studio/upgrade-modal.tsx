@@ -189,7 +189,7 @@ export function UpgradeModal({
                 {/* Features list */}
                 <div className="p-6 pt-2">
                     <h4 className="text-sm font-semibold text-muted-foreground mb-3">
-                        What you'll get with {tierInfo.name}:
+                        What you will get with {tierInfo.name}:
                     </h4>
                     <div className="grid grid-cols-2 gap-2">
                         {TIER_FEATURES[requiredTier].map((f, i) => (

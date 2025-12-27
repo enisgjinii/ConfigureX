@@ -3,6 +3,7 @@
 import { Box, Heart, Search, ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import Image from "next/image";
 import { useState, useMemo, useEffect } from "react";
 
 export interface Model {
@@ -83,12 +84,14 @@ export function ThumbnailGrid({
               className="group flex items-center gap-4 p-3 rounded-xl border border-border/40 hover:border-primary/30 hover:bg-primary/5 hover:shadow-sm transition-all cursor-pointer bg-card"
               onClick={() => onSelect(model)}
             >
-              <div className="w-16 h-16 rounded-lg bg-muted flex items-center justify-center overflow-hidden shrink-0 border border-border/50">
+              <div className="relative w-16 h-16 rounded-lg bg-muted flex items-center justify-center overflow-hidden shrink-0 border border-border/50">
                 {model.image ? (
-                  <img
+                  <Image
                     src={model.image}
                     alt={model.title}
-                    className="w-full h-full object-cover"
+                    fill
+                    className="object-cover"
+                    sizes="64px"
                   />
                 ) : (
                   <Box className="w-8 h-8 text-muted-foreground/40" />

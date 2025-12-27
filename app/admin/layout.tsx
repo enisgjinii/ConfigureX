@@ -102,7 +102,7 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
                     </div>
                     <h1 className="text-2xl font-bold mb-2">Access Denied</h1>
                     <p className="text-muted-foreground mb-6">
-                        You don't have permission to access the admin panel.
+                        You do not have permission to access the admin panel.
                     </p>
                     <div className="flex gap-3 justify-center">
                         <Button variant="outline" onClick={() => router.push("/studio")}>

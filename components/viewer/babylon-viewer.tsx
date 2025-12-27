@@ -9,6 +9,7 @@ import {
   forwardRef,
   useImperativeHandle,
 } from "react";
+import Image from "next/image";
 import { Loader2 } from "lucide-react";
 import Konva from "konva";
 import { fetchModelAsBlob, revokeModelUrl } from "@/lib/model-protection";
@@ -33,11 +34,7 @@ export interface Layer {
   name: string;
   visible: boolean;
 }
-
 export interface BabylonViewerRef {
-  // ... existing methods
-  zoomIn: () => void;
-  zoomOut: () => void;
   resetView: () => void;
   toggleAutoRotate: () => void;
   togglePerspective: () => void;
@@ -1364,10 +1361,12 @@ export const BabylonViewer = forwardRef<BabylonViewerRef, BabylonViewerProps>(
           onClick={() => setIsActive(true)}
         >
           {poster ? (
-            <img
+            <Image
               src={poster}
               alt="3D Model Preview"
-              className="w-full h-full object-cover opacity-80 group-hover:opacity-100 transition-opacity"
+              fill
+              className="object-cover opacity-80 group-hover:opacity-100 transition-opacity"
+              sizes="100vw"
             />
           ) : (
             <div className="absolute inset-0 bg-gradient-to-tr from-primary/10 to-transparent" />

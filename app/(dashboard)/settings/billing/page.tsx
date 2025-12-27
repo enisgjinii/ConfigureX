@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useAuth } from "@/lib/auth-context";
 import { useSubscription, TIER_INFO, getTierColorClass } from "@/lib/subscription";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -77,13 +77,7 @@ export default function BillingPage() {
     const [isAnnual, setIsAnnual] = useState(false);
     const [showPauseDialog, setShowPauseDialog] = useState(false);
 
-    useEffect(() => {
-        if (user) {
-            loadBillingData();
-        }
-    }, [user]);
-
-    const loadBillingData = async () => {
+    const loadBillingData = useCallback(async () => {
         if (!user) return;
 
         setIsLoading(true);
@@ -136,7 +130,13 @@ export default function BillingPage() {
         } finally {
             setIsLoading(false);
         }
-    };
+    }, [user]);
+
+    useEffect(() => {
+        if (user) {
+            loadBillingData();
+        }
+    }, [user, loadBillingData]);
 
     // ... handleCustomerPortal ...
     const handleCustomerPortal = async () => {
@@ -297,7 +297,7 @@ export default function BillingPage() {
                             <AlertDescription>
                                 Your subscription will be canceled on{" "}
                                 {subscriptionDetails.currentPeriodEnd.toLocaleDateString()}.
-                                You'll still have access until then.
+                                You will still have access until then.
                             </AlertDescription>
                         </Alert>
                     )}
@@ -306,7 +306,7 @@ export default function BillingPage() {
                         <Alert>
                             <Info className="h-4 w-4" />
                             <AlertDescription>
-                                You're currently in demo mode. Upgrade to unlock all features.
+                                You are currently in demo mode. Upgrade to unlock all features.
                             </AlertDescription>
                         </Alert>
                     )}
@@ -455,9 +455,9 @@ export default function BillingPage() {
                     <DialogHeader>
                         <DialogTitle>Cancel Subscription</DialogTitle>
                         <DialogDescription>
-                            Are you sure you want to cancel your subscription? You'll lose access
+                            Are you sure you want to cancel your subscription? You will lose access
                             to all premium features at the end of your billing period.
-                            Consider pausing instead if you're taking a break.
+                            Consider pausing instead if you are taking a break.
                         </DialogDescription>
                     </DialogHeader>
                     <DialogFooter>

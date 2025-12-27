@@ -111,7 +111,22 @@ import { CameraAnimationPanel } from "@/components/studio/camera-animation-panel
 import { TierSwitcher } from "@/components/studio/tier-switcher";
 import { AnalyticsPanel } from "@/components/studio/analytics-panel";
 import { CollaborationPanel } from "@/components/studio/collaboration-panel";
-import { Wand2, FileBox, Crown, Zap, Sunrise, Film, BarChart3, Users as UsersIcon } from "lucide-react";
+import { Wand2, FileBox, Crown, Zap, Sunrise, Film, BarChart3, Users as UsersIcon, Keyboard as KeyboardIcon, Command } from "lucide-react";
+import { useMediaQuery, useIsTouchDevice } from "@/hooks/use-media-query";
+import { MobileToolbar } from "@/components/studio/mobile-toolbar";
+import { KeyboardShortcuts, KeyboardShortcutsTrigger } from "@/components/studio/keyboard-shortcuts";
+import { QuickActions, createQuickActions } from "@/components/studio/quick-actions";
+import { RecentModelsSheet, useRecentModels } from "@/components/studio/recent-models";
+import { LayerPanel, type Layer } from "@/components/studio/layer-panel";
+import { ColorPicker } from "@/components/studio/color-picker";
+import { AnnotationTool } from "@/components/studio/annotation-tool";
+import { MeasurementTool } from "@/components/studio/measurement-tool";
+import { SnapshotComparator } from "@/components/studio/snapshot-comparator";
+import { ARQRCode } from "@/components/studio/ar-qr-code";
+import { ScenePresets } from "@/components/studio/scene-presets";
+import { useSessionAutoSave, SessionRecoveryDialog, AutoSaveIndicator } from "@/components/studio/session-auto-save";
+import { AnimationTimeline } from "@/components/studio/animation-timeline";
+import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 
 // Steps configuration
 const STEPS = [
@@ -379,6 +394,66 @@ function StudioContent() {
   const [isAnalyticsOpen, setIsAnalyticsOpen] = useState(false);
   const [isCollaborationOpen, setIsCollaborationOpen] = useState(false);
 
+  // === NEW FEATURE STATES ===
+  const { isMobile, isTablet, breakpoint } = useMediaQuery();
+  const isTouch = useIsTouchDevice();
+  const { recentModels, addRecentModel, removeRecentModel, clearRecentModels } = useRecentModels();
+
+  // Dialog/Panel States
+  const [isQuickActionsOpen, setIsQuickActionsOpen] = useState(false);
+  const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
+  const [isRecentModelsOpen, setIsRecentModelsOpen] = useState(false);
+  const [isLayerPanelOpen, setIsLayerPanelOpen] = useState(false);
+  const [isAnnotationToolOpen, setIsAnnotationToolOpen] = useState(false);
+  const [isMeasurementToolOpen, setIsMeasurementToolOpen] = useState(false);
+  const [isSnapshotComparatorOpen, setIsSnapshotComparatorOpen] = useState(false);
+  const [isARQRCodeOpen, setIsARQRCodeOpen] = useState(false);
+  const [isScenePresetsOpen, setIsScenePresetsOpen] = useState(false);
+  const [isAnimationTimelineOpen, setIsAnimationTimelineOpen] = useState(false);
+
+  // Data States
+  const [annotations, setAnnotations] = useState<any[]>([]);
+  const [selectedAnnotationId, setSelectedAnnotationId] = useState<string | null>(null);
+  const [isAddingAnnotation, setIsAddingAnnotation] = useState(false);
+
+  const [measurements, setMeasurements] = useState<any[]>([]);
+  const [activeMeasurement, setActiveMeasurement] = useState<any | null>(null);
+  const [isMeasuring, setIsMeasuring] = useState(false);
+  const [measurementUnit, setMeasurementUnit] = useState<any>("mm");
+
+  const [snapshots, setSnapshots] = useState<any[]>([]);
+  const [animationTracks, setAnimationTracks] = useState<any[]>([]);
+  const [animationTime, setAnimationTime] = useState(0);
+  const [isAnimationPlaying, setIsAnimationPlaying] = useState(false);
+  const [scenePresets, setScenePresets] = useState<any[]>([]);
+
+  const sessionData = {
+    currentStep,
+    uploadedModel,
+    layers,
+    activePreset,
+    annotations,
+    measurements,
+    studioMode,
+  };
+
+  const { saveNow, getSavedSession, hasUnsavedChanges, isSaving, lastSaved, error: autoSaveError } = useSessionAutoSave({
+    sessionData,
+    onSave: async (data) => {
+      // Logic to persist session if needed (e.g. to Firestore)
+      console.log("Auto-saving session...", data);
+    }
+  });
+
+  const [recoveredSession, setRecoveredSession] = useState<any>(null);
+
+  useEffect(() => {
+    const saved = getSavedSession();
+    if (saved && !uploadedModel) {
+      setRecoveredSession(saved);
+    }
+  }, [getSavedSession, uploadedModel]);
+
   const viewerRef = useRef<BabylonViewerRef>(null);
 
   // Theme sync
@@ -433,6 +508,27 @@ function StudioContent() {
     });
     setCurrentStep(1);
     setShowSamples(false);
+    // Add to recent
+    addRecentModel({
+      id: model.id.toString(),
+      name: model.title,
+      url: model.modelUrl,
+      extension: model.format || "glb",
+      thumbnail: model.image,
+    });
+  };
+
+  // Handlers for new features
+  const handleTakeSnapshot = () => {
+    const screenshot = viewerRef.current?.captureScreenshot?.();
+    if (screenshot) {
+      setSnapshots(prev => [...prev, {
+        id: Math.random().toString(),
+        imageUrl: screenshot as any, // assuming it returns a URL or data URI
+        label: `Snapshot ${prev.length + 1}`,
+        createdAt: new Date()
+      }]);
+    }
   };
 
   // Tool Handlers
@@ -660,6 +756,25 @@ function StudioContent() {
       }
     }
   };
+
+  const quickActions = createQuickActions({
+    onUpload: () => setCurrentStep(0),
+    onLibrary: () => setIsLibraryOpen(true),
+    onScreenshot: () => viewerRef.current?.captureScreenshot(),
+    onExport: () => setIsExportPanelOpen(true),
+    onShare: () => setIsARQRCodeOpen(true),
+    onReset: () => viewerRef.current?.setPreset(activePreset),
+    onToggleGrid: toggleGrid,
+    onToggleAxes: toggleAxes,
+    onToggleGround: toggleGround,
+    onToggleAutoRotate: toggleAutoRotate,
+    onZoomIn: () => viewerRef.current?.setLightIntensity(lightIntensity + 0.1),
+    onZoomOut: () => viewerRef.current?.setLightIntensity(lightIntensity - 0.1),
+    onAddText: () => viewerRef.current?.addTextLayer?.("New Text"),
+    onAddImage: () => imageInputRef.current?.click(),
+    onUVEditor: handleToggleUVEditor,
+    onShortcuts: () => setIsShortcutsOpen(true),
+  });
 
   return (
     <div
@@ -1419,7 +1534,6 @@ function StudioContent() {
                   )}
                 </AnimatePresence>
 
-                {/* Collaboration Panel */}
                 <AnimatePresence>
                   {isCollaborationOpen && uploadedModel && (
                     <motion.div
@@ -1434,34 +1548,6 @@ function StudioContent() {
                     </motion.div>
                   )}
                 </AnimatePresence>
-
-                {/* Toggle Left Sidebar */}
-                {uploadedModel && (
-                  <button
-                    onClick={() => setLeftSidebarOpen(!leftSidebarOpen)}
-                    className="absolute left-0 top-1/2 -translate-y-1/2 z-30 bg-background/80 backdrop-blur-xl border border-border/50 rounded-r-lg p-1 hover:bg-muted transition-colors"
-                  >
-                    {leftSidebarOpen ? (
-                      <PanelLeftClose className="w-3 h-3" />
-                    ) : (
-                      <PanelLeftOpen className="w-3 h-3" />
-                    )}
-                  </button>
-                )}
-
-                {/* Toggle Right Sidebar */}
-                {uploadedModel && (
-                  <button
-                    onClick={() => setRightSidebarOpen(!rightSidebarOpen)}
-                    className="absolute right-0 top-1/2 -translate-y-1/2 z-30 bg-background/80 backdrop-blur-xl border border-border/50 rounded-l-lg p-1 hover:bg-muted transition-colors"
-                  >
-                    {rightSidebarOpen ? (
-                      <PanelRightClose className="w-3 h-3" />
-                    ) : (
-                      <PanelRightOpen className="w-3 h-3" />
-                    )}
-                  </button>
-                )}
               </div>
             </Panel>
 
@@ -1729,295 +1815,442 @@ function StudioContent() {
             </AnimatePresence>
           </PanelGroup>
         </Panel>
+        {!isMobile && (
+          <>
+            <PanelResizeHandle className="h-1 bg-border/50 hover:bg-primary/50 transition-colors z-50" />
 
-        <PanelResizeHandle className="h-1 bg-border/50 hover:bg-primary/50 transition-colors z-50" />
-
-        {/* Bottom Control Bar - Auto Height */}
-        <Panel defaultSize={15} minSize={8} maxSize={30}>
-          <div className="h-full bg-background border-t border-border/20 relative z-30 shrink-0 overflow-y-auto">
-            <div className="max-w-6xl mx-auto">
-              {/* Step Indicator */}
-              <div className="flex items-center justify-center py-2 border-b border-border/10">
-                <div className="flex items-center gap-6">
-                  {STEPS.map((step, i) => (
-                    <button
-                      key={step.id}
-                      onClick={() => uploadedModel && setCurrentStep(i)}
-                      className={cn(
-                        "flex items-center gap-2 text-xs font-medium transition-all",
-                        currentStep === i
-                          ? "text-foreground"
-                          : "text-muted-foreground hover:text-foreground",
-                      )}
-                    >
-                      <span
-                        className={cn(
-                          "w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold transition-all",
-                          currentStep >= i
-                            ? "bg-primary text-primary-foreground"
-                            : "bg-muted text-muted-foreground",
-                        )}
-                      >
-                        {currentStep > i ? (
-                          <Check className="w-3 h-3" />
-                        ) : (
-                          i + 1
-                        )}
-                      </span>
-                      <span className="hidden sm:inline">{step.label}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Controls - py instead of fixed height for auto-height */}
-              <div className="py-3 flex items-center justify-between px-4 gap-4">
-                {/* Left: Navigation */}
-                <div className="flex items-center gap-2">
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    className="h-9 w-9 rounded-full"
-                    onClick={prevStep}
-                    disabled={currentStep === 0}
-                  >
-                    <ChevronLeft className="w-4 h-4" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-9 px-3 gap-2 text-muted-foreground hover:text-primary transition-colors"
-                    onClick={handleRandomModel}
-                  >
-                    <Star className="w-4 h-4 fill-current" />
-                    <span className="text-xs font-semibold">Random Model</span>
-                  </Button>
-                </div>
-
-                {/* Center: Step-specific controls */}
-                <div className="flex-1 flex items-center justify-center overflow-x-auto">
-                  <AnimatePresence mode="popLayout">
-                    {currentStep === 0 && !uploadedModel && (
-                      <motion.div
-                        key="info"
-                        initial={{ opacity: 0, y: 10 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: -10 }}
-                        className="text-center"
-                      >
-                        <span className="text-sm text-muted-foreground">
-                          Upload a model to start
-                        </span>
-                      </motion.div>
-                    )}
-
-                    {currentStep === 1 && uploadedModel && (
-                      <motion.div
-                        key="studio-controls"
-                        initial={{ opacity: 0, y: 10 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: -10 }}
-                        className="flex flex-col items-center gap-2 w-full max-w-3xl px-2"
-                      >
-                        {/* Mode Toggles */}
-                        <div className="flex bg-muted/50 rounded-lg p-0.5">
-                          <button
-                            onClick={() => setStudioMode("camera")}
+            {/* Bottom Control Bar - Auto Height */}
+            <Panel defaultSize={15} minSize={8} maxSize={30}>
+              <div className="h-full bg-background border-t border-border/20 relative z-30 shrink-0 overflow-y-auto">
+                <div className="max-w-6xl mx-auto">
+                  {/* Step Indicator */}
+                  <div className="flex items-center justify-center py-2 border-b border-border/10">
+                    <div className="flex items-center gap-6">
+                      {STEPS.map((step, i) => (
+                        <button
+                          key={step.id}
+                          onClick={() => uploadedModel && setCurrentStep(i)}
+                          className={cn(
+                            "flex items-center gap-2 text-xs font-medium transition-all",
+                            currentStep === i
+                              ? "text-foreground"
+                              : "text-muted-foreground hover:text-foreground",
+                          )}
+                        >
+                          <span
                             className={cn(
-                              "px-3 py-1 rounded-md text-[10px] font-medium transition-all",
-                              studioMode === "camera"
-                                ? "bg-background shadow-sm text-primary"
-                                : "text-muted-foreground hover:text-foreground",
+                              "w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold transition-all",
+                              currentStep >= i
+                                ? "bg-primary text-primary-foreground"
+                                : "bg-muted text-muted-foreground",
                             )}
                           >
-                            Camera
-                          </button>
-                          <button
-                            onClick={() => setStudioMode("color")}
-                            className={cn(
-                              "px-3 py-1 rounded-md text-[10px] font-medium transition-all",
-                              studioMode === "color"
-                                ? "bg-background shadow-sm text-primary"
-                                : "text-muted-foreground hover:text-foreground",
+                            {currentStep > i ? (
+                              <Check className="w-3 h-3" />
+                            ) : (
+                              i + 1
                             )}
-                          >
-                            Color & Material
-                          </button>
-                        </div>
+                          </span>
+                          <span className="hidden sm:inline">{step.label}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
 
-                        {studioMode === "camera" ? (
-                          <div className="flex items-center gap-1 flex-wrap justify-center">
-                            {PRESETS.map((preset) => (
+                  {/* Controls - py instead of fixed height for auto-height */}
+                  <div className="py-3 flex items-center justify-between px-4 gap-4">
+                    {/* Left: Navigation */}
+                    <div className="flex items-center gap-2">
+                      <Button
+                        variant="outline"
+                        size="icon"
+                        className="h-9 w-9 rounded-full"
+                        onClick={prevStep}
+                        disabled={currentStep === 0}
+                      >
+                        <ChevronLeft className="w-4 h-4" />
+                      </Button>
+                      <RecentModelsSheet
+                        recentModels={recentModels}
+                        onSelect={(m) => loadSampleModel(m as any)}
+                        onRemove={removeRecentModel}
+                        onClear={clearRecentModels}
+                      />
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-9 px-3 gap-2 text-muted-foreground hover:text-primary transition-colors"
+                        onClick={handleRandomModel}
+                      >
+                        <Star className="w-4 h-4 fill-current" />
+                        <span className="text-xs font-semibold">Random Model</span>
+                      </Button>
+                    </div>
+
+                    {/* Center: Step-specific controls */}
+                    <div className="flex-1 flex items-center justify-center overflow-x-auto">
+                      <AnimatePresence mode="popLayout">
+                        {currentStep === 0 && !uploadedModel && (
+                          <motion.div
+                            key="info"
+                            initial={{ opacity: 0, y: 10 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: -10 }}
+                            className="text-center"
+                          >
+                            <span className="text-sm text-muted-foreground">
+                              Upload a model to start
+                            </span>
+                          </motion.div>
+                        )}
+
+                        {currentStep === 1 && uploadedModel && (
+                          <motion.div
+                            key="studio-controls"
+                            initial={{ opacity: 0, y: 10 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: -10 }}
+                            className="flex flex-col items-center gap-2 w-full max-w-3xl px-2"
+                          >
+                            {/* Mode Toggles */}
+                            <div className="flex bg-muted/50 rounded-lg p-0.5">
                               <button
-                                key={preset.id}
-                                onClick={() => handlePresetChange(preset.id)}
+                                onClick={() => setStudioMode("camera")}
                                 className={cn(
-                                  "flex flex-col items-center gap-1 px-2 py-1.5 rounded-lg transition-all min-w-[50px]",
-                                  activePreset === preset.id
-                                    ? "bg-primary/10 text-primary"
-                                    : "text-muted-foreground hover:text-foreground hover:bg-muted/50",
+                                  "px-3 py-1 rounded-md text-[10px] font-medium transition-all",
+                                  studioMode === "camera"
+                                    ? "bg-background shadow-sm text-primary"
+                                    : "text-muted-foreground hover:text-foreground",
                                 )}
                               >
-                                <div
-                                  className={cn(
-                                    "w-7 h-7 rounded-md flex items-center justify-center transition-all",
-                                    activePreset === preset.id
-                                      ? "bg-primary text-primary-foreground"
-                                      : "bg-muted",
-                                  )}
-                                >
-                                  <preset.icon className="w-3.5 h-3.5" />
-                                </div>
-                                <span className="text-[9px] font-medium">
-                                  {preset.label}
-                                </span>
+                                Camera
                               </button>
-                            ))}
-                          </div>
-                        ) : (
-                          <div className="flex items-center gap-4 flex-wrap justify-center">
-                            <div className="flex flex-col gap-1">
-                              <span className="text-[9px] uppercase tracking-wider text-muted-foreground font-semibold text-center">
-                                Model
-                              </span>
-                              <div className="flex items-center gap-1 bg-muted/30 p-1 rounded-full border border-border/50">
-                                {COLORS.map((color) => (
-                                  <button
-                                    key={color.name}
-                                    onClick={() =>
-                                      handleColorChange(color.value)
-                                    }
-                                    className="w-5 h-5 rounded-full border border-border/20 shadow-sm hover:scale-110 transition-transform"
-                                    style={{ backgroundColor: color.value }}
-                                    title={color.name}
-                                  />
-                                ))}
-                              </div>
-                            </div>
-                            <div className="w-px h-6 bg-border hidden sm:block" />
-                            <div className="flex flex-col gap-1">
-                              <span className="text-[9px] uppercase tracking-wider text-muted-foreground font-semibold text-center">
-                                Background
-                              </span>
-                              <div className="flex items-center gap-1 bg-muted/30 p-1 rounded-full border border-border/50">
-                                {BG_COLORS.map((color) => (
-                                  <button
-                                    key={color.name}
-                                    onClick={() => handleBgChange(color.value)}
-                                    className="w-5 h-5 rounded-full border border-border/20 shadow-sm hover:scale-110 transition-transform"
-                                    style={{ backgroundColor: color.value }}
-                                    title={color.name}
-                                  />
-                                ))}
-                              </div>
-                            </div>
-                          </div>
-                        )}
-                      </motion.div>
-                    )}
-
-                    {currentStep === 2 && (
-                      <motion.div
-                        key="export"
-                        initial={{ opacity: 0, y: 10 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: -10 }}
-                        className="flex items-center gap-3 flex-wrap justify-center"
-                      >
-                        <TooltipProvider delayDuration={100}>
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <Button
-                                variant="outline"
-                                className="gap-2 h-9"
-                                onClick={() =>
-                                  viewerRef.current?.captureScreenshot()
-                                }
+                              <button
+                                onClick={() => setStudioMode("color")}
+                                className={cn(
+                                  "px-3 py-1 rounded-md text-[10px] font-medium transition-all",
+                                  studioMode === "color"
+                                    ? "bg-background shadow-sm text-primary"
+                                    : "text-muted-foreground hover:text-foreground",
+                                )}
                               >
-                                <Download className="w-4 h-4" />
-                                Screenshot
-                              </Button>
-                            </TooltipTrigger>
-                            <TooltipContent>
-                              Download high-res image
-                            </TooltipContent>
-                          </Tooltip>
-                        </TooltipProvider>
-                        <TooltipProvider delayDuration={100}>
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <Button variant="outline" className="gap-2 h-9">
-                                <Video className="w-4 h-4" />
-                                Record 360°
-                              </Button>
-                            </TooltipTrigger>
-                            <TooltipContent>
-                              Create a 360° rotation video
-                            </TooltipContent>
-                          </Tooltip>
-                        </TooltipProvider>
-                        <TooltipProvider delayDuration={100}>
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <Button variant="outline" className="gap-2 h-9">
-                                <Share2 className="w-4 h-4" />
-                                Share
-                              </Button>
-                            </TooltipTrigger>
-                            <TooltipContent>
-                              Share link or embed code
-                            </TooltipContent>
-                          </Tooltip>
-                        </TooltipProvider>
-                        <TooltipProvider delayDuration={100}>
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <Button variant="outline" className="gap-2 h-9">
-                                <Smartphone className="w-4 h-4" />
-                                AR Preview
-                              </Button>
-                            </TooltipTrigger>
-                            <TooltipContent>
-                              Open in Augmented Reality
-                            </TooltipContent>
-                          </Tooltip>
-                        </TooltipProvider>
-                        <TooltipProvider delayDuration={100}>
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <Button className="gap-2 h-9">
-                                <ShoppingBag className="w-4 h-4" />
-                                Add to Cart
-                              </Button>
-                            </TooltipTrigger>
-                            <TooltipContent>
-                              Add customized product to cart
-                            </TooltipContent>
-                          </Tooltip>
-                        </TooltipProvider>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                </div>
+                                Color & Material
+                              </button>
+                            </div>
 
-                {/* Right: Main CTA */}
-                <div className="flex items-center gap-2">
-                  <Button
-                    className="h-9 px-4 rounded-full font-semibold gap-2"
-                    onClick={nextStep}
-                    disabled={
-                      !uploadedModel || currentStep === STEPS.length - 1
-                    }
-                  >
-                    {currentStep === STEPS.length - 1 ? "Done" : "Next"}
-                    <ArrowRight className="w-4 h-4" />
-                  </Button>
+                            {studioMode === "camera" ? (
+                              <div className="flex items-center gap-1 flex-wrap justify-center">
+                                {PRESETS.map((preset) => (
+                                  <button
+                                    key={preset.id}
+                                    onClick={() => handlePresetChange(preset.id)}
+                                    className={cn(
+                                      "flex flex-col items-center gap-1 px-2 py-1.5 rounded-lg transition-all min-w-[50px]",
+                                      activePreset === preset.id
+                                        ? "bg-primary/10 text-primary"
+                                        : "text-muted-foreground hover:text-foreground hover:bg-muted/50",
+                                    )}
+                                  >
+                                    <div
+                                      className={cn(
+                                        "w-7 h-7 rounded-md flex items-center justify-center transition-all",
+                                        activePreset === preset.id
+                                          ? "bg-primary text-primary-foreground"
+                                          : "bg-muted",
+                                      )}
+                                    >
+                                      <preset.icon className="w-3.5 h-3.5" />
+                                    </div>
+                                    <span className="text-[9px] font-medium">
+                                      {preset.label}
+                                    </span>
+                                  </button>
+                                ))}
+                              </div>
+                            ) : (
+                              <div className="flex items-center gap-4 flex-wrap justify-center">
+                                <div className="flex flex-col gap-1">
+                                  <span className="text-[9px] uppercase tracking-wider text-muted-foreground font-semibold text-center">
+                                    Model
+                                  </span>
+                                  <div className="flex items-center gap-1 bg-muted/30 p-1 rounded-full border border-border/50">
+                                    {COLORS.map((color) => (
+                                      <button
+                                        key={color.name}
+                                        onClick={() =>
+                                          handleColorChange(color.value)
+                                        }
+                                        className="w-5 h-5 rounded-full border border-border/20 shadow-sm hover:scale-110 transition-transform"
+                                        style={{ backgroundColor: color.value }}
+                                        title={color.name}
+                                      />
+                                    ))}
+                                    <ColorPicker
+                                      color={uploadedModel ? "#ffffff" : "#ffffff"}
+                                      onChange={(c) => handleColorChange(c)}
+                                      className="w-5 h-5"
+                                    />
+                                  </div>
+                                </div>
+                                <div className="w-px h-6 bg-border hidden sm:block" />
+                                <div className="flex flex-col gap-1">
+                                  <span className="text-[9px] uppercase tracking-wider text-muted-foreground font-semibold text-center">
+                                    Background
+                                  </span>
+                                  <div className="flex items-center gap-1 bg-muted/30 p-1 rounded-full border border-border/50">
+                                    {BG_COLORS.map((color) => (
+                                      <button
+                                        key={color.name}
+                                        onClick={() => handleBgChange(color.value)}
+                                        className="w-5 h-5 rounded-full border border-border/20 shadow-sm hover:scale-110 transition-transform"
+                                        style={{ backgroundColor: color.value }}
+                                        title={color.name}
+                                      />
+                                    ))}
+                                    <ColorPicker
+                                      color="#f3f4f6"
+                                      onChange={(c) => handleBgChange(c)}
+                                      className="w-5 h-5"
+                                    />
+                                  </div>
+                                </div>
+                              </div>
+                            )}
+                          </motion.div>
+                        )}
+
+                        {currentStep === 2 && (
+                          <motion.div
+                            key="export"
+                            initial={{ opacity: 0, y: 10 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: -10 }}
+                            className="flex items-center gap-3 flex-wrap justify-center"
+                          >
+                            <TooltipProvider delayDuration={100}>
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <Button
+                                    variant="outline"
+                                    className="gap-2 h-9"
+                                    onClick={() =>
+                                      viewerRef.current?.captureScreenshot()
+                                    }
+                                  >
+                                    <Download className="w-4 h-4" />
+                                    Screenshot
+                                  </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                  Download high-res image
+                                </TooltipContent>
+                              </Tooltip>
+                            </TooltipProvider>
+                            <TooltipProvider delayDuration={100}>
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <Button variant="outline" className="gap-2 h-9">
+                                    <Video className="w-4 h-4" />
+                                    Record 360°
+                                  </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                  Create a 360° rotation video
+                                </TooltipContent>
+                              </Tooltip>
+                            </TooltipProvider>
+                            <TooltipProvider delayDuration={100}>
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <Button variant="outline" className="gap-2 h-9" onClick={() => setIsARQRCodeOpen(true)}>
+                                    <Share2 className="w-4 h-4" />
+                                    Share
+                                  </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                  Share link or embed code
+                                </TooltipContent>
+                              </Tooltip>
+                            </TooltipProvider>
+                            <TooltipProvider delayDuration={100}>
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <Button variant="outline" className="gap-2 h-9" onClick={() => setIsARQRCodeOpen(true)}>
+                                    <Smartphone className="w-4 h-4" />
+                                    AR Preview
+                                  </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                  Open in Augmented Reality
+                                </TooltipContent>
+                              </Tooltip>
+                            </TooltipProvider>
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
+                    </div>
+
+                    {/* Right: Main CTA */}
+                    <div className="flex items-center gap-3">
+                      <AutoSaveIndicator
+                        isSaving={isSaving}
+                        hasUnsavedChanges={hasUnsavedChanges}
+                        lastSaved={lastSaved}
+                        error={autoSaveError}
+                        onSaveNow={saveNow}
+                      />
+                      <Button
+                        className="h-9 px-4 rounded-full font-semibold gap-2"
+                        onClick={nextStep}
+                        disabled={!uploadedModel || currentStep === STEPS.length - 1}
+                      >
+                        {currentStep === STEPS.length - 1 ? "Done" : "Next"}
+                        <ArrowRight className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  </div>
                 </div>
               </div>
-            </div>
-          </div>
-        </Panel>
+            </Panel>
+          </>
+        )}
       </PanelGroup>
+
+      {/* Modals & Overlays */}
+      <QuickActions
+        open={isQuickActionsOpen}
+        onOpenChange={setIsQuickActionsOpen}
+        actions={quickActions}
+      />
+
+      <KeyboardShortcuts
+        open={isShortcutsOpen}
+        onOpenChange={setIsShortcutsOpen}
+      />
+
+      <AnimatePresence>
+        {isAnimationTimelineOpen && (
+          <AnimationTimeline
+            duration={10}
+            currentTime={animationTime}
+            isPlaying={isAnimationPlaying}
+            tracks={animationTracks}
+            onTimeChange={setAnimationTime}
+            onPlay={() => setIsAnimationPlaying(true)}
+            onPause={() => setIsAnimationPlaying(false)}
+            onTrackUpdate={setAnimationTracks}
+            onClose={() => setIsAnimationTimelineOpen(false)}
+          />
+        )}
+      </AnimatePresence>
+
+      {recoveredSession && (
+        <SessionRecoveryDialog
+          savedSession={recoveredSession}
+          onRestore={() => {
+            setUploadedModel(recoveredSession.uploadedModel);
+            setLayers(recoveredSession.layers);
+            setAnnotations(recoveredSession.annotations);
+            setMeasurements(recoveredSession.measurements);
+            setCurrentStep(recoveredSession.currentStep);
+            setRecoveredSession(null);
+          }}
+          onDiscard={() => {
+            clearModel();
+            setRecoveredSession(null);
+          }}
+        />
+      )}
+
+      {isARQRCodeOpen && uploadedModel && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
+          onClick={() => setIsARQRCodeOpen(false)}
+        >
+          <div onClick={(e) => e.stopPropagation()}>
+            <ARQRCode
+              modelUrl={uploadedModel.url}
+              modelName={uploadedModel.name}
+              onClose={() => setIsARQRCodeOpen(false)}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* Floating Tool Panels */}
+      <div className="fixed top-20 right-4 flex flex-col gap-4 pointer-events-none z-40">
+        {isLayerPanelOpen && (
+          <div className="pointer-events-auto">
+            <LayerPanel
+              layers={layers as Layer[]}
+              selectedLayerId={null}
+              onSelectLayer={() => { }}
+              onToggleVisibility={() => { }}
+              onToggleLock={() => { }}
+              onDeleteLayer={() => { }}
+              onDuplicateLayer={() => { }}
+              onMoveLayer={() => { }}
+              onClose={() => setIsLayerPanelOpen(false)}
+            />
+          </div>
+        )}
+        {isAnnotationToolOpen && (
+          <div className="pointer-events-auto">
+            <AnnotationTool
+              annotations={annotations}
+              isAddingMode={isAddingAnnotation}
+              onAddAnnotation={(a) => setAnnotations([...annotations, { ...a, id: Math.random().toString(), createdAt: new Date() }])}
+              onUpdateAnnotation={() => { }}
+              onDeleteAnnotation={(id) => setAnnotations(annotations.filter(a => a.id !== id))}
+              onSelectAnnotation={setSelectedAnnotationId}
+              selectedAnnotationId={selectedAnnotationId}
+              onToggleAddMode={() => setIsAddingAnnotation(!isAddingAnnotation)}
+              onClose={() => setIsAnnotationToolOpen(false)}
+            />
+          </div>
+        )}
+        {isMeasurementToolOpen && (
+          <div className="pointer-events-auto">
+            <MeasurementTool
+              measurements={measurements}
+              activeMeasurement={activeMeasurement}
+              isMeasuring={isMeasuring}
+              unit={measurementUnit}
+              onStartMeasuring={() => setIsMeasuring(true)}
+              onCancelMeasuring={() => setIsMeasuring(false)}
+              onDeleteMeasurement={(id) => setMeasurements(measurements.filter(m => m.id !== id))}
+              onToggleVisibility={() => { }}
+              onClearAll={() => setMeasurements([])}
+              onUnitChange={setMeasurementUnit}
+              onClose={() => setIsMeasurementToolOpen(false)}
+            />
+          </div>
+        )}
+        {isSnapshotComparatorOpen && (
+          <div className="pointer-events-auto">
+            <SnapshotComparator
+              snapshots={snapshots}
+              onTakeSnapshot={handleTakeSnapshot}
+              onDeleteSnapshot={(id) => setSnapshots(snapshots.filter(s => s.id !== id))}
+              onClose={() => setIsSnapshotComparatorOpen(false)}
+            />
+          </div>
+        )}
+        {isScenePresetsOpen && (
+          <div className="pointer-events-auto">
+            <ScenePresets
+              presets={scenePresets}
+              currentSettings={{} as any} // needs actual settings
+              onApplyPreset={() => { }}
+              onSavePreset={(name, settings) => setScenePresets([...scenePresets, { id: name, name, settings, createdAt: new Date() }])}
+              onDeletePreset={(id) => setScenePresets(scenePresets.filter(p => p.id !== id))}
+              onExportPreset={() => { }}
+              onImportPreset={() => { }}
+              onClose={() => setIsScenePresetsOpen(false)}
+            />
+          </div>
+        )}
+      </div>
 
       <input
         type="file"
@@ -2030,11 +2263,11 @@ function StudioContent() {
   );
 }
 
-// Wrap with SubscriptionProvider
-export default function StudioPage() {
-  return (
-    <SubscriptionProvider>
-      <StudioContent />
-    </SubscriptionProvider>
-  );
-}
+  // Wrap with SubscriptionProvider
+  export default function StudioPage() {
+    return (
+      <SubscriptionProvider>
+        <StudioContent />
+      </SubscriptionProvider>
+    );
+  }

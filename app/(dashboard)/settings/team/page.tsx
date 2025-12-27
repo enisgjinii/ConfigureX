@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -77,7 +77,7 @@ export default function TeamPage() {
     const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
     const [newTeamName, setNewTeamName] = useState("");
 
-    const fetchTeamData = async () => {
+    const fetchTeamData = useCallback(async () => {
         if (!user) return;
 
         setIsLoading(true);
@@ -134,11 +134,11 @@ export default function TeamPage() {
         } finally {
             setIsLoading(false);
         }
-    };
+    }, [user]);
 
     useEffect(() => {
         fetchTeamData();
-    }, [user]);
+    }, [fetchTeamData]);
 
     const handleCreateTeam = async () => {
         if (!user || !newTeamName) return;

@@ -270,7 +270,7 @@ export default function ApiKeysPage() {
                                             API Key Created
                                         </DialogTitle>
                                         <DialogDescription>
-                                            Copy your API key now. You won't be able to see it again!
+                                            Copy your API key now. You will not be able to see it again!
                                         </DialogDescription>
                                     </DialogHeader>
                                     <div className="py-4">
@@ -295,7 +295,7 @@ export default function ApiKeysPage() {
                                         </div>
                                         <p className="text-xs text-amber-500 mt-2 flex items-center gap-1">
                                             <AlertTriangle className="h-3 w-3" />
-                                            Store this key securely. It won't be shown again.
+                                            Store this key securely. It will not be shown again.
                                         </p>
                                     </div>
                                     <DialogFooter>
