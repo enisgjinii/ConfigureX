@@ -53,7 +53,9 @@ export default function MockupsPage() {
         </div>
 
         <div className="rounded-3xl bg-primary/5 border border-primary/10 p-8 md:p-12 text-center">
-          <h2 className="text-3xl font-bold mb-4">Can&apos;t find what you need?</h2>
+          <h2 className="text-3xl font-bold mb-4">
+            Can&apos;t find what you need?
+          </h2>
           <p className="text-lg text-muted-foreground mb-8 max-w-2xl mx-auto">
             Our design team adds new mockups weekly. You can also request a
             custom die-line or model.

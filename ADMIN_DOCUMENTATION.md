@@ -7,12 +7,12 @@ The ConfigureX Admin Panel is a comprehensive dashboard for managing users, subs
 ## Features
 
 ### 1. Dashboard (`/admin`)
+
 - **Key Metrics Overview**
   - Total users, active users, revenue tracking
   - Pro/Business/Enterprise subscriber counts
   - Model library statistics
   - Contact inquiries tracking
-  
 - **Analytics Widgets**
   - Conversion rate tracking
   - User activity metrics
@@ -25,6 +25,7 @@ The ConfigureX Admin Panel is a comprehensive dashboard for managing users, subs
   - Quick actions panel
 
 ### 2. Users Management (`/admin/users`)
+
 - **User List with Advanced Filtering**
   - Search by email or User ID
   - Filter by subscription tier
@@ -47,6 +48,7 @@ The ConfigureX Admin Panel is a comprehensive dashboard for managing users, subs
   - Includes all relevant data
 
 ### 3. Plans & Billing (`/admin/plans`)
+
 - **Revenue Dashboard**
   - Monthly recurring revenue (MRR)
   - Annual revenue projections
@@ -65,6 +67,7 @@ The ConfigureX Admin Panel is a comprehensive dashboard for managing users, subs
   - Integration instructions
 
 ### 4. Models Library (`/admin/models`)
+
 - **3D Model Management**
   - Upload models (.glb, .gltf, .obj, .stl, .fbx)
   - Preview and download
@@ -83,6 +86,7 @@ The ConfigureX Admin Panel is a comprehensive dashboard for managing users, subs
   - Upload progress tracking
 
 ### 5. Contact Inquiries (`/admin/contacts`)
+
 - **Message Management**
   - View all contact form submissions
   - Filter by status (unread, read, archived)
@@ -103,6 +107,7 @@ The ConfigureX Admin Panel is a comprehensive dashboard for managing users, subs
   - Archived count
 
 ### 6. Analytics (`/admin/analytics`)
+
 - **Growth Trends**
   - User growth charts
   - Revenue growth tracking
@@ -123,6 +128,7 @@ The ConfigureX Admin Panel is a comprehensive dashboard for managing users, subs
   - Historical data tracking
 
 ### 7. Settings (`/admin/settings`)
+
 - **General Settings**
   - Site name and description
   - Contact email
@@ -147,6 +153,7 @@ The ConfigureX Admin Panel is a comprehensive dashboard for managing users, subs
 ## Access Control
 
 ### Admin Authentication
+
 - Protected by Firebase Authentication
 - Admin whitelist in `app/admin/layout.tsx`
 - Currently configured emails:
@@ -154,19 +161,22 @@ The ConfigureX Admin Panel is a comprehensive dashboard for managing users, subs
   - `admin@configurex.io`
 
 ### Adding New Admins
+
 1. Open `app/admin/layout.tsx`
 2. Add email to `ADMIN_EMAILS` array:
+
 ```typescript
 const ADMIN_EMAILS = [
-    "enisgjini@icloud.com",
-    "admin@configurex.io",
-    "newadmin@example.com", // Add here
+  "enisgjini@icloud.com",
+  "admin@configurex.io",
+  "newadmin@example.com", // Add here
 ];
 ```
 
 ## Technical Stack
 
 ### Frontend
+
 - **Framework**: Next.js 14 (App Router)
 - **UI Components**: Shadcn/ui
 - **Styling**: Tailwind CSS
@@ -175,6 +185,7 @@ const ADMIN_EMAILS = [
 - **Notifications**: Sonner
 
 ### Backend
+
 - **Database**: Firebase Firestore
 - **Authentication**: Firebase Auth
 - **Storage**: Firebase Storage (for models)
@@ -183,6 +194,7 @@ const ADMIN_EMAILS = [
 ### Data Collections
 
 #### users
+
 - `id`: string (auto-generated)
 - `email`: string
 - `subscriptionTier`: 'free' | 'pro' | 'business' | 'enterprise'
@@ -194,6 +206,7 @@ const ADMIN_EMAILS = [
 - `createdAt`: timestamp
 
 #### models
+
 - `id`: string
 - `name`: string
 - `type`: string (file extension)
@@ -205,6 +218,7 @@ const ADMIN_EMAILS = [
 - `description`: string (optional)
 
 #### contacts
+
 - `id`: string
 - `email`: string
 - `firstName`: string (optional)
@@ -232,17 +246,20 @@ const ADMIN_EMAILS = [
 ## UI Features
 
 ### Responsive Design
+
 - Mobile-friendly sidebar
 - Collapsible navigation
 - Responsive tables and cards
 - Touch-friendly controls
 
 ### Theme Support
+
 - Light/Dark mode compatible
 - Consistent color scheme
 - Accessible contrast ratios
 
 ### Performance
+
 - Optimistic updates
 - Loading states
 - Error handling
@@ -251,24 +268,28 @@ const ADMIN_EMAILS = [
 ## Common Tasks
 
 ### Update User Subscription
+
 1. Navigate to `/admin/users`
 2. Find user in table
 3. Click three-dot menu
 4. Select "Change Tier" → Choose tier
 
 ### Upload 3D Model
+
 1. Navigate to `/admin/models`
 2. Click "Upload Model" button
 3. Select file (.glb, .gltf, .obj, .stl, .fbx)
 4. Wait for upload completion
 
 ### Respond to Contact
+
 1. Navigate to `/admin/contacts`
 2. Find message
 3. Click "Reply via Email"
 4. Email client opens with pre-filled subject
 
 ### Export User Data
+
 1. Navigate to `/admin/users`
 2. Apply any filters (optional)
 3. Click "Export CSV"
@@ -277,11 +298,13 @@ const ADMIN_EMAILS = [
 ## Security Considerations
 
 ### Data Protection
+
 - Admin routes protected by authentication
 - Firebase security rules enforce access control
 - Sensitive data (API keys) in environment variables
 
 ### Best Practices
+
 - Regularly review admin access list
 - Use environment variables for secrets
 - Enable two-factor authentication
@@ -290,18 +313,21 @@ const ADMIN_EMAILS = [
 ## Troubleshooting
 
 ### Can't Access Admin Panel
+
 - Ensure you're logged in
 - Verify your email is in `ADMIN_EMAILS`
 - Check Firebase auth status
 - Clear browser cache
 
 ### Data Not Loading
+
 - Check Firebase connection
 - Verify Firestore rules
 - Check browser console for errors
 - Ensure collections exist
 
 ### Upload Failing
+
 - Check file size limits
 - Verify file type is supported
 - Check storage quotas
@@ -310,6 +336,7 @@ const ADMIN_EMAILS = [
 ## Future Enhancements
 
 ### Planned Features
+
 - [ ] Advanced user search with filters
 - [ ] Bulk email to users
 - [ ] Custom report generation
@@ -322,6 +349,7 @@ const ADMIN_EMAILS = [
 ## Support
 
 For issues or questions:
+
 - Email: support@configurex.io
 - Documentation: /docs
 - GitHub Issues: [repository link]
@@ -329,6 +357,7 @@ For issues or questions:
 ## Version History
 
 ### v1.0.0 (Current)
+
 - Initial admin panel release
 - Complete user management
 - Model library system

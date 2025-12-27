@@ -1,21 +1,21 @@
 interface PaymentFailedEmailProps {
-    customerName: string;
-    customerEmail: string;
-    amount: string;
-    currency: string;
-    invoiceUrl?: string;
-    retryDate?: string;
+  customerName: string;
+  customerEmail: string;
+  amount: string;
+  currency: string;
+  invoiceUrl?: string;
+  retryDate?: string;
 }
 
 export function PaymentFailedEmail({
-    customerName,
-    customerEmail,
-    amount,
-    currency,
-    invoiceUrl,
-    retryDate,
+  customerName,
+  customerEmail,
+  amount,
+  currency,
+  invoiceUrl,
+  retryDate,
 }: PaymentFailedEmailProps) {
-    return `
+  return `
 <!DOCTYPE html>
 <html>
 <head>
@@ -63,12 +63,16 @@ export function PaymentFailedEmail({
                     <td style="padding: 8px 0; color: #71717a; font-size: 14px;">Amount</td>
                     <td style="padding: 8px 0; color: #18181b; font-size: 14px; text-align: right; font-weight: 600;">${currency.toUpperCase()} ${amount}</td>
                   </tr>
-                  ${retryDate ? `
+                  ${
+                    retryDate
+                      ? `
                   <tr>
                     <td style="padding: 8px 0; color: #71717a; font-size: 14px;">Next Retry</td>
                     <td style="padding: 8px 0; color: #f59e0b; font-size: 14px; text-align: right;">${retryDate}</td>
                   </tr>
-                  ` : ""}
+                  `
+                      : ""
+                  }
                 </table>
               </div>
               
@@ -77,19 +81,23 @@ export function PaymentFailedEmail({
               </p>
               
               <!-- CTA Button -->
-              ${invoiceUrl ? `
+              ${
+                invoiceUrl
+                  ? `
               <div style="text-align: center; margin: 30px 0;">
                 <a href="${invoiceUrl}" style="display: inline-block; background-color: #18181b; color: white; text-decoration: none; padding: 14px 28px; border-radius: 8px; font-weight: 600; font-size: 16px;">
                   Update Payment Method
                 </a>
               </div>
-              ` : `
+              `
+                  : `
               <div style="text-align: center; margin: 30px 0;">
                 <a href="https://configurex.io/settings/billing" style="display: inline-block; background-color: #18181b; color: white; text-decoration: none; padding: 14px 28px; border-radius: 8px; font-weight: 600; font-size: 16px;">
                   Manage Billing
                 </a>
               </div>
-              `}
+              `
+              }
               
               <p style="margin: 20px 0 0; color: #71717a; font-size: 14px;">
                 If you believe this is an error or need assistance, please contact our support team.
@@ -118,14 +126,14 @@ export function PaymentFailedEmail({
 }
 
 export function PaymentFailedEmailText({
-    customerName,
-    customerEmail,
-    amount,
-    currency,
-    invoiceUrl,
-    retryDate,
+  customerName,
+  customerEmail,
+  amount,
+  currency,
+  invoiceUrl,
+  retryDate,
 }: PaymentFailedEmailProps): string {
-    return `
+  return `
 Payment Failed
 
 Hi ${customerName || "there"},

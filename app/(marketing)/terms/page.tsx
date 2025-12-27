@@ -38,8 +38,8 @@ export default function TermsPage() {
             4. Liability
           </h2>
           <p>
-            ConfigureX is provided &quot;as is&quot;. We are not liable for any lost
-            profits or data resulting from the use of our service.
+            ConfigureX is provided &quot;as is&quot;. We are not liable for any
+            lost profits or data resulting from the use of our service.
           </p>
         </div>
       </div>

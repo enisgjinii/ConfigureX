@@ -38,7 +38,8 @@ export async function POST(req: Request) {
     try {
       // Dynamic import to avoid build-time static generation issues if any
       const { db } = await import("@/lib/firebase");
-      const { collection, addDoc, serverTimestamp } = await import("firebase/firestore");
+      const { collection, addDoc, serverTimestamp } =
+        await import("firebase/firestore");
 
       await addDoc(collection(db, "contacts"), {
         firstName,

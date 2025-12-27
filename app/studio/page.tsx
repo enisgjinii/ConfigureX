@@ -46,7 +46,6 @@ import {
   Play,
   Pause,
   SunDim,
-  Lightbulb,
   Image as ImageIcon,
   Palette,
   Ruler,
@@ -69,6 +68,8 @@ import {
   Scissors,
   Copy,
   Trash2,
+  BookmarkPlus,
+  Bookmark,
   PanelLeftClose,
   PanelLeftOpen,
   PanelRightClose,
@@ -111,12 +112,32 @@ import { CameraAnimationPanel } from "@/components/studio/camera-animation-panel
 import { TierSwitcher } from "@/components/studio/tier-switcher";
 import { AnalyticsPanel } from "@/components/studio/analytics-panel";
 import { CollaborationPanel } from "@/components/studio/collaboration-panel";
-import { Wand2, FileBox, Crown, Zap, Sunrise, Film, BarChart3, Users as UsersIcon, Keyboard as KeyboardIcon, Command } from "lucide-react";
+import {
+  Wand2,
+  FileBox,
+  Crown,
+  Zap,
+  Sunrise,
+  Film,
+  BarChart3,
+  Users as UsersIcon,
+  Keyboard as KeyboardIcon,
+  Command,
+} from "lucide-react";
 import { useMediaQuery, useIsTouchDevice } from "@/hooks/use-media-query";
 import { MobileToolbar } from "@/components/studio/mobile-toolbar";
-import { KeyboardShortcuts, KeyboardShortcutsTrigger } from "@/components/studio/keyboard-shortcuts";
-import { QuickActions, createQuickActions } from "@/components/studio/quick-actions";
-import { RecentModelsSheet, useRecentModels } from "@/components/studio/recent-models";
+import {
+  KeyboardShortcuts,
+  KeyboardShortcutsTrigger,
+} from "@/components/studio/keyboard-shortcuts";
+import {
+  QuickActions,
+  createQuickActions,
+} from "@/components/studio/quick-actions";
+import {
+  RecentModelsSheet,
+  useRecentModels,
+} from "@/components/studio/recent-models";
 import { LayerPanel, type Layer } from "@/components/studio/layer-panel";
 import { ColorPicker } from "@/components/studio/color-picker";
 import { AnnotationTool } from "@/components/studio/annotation-tool";
@@ -124,7 +145,11 @@ import { MeasurementTool } from "@/components/studio/measurement-tool";
 import { SnapshotComparator } from "@/components/studio/snapshot-comparator";
 import { ARQRCode } from "@/components/studio/ar-qr-code";
 import { ScenePresets } from "@/components/studio/scene-presets";
-import { useSessionAutoSave, SessionRecoveryDialog, AutoSaveIndicator } from "@/components/studio/session-auto-save";
+import {
+  useSessionAutoSave,
+  SessionRecoveryDialog,
+  AutoSaveIndicator,
+} from "@/components/studio/session-auto-save";
 import { AnimationTimeline } from "@/components/studio/animation-timeline";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 
@@ -164,6 +189,64 @@ const BG_COLORS = [
   { name: "Midnight", value: "#020617" },
   { name: "Forest", value: "#052e16" },
 ];
+
+const DEFAULT_BG_COLOR = BG_COLORS[0].value;
+const DARK_BG_COLOR = BG_COLORS[1].value;
+const DEFAULT_LIGHT_INTENSITY = 1;
+const CINEMATIC_LIGHT_INTENSITY = 1.4;
+
+const LIGHTING_PRESETS = [
+  {
+    id: "balanced",
+    label: "Balanced",
+    intensity: DEFAULT_LIGHT_INTENSITY,
+    background: DEFAULT_BG_COLOR,
+    environment: "studio",
+  },
+  {
+    id: "cinematic",
+    label: "Cinematic",
+    intensity: CINEMATIC_LIGHT_INTENSITY,
+    background: DARK_BG_COLOR,
+    environment: "room",
+  },
+];
+
+const ENVIRONMENT_PRESETS = [
+  {
+    id: "studio",
+    label: "Design Stage",
+    environment: "studio",
+    background: DEFAULT_BG_COLOR,
+    ground: "grid",
+  },
+  {
+    id: "night",
+    label: "Night Shot",
+    environment: "room",
+    background: DARK_BG_COLOR,
+    ground: "plane",
+  },
+  {
+    id: "product",
+    label: "Product Table",
+    environment: "none",
+    background: "#f8fafc",
+    ground: "plane",
+  },
+];
+
+type CameraBookmark = {
+  id: string;
+  name: string;
+  note?: string;
+  state: {
+    alpha: number;
+    beta: number;
+    radius: number;
+    target: { x: number; y: number; z: number };
+  };
+};
 
 // Toolbar button component with Tooltip
 // Toolbar button component with List/Row support
@@ -397,7 +480,8 @@ function StudioContent() {
   // === NEW FEATURE STATES ===
   const { isMobile, isTablet, breakpoint } = useMediaQuery();
   const isTouch = useIsTouchDevice();
-  const { recentModels, addRecentModel, removeRecentModel, clearRecentModels } = useRecentModels();
+  const { recentModels, addRecentModel, removeRecentModel, clearRecentModels } =
+    useRecentModels();
 
   // Dialog/Panel States
   const [isQuickActionsOpen, setIsQuickActionsOpen] = useState(false);
@@ -406,20 +490,34 @@ function StudioContent() {
   const [isLayerPanelOpen, setIsLayerPanelOpen] = useState(false);
   const [isAnnotationToolOpen, setIsAnnotationToolOpen] = useState(false);
   const [isMeasurementToolOpen, setIsMeasurementToolOpen] = useState(false);
-  const [isSnapshotComparatorOpen, setIsSnapshotComparatorOpen] = useState(false);
+  const [isSnapshotComparatorOpen, setIsSnapshotComparatorOpen] =
+    useState(false);
   const [isARQRCodeOpen, setIsARQRCodeOpen] = useState(false);
   const [isScenePresetsOpen, setIsScenePresetsOpen] = useState(false);
   const [isAnimationTimelineOpen, setIsAnimationTimelineOpen] = useState(false);
 
   // Data States
   const [annotations, setAnnotations] = useState<any[]>([]);
-  const [selectedAnnotationId, setSelectedAnnotationId] = useState<string | null>(null);
+  const [selectedAnnotationId, setSelectedAnnotationId] = useState<
+    string | null
+  >(null);
   const [isAddingAnnotation, setIsAddingAnnotation] = useState(false);
 
   const [measurements, setMeasurements] = useState<any[]>([]);
   const [activeMeasurement, setActiveMeasurement] = useState<any | null>(null);
   const [isMeasuring, setIsMeasuring] = useState(false);
   const [measurementUnit, setMeasurementUnit] = useState<any>("mm");
+
+  const [cameraBookmarks, setCameraBookmarks] = useState<CameraBookmark[]>([]);
+  const [activeCameraBookmark, setActiveCameraBookmark] = useState<
+    string | null
+  >(null);
+  const [lightingPresetId, setLightingPresetId] = useState<string>("balanced");
+  const [environmentPresetId, setEnvironmentPresetId] =
+    useState<string>("studio");
+  const [groundVariant, setGroundVariant] = useState<"grid" | "plane" | "none">(
+    "none",
+  );
 
   const [snapshots, setSnapshots] = useState<any[]>([]);
   const [animationTracks, setAnimationTracks] = useState<any[]>([]);
@@ -448,20 +546,30 @@ function StudioContent() {
     ],
   );
 
-  const { saveNow, getSavedSession, hasUnsavedChanges, isSaving, lastSaved, error: autoSaveError } = useSessionAutoSave({
+  const {
+    saveNow,
+    getSavedSession,
+    hasUnsavedChanges,
+    isSaving,
+    lastSaved,
+    error: autoSaveError,
+  } = useSessionAutoSave({
     sessionData,
     onSave: async (data) => {
       // Logic to persist session if needed (e.g. to Firestore)
       console.log("Auto-saving session...", data);
-    }
+    },
   });
 
   const [recoveredSession, setRecoveredSession] = useState<any>(null);
+  const hasRecoveredRef = useRef(false);
 
   useEffect(() => {
+    if (hasRecoveredRef.current) return;
     const saved = getSavedSession();
     if (saved && !uploadedModel) {
       setRecoveredSession(saved);
+      hasRecoveredRef.current = true;
     }
   }, [getSavedSession, uploadedModel]);
 
@@ -533,12 +641,15 @@ function StudioContent() {
   const handleTakeSnapshot = () => {
     const screenshot = viewerRef.current?.captureScreenshot?.();
     if (screenshot) {
-      setSnapshots(prev => [...prev, {
-        id: Math.random().toString(),
-        imageUrl: screenshot as any, // assuming it returns a URL or data URI
-        label: `Snapshot ${prev.length + 1}`,
-        createdAt: new Date()
-      }]);
+      setSnapshots((prev) => [
+        ...prev,
+        {
+          id: Math.random().toString(),
+          imageUrl: screenshot as any, // assuming it returns a URL or data URI
+          label: `Snapshot ${prev.length + 1}`,
+          createdAt: new Date(),
+        },
+      ]);
     }
   };
 
@@ -546,6 +657,30 @@ function StudioContent() {
   const setTool = (tool: "select" | "pan" | "transform") => {
     setActiveTool(tool);
     viewerRef.current?.setInteraction(tool);
+  };
+
+  const handleAddCameraBookmark = () => {
+    const state = viewerRef.current?.getCameraState?.();
+    if (!state) return;
+
+    const newBookmark: CameraBookmark = {
+      id: crypto.randomUUID
+        ? crypto.randomUUID()
+        : Math.random().toString(36).slice(2),
+      name: `View ${cameraBookmarks.length + 1}`,
+      state,
+    };
+
+    setCameraBookmarks((prev) => [...prev, newBookmark]);
+    setActiveCameraBookmark(newBookmark.id);
+  };
+
+  const handleActivateCameraBookmark = (bookmarkId: string) => {
+    const bookmark = cameraBookmarks.find((b) => b.id === bookmarkId);
+    if (!bookmark) return;
+
+    viewerRef.current?.applyCameraState?.(bookmark.state);
+    setActiveCameraBookmark(bookmark.id);
   };
 
   const toggleFavorite = (modelTitle: string) => {
@@ -610,18 +745,21 @@ function StudioContent() {
     viewerRef.current?.setModelColor(color);
   };
 
-  const handleLayerEvents = useCallback((
-    event: "layer-added" | "layer-removed" | "layer-selected",
-    payload: any,
-  ) => {
-    if (event === "layer-added") {
-      setLayers((prev) => [...prev, payload]);
-    } else if (event === "layer-removed") {
-      setLayers((prev) => prev.filter((l) => l.id !== payload));
-    } else if (event === "layer-selected") {
-      // Highlight in UI if needed
-    }
-  }, []);
+  const handleLayerEvents = useCallback(
+    (
+      event: "layer-added" | "layer-removed" | "layer-selected",
+      payload: any,
+    ) => {
+      if (event === "layer-added") {
+        setLayers((prev) => [...prev, payload]);
+      } else if (event === "layer-removed") {
+        setLayers((prev) => prev.filter((l) => l.id !== payload));
+      } else if (event === "layer-selected") {
+        // Highlight in UI if needed
+      }
+    },
+    [],
+  );
 
   const handleGifUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -638,6 +776,20 @@ function StudioContent() {
     viewerRef.current?.setBackgroundColor(color);
   };
 
+  const setGridVisibility = useCallback((enabled: boolean) => {
+    setShowGrid((prev) => {
+      if (prev !== enabled) viewerRef.current?.toggleGrid();
+      return enabled;
+    });
+  }, []);
+
+  const setGroundVisibility = useCallback((enabled: boolean) => {
+    setShowGround((prev) => {
+      if (prev !== enabled) viewerRef.current?.toggleGround();
+      return enabled;
+    });
+  }, []);
+
   // Toggle handlers
   const toggleAutoRotate = () => {
     setIsAutoRotating(!isAutoRotating);
@@ -650,8 +802,7 @@ function StudioContent() {
   };
 
   const toggleGrid = () => {
-    setShowGrid(!showGrid);
-    viewerRef.current?.toggleGrid();
+    setGridVisibility(!showGrid);
   };
 
   const toggleAxes = () => {
@@ -660,14 +811,49 @@ function StudioContent() {
   };
 
   const toggleGround = () => {
-    setShowGround(!showGround);
-    viewerRef.current?.toggleGround();
+    setGroundVisibility(!showGround);
   };
 
   const togglePerspective = () => {
     setIsPerspective(!isPerspective);
     viewerRef.current?.togglePerspective();
   };
+
+  const applyLightingPreset = useCallback((presetId: string) => {
+    const preset = LIGHTING_PRESETS.find((p) => p.id === presetId);
+    if (!preset) return;
+
+    setLightingPresetId(presetId);
+    setLightIntensity(preset.intensity);
+    viewerRef.current?.setLightIntensity(preset.intensity);
+    viewerRef.current?.setBackgroundColor(preset.background);
+    viewerRef.current?.setEnvironment(preset.environment);
+  }, []);
+
+  const applyEnvironmentPreset = useCallback(
+    (presetId: string) => {
+      const preset = ENVIRONMENT_PRESETS.find((p) => p.id === presetId);
+      if (!preset) return;
+
+      setEnvironmentPresetId(presetId);
+      setGroundVariant(preset.ground as "grid" | "plane" | "none");
+
+      if (preset.ground === "grid") {
+        setGridVisibility(true);
+        setGroundVisibility(false);
+      } else if (preset.ground === "plane") {
+        setGroundVisibility(true);
+        setGridVisibility(false);
+      } else {
+        setGroundVisibility(false);
+        setGridVisibility(false);
+      }
+
+      viewerRef.current?.setBackgroundColor(preset.background);
+      viewerRef.current?.setEnvironment(preset.environment);
+    },
+    [setGridVisibility, setGroundVisibility],
+  );
 
   // Decorate Handlers
   const imageInputRef = useRef<HTMLInputElement>(null);
@@ -736,18 +922,16 @@ function StudioContent() {
   };
 
   // Virtual Try-On Handler
-  const handlePoseUpdate = useCallback((data: {
-    x: number;
-    y: number;
-    scale: number;
-    rotation: number;
-  }) => {
-    if (viewerRef.current) {
-      viewerRef.current.setMeshPosition(data.x, data.y, 0); // Z is 0 or modulated?
-      viewerRef.current.setMeshScaling(data.scale, data.scale, data.scale);
-      // viewerRef.current.setMeshRotation(0, 0, data.rotation); // Maybe?
-    }
-  }, []);
+  const handlePoseUpdate = useCallback(
+    (data: { x: number; y: number; scale: number; rotation: number }) => {
+      if (viewerRef.current) {
+        viewerRef.current.setMeshPosition(data.x, data.y, 0); // Z is 0 or modulated?
+        viewerRef.current.setMeshScaling(data.scale, data.scale, data.scale);
+        // viewerRef.current.setMeshRotation(0, 0, data.rotation); // Maybe?
+      }
+    },
+    [],
+  );
 
   const toggleTryOn = () => {
     const newState = !isTryOnActive;
@@ -1032,10 +1216,7 @@ function StudioContent() {
                           icon={Grid3X3}
                           label="Show Grid"
                           checked={showGrid}
-                          onCheckedChange={(c) => {
-                            setShowGrid(c);
-                            viewerRef.current?.toggleGrid();
-                          }}
+                          onCheckedChange={(c) => setGridVisibility(c)}
                         />
                         <ToolSwitch
                           icon={Axis3D}
@@ -1050,10 +1231,7 @@ function StudioContent() {
                           icon={Square}
                           label="Show Ground"
                           checked={showGround}
-                          onCheckedChange={(c) => {
-                            setShowGround(c);
-                            viewerRef.current?.toggleGround();
-                          }}
+                          onCheckedChange={(c) => setGroundVisibility(c)}
                         />
                       </SidebarSection>
 
@@ -1216,11 +1394,11 @@ function StudioContent() {
                       className={cn(
                         "relative shadow-2xl transition-all duration-500 bg-background overflow-hidden flex flex-col",
                         deviceMode === "desktop" &&
-                        "w-full h-full rounded-none border-0",
+                          "w-full h-full rounded-none border-0",
                         deviceMode === "tablet" &&
-                        "w-[768px] h-[1024px] max-h-full rounded-[24px] border-8 border-gray-800",
+                          "w-[768px] h-[1024px] max-h-full rounded-[24px] border-8 border-gray-800",
                         deviceMode === "mobile" &&
-                        "w-[375px] h-[812px] max-h-full rounded-[40px] border-8 border-gray-800",
+                          "w-[375px] h-[812px] max-h-full rounded-[40px] border-8 border-gray-800",
                       )}
                     >
                       {/* StatusBar for Mobile/Tablet */}
@@ -1475,7 +1653,9 @@ function StudioContent() {
                       <MaterialPresetsPanel
                         onApplyMaterial={(preset) => {
                           // Apply material color to model
-                          viewerRef.current?.setModelColor?.(preset.colors.base);
+                          viewerRef.current?.setModelColor?.(
+                            preset.colors.base,
+                          );
                           setIsMaterialPresetsOpen(false);
                         }}
                         onClose={() => setIsMaterialPresetsOpen(false)}
@@ -1496,7 +1676,9 @@ function StudioContent() {
                       <LightingPresetsPanel
                         onApplyLighting={(preset) => {
                           // Apply lighting settings to viewer
-                          viewerRef.current?.setLightIntensity?.(preset.settings.intensity);
+                          viewerRef.current?.setLightIntensity?.(
+                            preset.settings.intensity,
+                          );
                           // TODO: Add temperature control to viewer when available
                           setIsLightingPresetsOpen(false);
                         }}
@@ -1632,6 +1814,40 @@ function StudioContent() {
                               viewerRef.current?.toggleAutoRotate();
                             }}
                           />
+                          <ToolDivider />
+                          <ToolButton
+                            icon={BookmarkPlus}
+                            label="Save Camera Bookmark"
+                            onClick={handleAddCameraBookmark}
+                          />
+                          {cameraBookmarks.length > 0 && (
+                            <div className="px-3 py-2 space-y-2">
+                              <span className="text-[10px] text-muted-foreground uppercase font-bold tracking-tight">
+                                Bookmarks
+                              </span>
+                              <div className="flex flex-wrap gap-2">
+                                {cameraBookmarks.map((bookmark) => (
+                                  <button
+                                    key={bookmark.id}
+                                    onClick={() =>
+                                      handleActivateCameraBookmark(bookmark.id)
+                                    }
+                                    className={cn(
+                                      "px-2 py-1 rounded-md border text-xs transition-colors",
+                                      activeCameraBookmark === bookmark.id
+                                        ? "bg-primary text-primary-foreground border-primary"
+                                        : "hover:bg-muted text-foreground border-border",
+                                    )}
+                                  >
+                                    <span className="inline-flex items-center gap-1">
+                                      <Bookmark className="w-3 h-3" />
+                                      {bookmark.name}
+                                    </span>
+                                  </button>
+                                ))}
+                              </div>
+                            </div>
+                          )}
                         </SidebarSection>
 
                         {/* === APPEARNACE SECTION === */}
@@ -1668,9 +1884,36 @@ function StudioContent() {
                         {/* === LIGHTING SECTION === */}
                         <SidebarSection title="Lighting" icon={Sun}>
                           <div className="px-3 py-2 space-y-3">
+                            <div className="grid grid-cols-2 gap-2">
+                              {LIGHTING_PRESETS.map((preset) => (
+                                <button
+                                  key={preset.id}
+                                  onClick={() => applyLightingPreset(preset.id)}
+                                  className={cn(
+                                    "flex items-center gap-2 px-3 py-2 rounded-md border text-xs transition-colors",
+                                    lightingPresetId === preset.id
+                                      ? "bg-primary text-primary-foreground border-primary"
+                                      : "hover:bg-muted border-border",
+                                  )}
+                                >
+                                  <Sun className="w-4 h-4" />
+                                  <div className="flex flex-col items-start leading-tight">
+                                    <span className="font-semibold">
+                                      {preset.label}
+                                    </span>
+                                    <span className="text-[10px] text-muted-foreground">
+                                      {preset.intensity.toFixed(1)}x light
+                                    </span>
+                                  </div>
+                                </button>
+                              ))}
+                            </div>
+
+                            <div className="w-full h-px bg-border/40" />
+
                             <div className="flex flex-col gap-2">
                               <span className="text-[10px] text-muted-foreground uppercase font-bold tracking-tighter">
-                                Intensity
+                                Fine Tune
                               </span>
                               <div className="flex items-center gap-2">
                                 <button
@@ -1708,60 +1951,78 @@ function StudioContent() {
                                 </button>
                               </div>
                             </div>
-
-                            <div className="w-full h-px bg-border/40" />
-
-                            <div className="grid grid-cols-2 gap-2">
-                              <ToolButton
-                                icon={Sun}
-                                label="Bright"
-                                onClick={() => {
-                                  setLightIntensity(1.5);
-                                  viewerRef.current?.setLightIntensity(1.5);
-                                }}
-                              />
-                              <ToolButton
-                                icon={Lightbulb}
-                                label="Normal"
-                                onClick={() => {
-                                  setLightIntensity(1);
-                                  viewerRef.current?.setLightIntensity(1);
-                                }}
-                              />
-                            </div>
                           </div>
                         </SidebarSection>
 
                         {/* === ENVIRONMENT SECTION === */}
                         <SidebarSection title="Environment" icon={Boxes}>
-                          <ToolButton
-                            icon={Box}
-                            label="None"
-                            onClick={() =>
-                              viewerRef.current?.setEnvironment("none")
-                            }
-                          />
-                          <ToolButton
-                            icon={Sun}
-                            label="Studio"
-                            onClick={() =>
-                              viewerRef.current?.setEnvironment("studio")
-                            }
-                          />
-                          <ToolButton
-                            icon={Building}
-                            label="Parking"
-                            onClick={() =>
-                              viewerRef.current?.setEnvironment("parking")
-                            }
-                          />
-                          <ToolButton
-                            icon={Home}
-                            label="Interior"
-                            onClick={() =>
-                              viewerRef.current?.setEnvironment("room")
-                            }
-                          />
+                          <div className="grid grid-cols-2 gap-2 px-3 py-2">
+                            {ENVIRONMENT_PRESETS.map((preset) => (
+                              <button
+                                key={preset.id}
+                                onClick={() =>
+                                  applyEnvironmentPreset(preset.id)
+                                }
+                                className={cn(
+                                  "flex items-center gap-2 px-3 py-2 rounded-md border text-xs transition-colors",
+                                  environmentPresetId === preset.id
+                                    ? "bg-primary text-primary-foreground border-primary"
+                                    : "hover:bg-muted border-border",
+                                )}
+                              >
+                                <Sun className="w-4 h-4" />
+                                <div className="flex flex-col items-start leading-tight">
+                                  <span className="font-semibold">
+                                    {preset.label}
+                                  </span>
+                                  <span className="text-[10px] text-muted-foreground">
+                                    {preset.environment}
+                                  </span>
+                                </div>
+                              </button>
+                            ))}
+                          </div>
+
+                          <div className="px-3 pb-3">
+                            <div className="w-full h-px bg-border/40 my-2" />
+                            <div className="flex flex-col gap-2">
+                              <span className="text-[10px] text-muted-foreground uppercase font-bold tracking-tight">
+                                Grounding
+                              </span>
+                              <div className="flex flex-wrap gap-2">
+                                {["grid", "plane", "none"].map((mode) => (
+                                  <button
+                                    key={mode}
+                                    onClick={() => {
+                                      setGroundVariant(
+                                        mode as "grid" | "plane" | "none",
+                                      );
+                                      if (mode === "grid") {
+                                        setGridVisibility(true);
+                                        setGroundVisibility(false);
+                                      } else if (mode === "plane") {
+                                        setGroundVisibility(true);
+                                        setGridVisibility(false);
+                                      } else {
+                                        setGroundVisibility(false);
+                                        setGridVisibility(false);
+                                      }
+                                    }}
+                                    className={cn(
+                                      "px-2 py-1 rounded-md border text-xs transition-colors",
+                                      groundVariant === mode
+                                        ? "bg-primary text-primary-foreground border-primary"
+                                        : "hover:bg-muted border-border",
+                                    )}
+                                  >
+                                    {mode === "grid" && "Grid"}
+                                    {mode === "plane" && "Ground"}
+                                    {mode === "none" && "Off"}
+                                  </button>
+                                ))}
+                              </div>
+                            </div>
+                          </div>
                         </SidebarSection>
 
                         {/* === BACKGROUND SECTION === */}
@@ -1894,7 +2155,9 @@ function StudioContent() {
                         onClick={handleRandomModel}
                       >
                         <Star className="w-4 h-4 fill-current" />
-                        <span className="text-xs font-semibold">Random Model</span>
+                        <span className="text-xs font-semibold">
+                          Random Model
+                        </span>
                       </Button>
                     </div>
 
@@ -1954,7 +2217,9 @@ function StudioContent() {
                                 {PRESETS.map((preset) => (
                                   <button
                                     key={preset.id}
-                                    onClick={() => handlePresetChange(preset.id)}
+                                    onClick={() =>
+                                      handlePresetChange(preset.id)
+                                    }
                                     className={cn(
                                       "flex flex-col items-center gap-1 px-2 py-1.5 rounded-lg transition-all min-w-[50px]",
                                       activePreset === preset.id
@@ -1997,7 +2262,9 @@ function StudioContent() {
                                       />
                                     ))}
                                     <ColorPicker
-                                      color={uploadedModel ? "#ffffff" : "#ffffff"}
+                                      color={
+                                        uploadedModel ? "#ffffff" : "#ffffff"
+                                      }
                                       onChange={(c) => handleColorChange(c)}
                                       className="w-5 h-5"
                                     />
@@ -2012,7 +2279,9 @@ function StudioContent() {
                                     {BG_COLORS.map((color) => (
                                       <button
                                         key={color.name}
-                                        onClick={() => handleBgChange(color.value)}
+                                        onClick={() =>
+                                          handleBgChange(color.value)
+                                        }
                                         className="w-5 h-5 rounded-full border border-border/20 shadow-sm hover:scale-110 transition-transform"
                                         style={{ backgroundColor: color.value }}
                                         title={color.name}
@@ -2060,7 +2329,10 @@ function StudioContent() {
                             <TooltipProvider delayDuration={100}>
                               <Tooltip>
                                 <TooltipTrigger asChild>
-                                  <Button variant="outline" className="gap-2 h-9">
+                                  <Button
+                                    variant="outline"
+                                    className="gap-2 h-9"
+                                  >
                                     <Video className="w-4 h-4" />
                                     Record 360°
                                   </Button>
@@ -2073,7 +2345,11 @@ function StudioContent() {
                             <TooltipProvider delayDuration={100}>
                               <Tooltip>
                                 <TooltipTrigger asChild>
-                                  <Button variant="outline" className="gap-2 h-9" onClick={() => setIsARQRCodeOpen(true)}>
+                                  <Button
+                                    variant="outline"
+                                    className="gap-2 h-9"
+                                    onClick={() => setIsARQRCodeOpen(true)}
+                                  >
                                     <Share2 className="w-4 h-4" />
                                     Share
                                   </Button>
@@ -2086,7 +2362,11 @@ function StudioContent() {
                             <TooltipProvider delayDuration={100}>
                               <Tooltip>
                                 <TooltipTrigger asChild>
-                                  <Button variant="outline" className="gap-2 h-9" onClick={() => setIsARQRCodeOpen(true)}>
+                                  <Button
+                                    variant="outline"
+                                    className="gap-2 h-9"
+                                    onClick={() => setIsARQRCodeOpen(true)}
+                                  >
                                     <Smartphone className="w-4 h-4" />
                                     AR Preview
                                   </Button>
@@ -2113,7 +2393,9 @@ function StudioContent() {
                       <Button
                         className="h-9 px-4 rounded-full font-semibold gap-2"
                         onClick={nextStep}
-                        disabled={!uploadedModel || currentStep === STEPS.length - 1}
+                        disabled={
+                          !uploadedModel || currentStep === STEPS.length - 1
+                        }
                       >
                         {currentStep === STEPS.length - 1 ? "Done" : "Next"}
                         <ArrowRight className="w-4 h-4" />
@@ -2195,12 +2477,12 @@ function StudioContent() {
             <LayerPanel
               layers={layers as Layer[]}
               selectedLayerId={null}
-              onSelectLayer={() => { }}
-              onToggleVisibility={() => { }}
-              onToggleLock={() => { }}
-              onDeleteLayer={() => { }}
-              onDuplicateLayer={() => { }}
-              onMoveLayer={() => { }}
+              onSelectLayer={() => {}}
+              onToggleVisibility={() => {}}
+              onToggleLock={() => {}}
+              onDeleteLayer={() => {}}
+              onDuplicateLayer={() => {}}
+              onMoveLayer={() => {}}
               onClose={() => setIsLayerPanelOpen(false)}
             />
           </div>
@@ -2210,9 +2492,16 @@ function StudioContent() {
             <AnnotationTool
               annotations={annotations}
               isAddingMode={isAddingAnnotation}
-              onAddAnnotation={(a) => setAnnotations([...annotations, { ...a, id: Math.random().toString(), createdAt: new Date() }])}
-              onUpdateAnnotation={() => { }}
-              onDeleteAnnotation={(id) => setAnnotations(annotations.filter(a => a.id !== id))}
+              onAddAnnotation={(a) =>
+                setAnnotations([
+                  ...annotations,
+                  { ...a, id: Math.random().toString(), createdAt: new Date() },
+                ])
+              }
+              onUpdateAnnotation={() => {}}
+              onDeleteAnnotation={(id) =>
+                setAnnotations(annotations.filter((a) => a.id !== id))
+              }
               onSelectAnnotation={setSelectedAnnotationId}
               selectedAnnotationId={selectedAnnotationId}
               onToggleAddMode={() => setIsAddingAnnotation(!isAddingAnnotation)}
@@ -2229,8 +2518,10 @@ function StudioContent() {
               unit={measurementUnit}
               onStartMeasuring={() => setIsMeasuring(true)}
               onCancelMeasuring={() => setIsMeasuring(false)}
-              onDeleteMeasurement={(id) => setMeasurements(measurements.filter(m => m.id !== id))}
-              onToggleVisibility={() => { }}
+              onDeleteMeasurement={(id) =>
+                setMeasurements(measurements.filter((m) => m.id !== id))
+              }
+              onToggleVisibility={() => {}}
               onClearAll={() => setMeasurements([])}
               onUnitChange={setMeasurementUnit}
               onClose={() => setIsMeasurementToolOpen(false)}
@@ -2242,7 +2533,9 @@ function StudioContent() {
             <SnapshotComparator
               snapshots={snapshots}
               onTakeSnapshot={handleTakeSnapshot}
-              onDeleteSnapshot={(id) => setSnapshots(snapshots.filter(s => s.id !== id))}
+              onDeleteSnapshot={(id) =>
+                setSnapshots(snapshots.filter((s) => s.id !== id))
+              }
               onClose={() => setIsSnapshotComparatorOpen(false)}
             />
           </div>
@@ -2252,11 +2545,18 @@ function StudioContent() {
             <ScenePresets
               presets={scenePresets}
               currentSettings={{} as any} // needs actual settings
-              onApplyPreset={() => { }}
-              onSavePreset={(name, settings) => setScenePresets([...scenePresets, { id: name, name, settings, createdAt: new Date() }])}
-              onDeletePreset={(id) => setScenePresets(scenePresets.filter(p => p.id !== id))}
-              onExportPreset={() => { }}
-              onImportPreset={() => { }}
+              onApplyPreset={() => {}}
+              onSavePreset={(name, settings) =>
+                setScenePresets([
+                  ...scenePresets,
+                  { id: name, name, settings, createdAt: new Date() },
+                ])
+              }
+              onDeletePreset={(id) =>
+                setScenePresets(scenePresets.filter((p) => p.id !== id))
+              }
+              onExportPreset={() => {}}
+              onImportPreset={() => {}}
               onClose={() => setIsScenePresetsOpen(false)}
             />
           </div>
@@ -2274,11 +2574,11 @@ function StudioContent() {
   );
 }
 
-  // Wrap with SubscriptionProvider
-  export default function StudioPage() {
-    return (
-      <SubscriptionProvider>
-        <StudioContent />
-      </SubscriptionProvider>
-    );
-  }
+// Wrap with SubscriptionProvider
+export default function StudioPage() {
+  return (
+    <SubscriptionProvider>
+      <StudioContent />
+    </SubscriptionProvider>
+  );
+}

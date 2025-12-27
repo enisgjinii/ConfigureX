@@ -1,6 +1,7 @@
 "use client";
 
 import type * as BABYLON from "@babylonjs/core";
+import "@babylonjs/core/Materials/Textures/Loaders/envTextureLoader";
 import {
   useEffect,
   useRef,
@@ -39,6 +40,18 @@ export interface BabylonViewerRef {
   toggleAutoRotate: () => void;
   togglePerspective: () => void;
   frameModel: () => void;
+  getCameraState: () => {
+    alpha: number;
+    beta: number;
+    radius: number;
+    target: { x: number; y: number; z: number };
+  } | null;
+  applyCameraState: (state: {
+    alpha: number;
+    beta: number;
+    radius: number;
+    target: { x: number; y: number; z: number };
+  }) => void;
   setCameraAngle: (alpha: number, beta: number) => void;
   setInteraction: (mode: "pan" | "orbit" | "select" | "transform") => void;
   toggleGizmo: (type: "position" | "rotation" | "scale") => void;
@@ -189,8 +202,6 @@ export const BabylonViewer = forwardRef<BabylonViewerRef, BabylonViewerProps>(
       layer.draw();
       stage.draw();
     }, []);
-
-
 
     const addKonvaNode = (
       node: Konva.Node,
@@ -599,87 +610,91 @@ export const BabylonViewer = forwardRef<BabylonViewerRef, BabylonViewerProps>(
       [],
     );
 
-    const refreshUvEditorBackground = useCallback((container: HTMLDivElement | null) => {
-      if (!container) return;
-      konvaContainerRef.current = container;
-      initKonva(container);
+    const refreshUvEditorBackground = useCallback(
+      (container: HTMLDivElement | null) => {
+        if (!container) return;
+        konvaContainerRef.current = container;
+        initKonva(container);
 
-      // Delay a bit so Babylon buffers are ready (important for remote/library models)
-      setTimeout(() => {
-        if (!layerRef.current || !babylonRef.current) return;
+        // Delay a bit so Babylon buffers are ready (important for remote/library models)
+        setTimeout(() => {
+          if (!layerRef.current || !babylonRef.current) return;
 
-        // Clear previous background + placeholders so model switches refresh the UV map
-        const children = layerRef.current.getChildren();
-        for (const node of children) {
-          const isBg = (node as any).getAttr("isBackground") === true;
-          const isPlaceholder = (node as any).getAttr("isPlaceholder") === true;
-          if (isBg || isPlaceholder) {
-            node.destroy();
+          // Clear previous background + placeholders so model switches refresh the UV map
+          const children = layerRef.current.getChildren();
+          for (const node of children) {
+            const isBg = (node as any).getAttr("isBackground") === true;
+            const isPlaceholder =
+              (node as any).getAttr("isPlaceholder") === true;
+            if (isBg || isPlaceholder) {
+              node.destroy();
+            }
           }
-        }
 
-        const uvMapUrl = findModelTexture({ forceGenerate: true });
+          const uvMapUrl = findModelTexture({ forceGenerate: true });
 
-        const loadUvMapBackground = (url: string | null) => {
-          if (!url || typeof url !== "string" || !url.startsWith("data:"))
-            return false;
+          const loadUvMapBackground = (url: string | null) => {
+            if (!url || typeof url !== "string" || !url.startsWith("data:"))
+              return false;
 
-          const img = new Image();
-          img.onload = () => {
-            if (!layerRef.current) return;
+            const img = new Image();
+            img.onload = () => {
+              if (!layerRef.current) return;
 
-            const bgImage = new Konva.Image({ image: img, x: 0, y: 0 });
-            bgImage.width(1024);
-            bgImage.height(1024);
-            bgImage.setAttr("isBackground", true);
-            bgImage.listening(false);
-            layerRef.current.add(bgImage);
-            bgImage.moveToBottom();
+              const bgImage = new Konva.Image({ image: img, x: 0, y: 0 });
+              bgImage.width(1024);
+              bgImage.height(1024);
+              bgImage.setAttr("isBackground", true);
+              bgImage.listening(false);
+              layerRef.current.add(bgImage);
+              bgImage.moveToBottom();
+              layerRef.current.draw();
+            };
+            img.onerror = (err) => {
+              console.error("UV map image failed to load:", err);
+            };
+            img.src = url;
+            return true;
+          };
+
+          const loaded = loadUvMapBackground(uvMapUrl);
+          if (!loaded) {
+            // Fallback placeholder
+            const placeholder = new Konva.Rect({
+              x: 0,
+              y: 0,
+              width: 1024,
+              height: 1024,
+              fill: "#eeeeee",
+            });
+            placeholder.setAttr("isBackground", true);
+            placeholder.setAttr("isPlaceholder", true);
+            placeholder.listening(false);
+            layerRef.current.add(placeholder);
+            placeholder.moveToBottom();
+
+            const text = new Konva.Text({
+              x: 512,
+              y: 512,
+              text: "No UV Data Available",
+              fontSize: 48,
+              fontFamily: "Arial",
+              fill: "#999",
+              align: "center",
+            });
+            text.offsetX(text.width() / 2);
+            text.offsetY(text.height() / 2);
+            text.setAttr("isPlaceholder", true);
+            text.listening(false);
+            layerRef.current.add(text);
+            text.moveToBottom();
+
             layerRef.current.draw();
-          };
-          img.onerror = (err) => {
-            console.error("UV map image failed to load:", err);
-          };
-          img.src = url;
-          return true;
-        };
-
-        const loaded = loadUvMapBackground(uvMapUrl);
-        if (!loaded) {
-          // Fallback placeholder
-          const placeholder = new Konva.Rect({
-            x: 0,
-            y: 0,
-            width: 1024,
-            height: 1024,
-            fill: "#eeeeee",
-          });
-          placeholder.setAttr("isBackground", true);
-          placeholder.setAttr("isPlaceholder", true);
-          placeholder.listening(false);
-          layerRef.current.add(placeholder);
-          placeholder.moveToBottom();
-
-          const text = new Konva.Text({
-            x: 512,
-            y: 512,
-            text: "No UV Data Available",
-            fontSize: 48,
-            fontFamily: "Arial",
-            fill: "#999",
-            align: "center",
-          });
-          text.offsetX(text.width() / 2);
-          text.offsetY(text.height() / 2);
-          text.setAttr("isPlaceholder", true);
-          text.listening(false);
-          layerRef.current.add(text);
-          text.moveToBottom();
-
-          layerRef.current.draw();
-        }
-      }, 200);
-    }, [initKonva, findModelTexture]);
+          }
+        }, 200);
+      },
+      [initKonva, findModelTexture],
+    );
 
     useImperativeHandle(ref, () => ({
       zoomIn: () => {
@@ -695,6 +710,26 @@ export const BabylonViewer = forwardRef<BabylonViewerRef, BabylonViewerProps>(
           cameraRef.current.setTarget(mainMeshRef.current);
           if (sceneRef.current) cameraRef.current.radius = 10;
         }
+      },
+      getCameraState: () => {
+        if (!cameraRef.current) return null;
+        const target = cameraRef.current.target;
+        return {
+          alpha: cameraRef.current.alpha,
+          beta: cameraRef.current.beta,
+          radius: cameraRef.current.radius,
+          target: { x: target.x, y: target.y, z: target.z },
+        };
+      },
+      applyCameraState: (state) => {
+        if (!cameraRef.current || !babylonRef.current) return;
+        const BABYLON = babylonRef.current;
+        cameraRef.current.alpha = state.alpha;
+        cameraRef.current.beta = state.beta;
+        cameraRef.current.radius = state.radius;
+        cameraRef.current.setTarget(
+          new BABYLON.Vector3(state.target.x, state.target.y, state.target.z),
+        );
       },
       toggleAutoRotate: () => {
         if (cameraRef.current) {
@@ -812,8 +847,8 @@ export const BabylonViewer = forwardRef<BabylonViewerRef, BabylonViewerProps>(
           .getChildMeshes(false)
           .forEach((child) => updateWireframe(child));
       },
-      toggleShadows: () => { },
-      toggleReflections: () => { },
+      toggleShadows: () => {},
+      toggleReflections: () => {},
       toggleGround: () => {
         if (!sceneRef.current || !babylonRef.current) return;
         const BABYLON = babylonRef.current;
@@ -1182,14 +1217,20 @@ export const BabylonViewer = forwardRef<BabylonViewerRef, BabylonViewerProps>(
               let blobUrl: string | null = null;
 
               // Only convert non-blob URLs
-              if (!modelUrl.startsWith('blob:') && !modelUrl.startsWith('data:')) {
+              if (
+                !modelUrl.startsWith("blob:") &&
+                !modelUrl.startsWith("data:")
+              ) {
                 try {
                   blobUrl = await fetchModelAsBlob(modelUrl);
                   protectedUrl = blobUrl;
-                  console.log('[Model Protection] Loaded model as blob URL');
+                  console.log("[Model Protection] Loaded model as blob URL");
                 } catch (e) {
                   // Fallback to original URL if blob conversion fails
-                  console.warn('[Model Protection] Blob conversion failed, using original URL:', e);
+                  console.warn(
+                    "[Model Protection] Blob conversion failed, using original URL:",
+                    e,
+                  );
                   protectedUrl = modelUrl;
                 }
               }
@@ -1208,7 +1249,7 @@ export const BabylonViewer = forwardRef<BabylonViewerRef, BabylonViewerProps>(
                 // Delay revocation slightly to ensure model buffers are parsed
                 setTimeout(() => {
                   revokeModelUrl(blobUrl!);
-                  console.log('[Model Protection] Blob URL revoked');
+                  console.log("[Model Protection] Blob URL revoked");
                 }, 2000);
               }
               if (!mounted) return;

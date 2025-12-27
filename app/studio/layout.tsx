@@ -8,11 +8,7 @@ import { Logo } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { ModeToggle } from "@/components/mode-toggle";
 import { useAuth } from "@/lib/auth-context";
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -31,7 +27,7 @@ import {
   User,
   Settings,
   Loader2,
-  LayoutDashboard
+  LayoutDashboard,
 } from "lucide-react";
 import { UserSettingsDialog } from "@/components/studio/user-settings-dialog";
 
@@ -51,7 +47,9 @@ export default function StudioLayout({
   const { user, isLoading, logout } = useAuth();
   const [isMounted, setIsMounted] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
-  const [settingsTab, setSettingsTab] = useState<"profile" | "settings">("profile");
+  const [settingsTab, setSettingsTab] = useState<"profile" | "settings">(
+    "profile",
+  );
 
   useEffect(() => {
     setIsMounted(true);
@@ -67,7 +65,6 @@ export default function StudioLayout({
     setSettingsTab(tab);
     setIsSettingsOpen(true);
   };
-
 
   if (!isMounted || isLoading) {
     return (
@@ -157,11 +154,19 @@ export default function StudioLayout({
               {/* User Menu */}
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" className="relative h-8 w-8 rounded-full">
+                  <Button
+                    variant="ghost"
+                    className="relative h-8 w-8 rounded-full"
+                  >
                     <Avatar className="h-8 w-8 bg-primary/10">
-                      <AvatarImage src={user.photoURL || undefined} alt={user.displayName || "User"} />
+                      <AvatarImage
+                        src={user.photoURL || undefined}
+                        alt={user.displayName || "User"}
+                      />
                       <AvatarFallback className="text-xs font-medium text-primary">
-                        {user.displayName ? user.displayName.charAt(0).toUpperCase() : "U"}
+                        {user.displayName
+                          ? user.displayName.charAt(0).toUpperCase()
+                          : "U"}
                       </AvatarFallback>
                     </Avatar>
                   </Button>
@@ -169,23 +174,29 @@ export default function StudioLayout({
                 <DropdownMenuContent className="w-56" align="end" forceMount>
                   <DropdownMenuLabel className="font-normal">
                     <div className="flex flex-col space-y-1">
-                      <p className="text-sm font-medium leading-none">{user.displayName || "User"}</p>
+                      <p className="text-sm font-medium leading-none">
+                        {user.displayName || "User"}
+                      </p>
                       <p className="text-xs leading-none text-muted-foreground">
                         {user.email}
                       </p>
                     </div>
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={() => router.push('/admin')}>
+                  <DropdownMenuItem onClick={() => router.push("/admin")}>
                     <LayoutDashboard className="mr-2 h-4 w-4" />
                     <span>Admin Panel</span>
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={() => handleOpenSettings("profile")}>
+                  <DropdownMenuItem
+                    onClick={() => handleOpenSettings("profile")}
+                  >
                     <User className="mr-2 h-4 w-4" />
                     <span>Profile</span>
                   </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => handleOpenSettings("settings")}>
+                  <DropdownMenuItem
+                    onClick={() => handleOpenSettings("settings")}
+                  >
                     <Settings className="mr-2 h-4 w-4" />
                     <span>Settings</span>
                   </DropdownMenuItem>
