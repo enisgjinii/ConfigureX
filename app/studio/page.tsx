@@ -99,6 +99,16 @@ import { useDropzone } from "react-dropzone";
 import { motion, AnimatePresence } from "framer-motion";
 import { VirtualTryOn } from "@/components/try-on/virtual-try-on";
 import { PanelResizeHandle, Panel, PanelGroup } from "react-resizable-panels";
+import { SubscriptionProvider, useSubscription } from "@/lib/subscription";
+import { LockedToolButton, PremiumBadge } from "@/components/ui/feature-lock";
+import { AITexturePanel } from "@/components/studio/ai-texture-panel";
+import { ExportPanel } from "@/components/studio/export-panel";
+import { HDRILibraryPanel } from "@/components/studio/hdri-library-panel";
+import { BatchRenderPanel } from "@/components/studio/batch-render-panel";
+import { MaterialPresetsPanel } from "@/components/studio/material-presets-panel";
+import { LightingPresetsPanel } from "@/components/studio/lighting-presets-panel";
+import { CameraAnimationPanel } from "@/components/studio/camera-animation-panel";
+import { Wand2, FileBox, Crown, Zap, Sunrise, Film } from "lucide-react";
 
 // Steps configuration
 const STEPS = [
@@ -306,7 +316,7 @@ function ToolDivider() {
   return <div className="h-px w-full bg-border/50 my-1" />;
 }
 
-export default function StudioPage() {
+function StudioContent() {
   const [currentStep, setCurrentStep] = useState(0);
   const [uploadedModel, setUploadedModel] = useState<{
     url: string;
@@ -354,6 +364,15 @@ export default function StudioPage() {
   const [libraryTab, setLibraryTab] = useState<"all" | "favorites">("all");
   const [isTryOnActive, setIsTryOnActive] = useState(false);
   const [lightIntensity, setLightIntensity] = useState(1);
+
+  // Premium feature states
+  const [isAITextureOpen, setIsAITextureOpen] = useState(false);
+  const [isExportPanelOpen, setIsExportPanelOpen] = useState(false);
+  const [isHDRILibraryOpen, setIsHDRILibraryOpen] = useState(false);
+  const [isBatchRenderOpen, setIsBatchRenderOpen] = useState(false);
+  const [isMaterialPresetsOpen, setIsMaterialPresetsOpen] = useState(false);
+  const [isLightingPresetsOpen, setIsLightingPresetsOpen] = useState(false);
+  const [isCameraAnimationOpen, setIsCameraAnimationOpen] = useState(false);
 
   const viewerRef = useRef<BabylonViewerRef>(null);
 
@@ -758,6 +777,65 @@ export default function StudioPage() {
                         <ToolButton icon={Circle} label="Add Shape" disabled />
                       </SidebarSection>
 
+                      {/* === PREMIUM SECTION === */}
+                      <SidebarSection
+                        title="Premium"
+                        icon={Crown}
+                        defaultOpen={true}
+                      >
+                        <LockedToolButton
+                          icon={Wand2}
+                          label="AI Textures"
+                          featureId="aiTextures"
+                          onClick={() => setIsAITextureOpen(true)}
+                        />
+                        <LockedToolButton
+                          icon={Sunrise}
+                          label="HDRI Library"
+                          featureId="hdriLibrary"
+                          onClick={() => setIsHDRILibraryOpen(true)}
+                        />
+                        <LockedToolButton
+                          icon={Palette}
+                          label="Material Presets"
+                          featureId="aiTextures"
+                          onClick={() => setIsMaterialPresetsOpen(true)}
+                        />
+                        <LockedToolButton
+                          icon={Sun}
+                          label="Lighting Presets"
+                          featureId="hdriLibrary"
+                          onClick={() => setIsLightingPresetsOpen(true)}
+                        />
+                        <ToolDivider />
+                        <LockedToolButton
+                          icon={Download}
+                          label="4K/8K Export"
+                          featureId="export4K"
+                          onClick={() => setIsExportPanelOpen(true)}
+                        />
+                        <LockedToolButton
+                          icon={Film}
+                          label="Camera Animation"
+                          featureId="animations"
+                          onClick={() => setIsCameraAnimationOpen(true)}
+                        />
+                        <LockedToolButton
+                          icon={Layers}
+                          label="Batch Rendering"
+                          featureId="batchRender"
+                          onClick={() => setIsBatchRenderOpen(true)}
+                        />
+                        <LockedToolButton
+                          icon={FileBox}
+                          label="GLB/OBJ Export"
+                          featureId="exportGLB"
+                          onClick={() => {
+                            console.log("GLB Export - Premium feature");
+                          }}
+                        />
+                      </SidebarSection>
+
                       {/* === TRANSFORM SECTION === */}
                       <SidebarSection title="Transform" icon={Move3D}>
                         <ToolButton
@@ -1154,6 +1232,151 @@ export default function StudioPage() {
                           <span>1024 × 1024</span>
                         </div>
                       </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+
+                {/* AI Texture Panel */}
+                <AnimatePresence>
+                  {isAITextureOpen && uploadedModel && (
+                    <motion.div
+                      initial={{ opacity: 0, x: 20 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      exit={{ opacity: 0, x: 20 }}
+                      className="absolute top-4 right-4 z-30"
+                    >
+                      <AITexturePanel
+                        onApplyTexture={(url) => {
+                          // TODO: Implement applyTexture in BabylonViewerRef
+                          console.log("Apply texture:", url);
+                          setIsAITextureOpen(false);
+                        }}
+                        onClose={() => setIsAITextureOpen(false)}
+                      />
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+
+                {/* Export Panel */}
+                <AnimatePresence>
+                  {isExportPanelOpen && uploadedModel && (
+                    <motion.div
+                      initial={{ opacity: 0, y: 20 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: 20 }}
+                      className="absolute bottom-4 right-4 z-30"
+                    >
+                      <ExportPanel
+                        onExportScreenshot={(quality) => {
+                          viewerRef.current?.captureScreenshot?.();
+                          setIsExportPanelOpen(false);
+                        }}
+                        onExportVideo={(quality) => {
+                          // Placeholder for video export
+                          console.log("Export video:", quality);
+                          setIsExportPanelOpen(false);
+                        }}
+                        onClose={() => setIsExportPanelOpen(false)}
+                      />
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+
+                {/* HDRI Library Panel */}
+                <AnimatePresence>
+                  {isHDRILibraryOpen && uploadedModel && (
+                    <motion.div
+                      initial={{ opacity: 0, x: -20 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      exit={{ opacity: 0, x: -20 }}
+                      className="absolute top-4 left-4 z-30"
+                    >
+                      <HDRILibraryPanel
+                        onSelectHDRI={(hdriId) => {
+                          console.log("Apply HDRI:", hdriId);
+                          setIsHDRILibraryOpen(false);
+                        }}
+                        onClose={() => setIsHDRILibraryOpen(false)}
+                      />
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+
+                {/* Batch Render Panel */}
+                <AnimatePresence>
+                  {isBatchRenderOpen && uploadedModel && (
+                    <motion.div
+                      initial={{ opacity: 0, scale: 0.95 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={{ opacity: 0, scale: 0.95 }}
+                      className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-40"
+                    >
+                      <BatchRenderPanel
+                        onClose={() => setIsBatchRenderOpen(false)}
+                      />
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+
+                {/* Material Presets Panel */}
+                <AnimatePresence>
+                  {isMaterialPresetsOpen && uploadedModel && (
+                    <motion.div
+                      initial={{ opacity: 0, x: 20 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      exit={{ opacity: 0, x: 20 }}
+                      className="absolute top-20 right-4 z-30"
+                    >
+                      <MaterialPresetsPanel
+                        onApplyMaterial={(preset) => {
+                          console.log("Apply material:", preset);
+                          setIsMaterialPresetsOpen(false);
+                        }}
+                        onClose={() => setIsMaterialPresetsOpen(false)}
+                      />
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+
+                {/* Lighting Presets Panel */}
+                <AnimatePresence>
+                  {isLightingPresetsOpen && uploadedModel && (
+                    <motion.div
+                      initial={{ opacity: 0, y: -20 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -20 }}
+                      className="absolute top-4 left-1/2 -translate-x-1/2 z-30"
+                    >
+                      <LightingPresetsPanel
+                        onApplyLighting={(preset) => {
+                          console.log("Apply lighting:", preset);
+                          setIsLightingPresetsOpen(false);
+                        }}
+                        onClose={() => setIsLightingPresetsOpen(false)}
+                      />
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+
+                {/* Camera Animation Panel */}
+                <AnimatePresence>
+                  {isCameraAnimationOpen && uploadedModel && (
+                    <motion.div
+                      initial={{ opacity: 0, x: -20 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      exit={{ opacity: 0, x: -20 }}
+                      className="absolute bottom-4 left-4 z-30"
+                    >
+                      <CameraAnimationPanel
+                        onPreview={(presetId) => {
+                          console.log("Preview animation:", presetId);
+                        }}
+                        onExport={(presetId, format) => {
+                          console.log("Export animation:", presetId, format);
+                          setIsCameraAnimationOpen(false);
+                        }}
+                        onClose={() => setIsCameraAnimationOpen(false)}
+                      />
                     </motion.div>
                   )}
                 </AnimatePresence>
@@ -1750,5 +1973,14 @@ export default function StudioPage() {
         onChange={handleImageUpload}
       />
     </div>
+  );
+}
+
+// Wrap with SubscriptionProvider
+export default function StudioPage() {
+  return (
+    <SubscriptionProvider>
+      <StudioContent />
+    </SubscriptionProvider>
   );
 }
