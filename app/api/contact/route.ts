@@ -10,8 +10,12 @@ const contactSchema = z.object({
   firstName: z.string().min(1, "First name is required"),
   lastName: z.string().min(1, "Last name is required"),
   email: z.string().email("Invalid email address"),
+  phone: z.string().optional(),
+  company: z.string().optional(),
+  website: z.string().optional(),
   projectType: z.string().min(1, "Project type is required"),
   budget: z.string().min(1, "Budget range is required"),
+  timeline: z.string().min(1, "Timeline is required"),
   details: z.string().min(10, "Please provide more details about your project"),
 });
 
@@ -45,7 +49,7 @@ export async function POST(req: Request) {
       );
     }
 
-    const { firstName, lastName, email, projectType, budget, details } =
+    const { firstName, lastName, email, phone, company, website, projectType, budget, timeline, details } =
       result.data;
 
     // Save to Firestore
@@ -58,8 +62,12 @@ export async function POST(req: Request) {
         firstName,
         lastName,
         email,
+        phone: phone || "",
+        company: company || "",
+        website: website || "",
         projectType,
         budget,
+        timeline,
         details,
         status: "unread",
         createdAt: serverTimestamp(),
@@ -75,10 +83,14 @@ export async function POST(req: Request) {
     if (!transporter) {
       console.warn("SMTP is not configured. Logging email to console.");
       console.log("----- MOCK EMAIL SEND -----");
-      console.log(`To: ${process.env.CONTACT_EMAIL || "egjini17@gmail.com"}`);
+      console.log(`To: egjini17@gmail.com`);
       console.log(`Subject: New Project Inquiry: ${projectType}`);
       console.log(`From: ${firstName} ${lastName} <${email}>`);
+      console.log(`Phone: ${phone || "Not provided"}`);
+      console.log(`Company: ${company || "Not provided"}`);
+      console.log(`Website: ${website || "Not provided"}`);
       console.log(`Budget: ${budget}`);
+      console.log(`Timeline: ${timeline}`);
       console.log(`Details: ${details}`);
       console.log("---------------------------");
 
@@ -96,8 +108,12 @@ export async function POST(req: Request) {
       firstName,
       lastName,
       email,
+      phone,
+      company,
+      website,
       projectType,
       budget,
+      timeline,
       details,
     });
 
@@ -105,15 +121,19 @@ export async function POST(req: Request) {
       firstName,
       lastName,
       email,
+      phone,
+      company,
+      website,
       projectType,
       budget,
+      timeline,
       details,
     });
 
     // Send email
     const info = await transporter.sendMail({
       from: process.env.SMTP_FROM || process.env.SMTP_USER,
-      to: process.env.CONTACT_EMAIL || "egjini17@gmail.com",
+      to: "egjini17@gmail.com",
       replyTo: email,
       subject: `New Project Inquiry: ${projectType} - ${firstName} ${lastName}`,
       text: textContent,

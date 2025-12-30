@@ -1,39 +1,56 @@
 interface ContactInquiryEmailProps {
-    firstName: string;
-    lastName: string;
-    email: string;
-    projectType: string;
-    budget: string;
-    details: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  phone?: string;
+  company?: string;
+  website?: string;
+  projectType: string;
+  budget: string;
+  timeline: string;
+  details: string;
 }
 
 const projectTypeLabels: Record<string, string> = {
-    configurator: "3D Configurator",
-    website: "Full Website",
-    ecommerce: "E-commerce",
-    webapp: "Web Application",
-    other: "Other",
+  configurator: "3D Configurator",
+  website: "Full Website",
+  ecommerce: "E-commerce",
+  webapp: "Web Application",
+  other: "Other",
 };
 
 const budgetLabels: Record<string, string> = {
-    small: "$500 - $1k",
-    medium: "$1k - $5k",
-    large: "$5k - $10k",
-    enterprise: "$10k+",
+  small: "$500 - $1k",
+  medium: "$1k - $5k",
+  large: "$5k - $10k",
+  enterprise: "$10k+",
+};
+
+const timelineLabels: Record<string, string> = {
+  asap: "ASAP",
+  "1month": "Within 1 month",
+  "3months": "1-3 months",
+  "6months": "3-6 months",
+  flexible: "Flexible",
 };
 
 export function ContactInquiryEmail({
-    firstName,
-    lastName,
-    email,
-    projectType,
-    budget,
-    details,
+  firstName,
+  lastName,
+  email,
+  phone,
+  company,
+  website,
+  projectType,
+  budget,
+  timeline,
+  details,
 }: ContactInquiryEmailProps): string {
-    const projectTypeDisplay = projectTypeLabels[projectType] || projectType;
-    const budgetDisplay = budgetLabels[budget] || budget;
+  const projectTypeDisplay = projectTypeLabels[projectType] || projectType;
+  const budgetDisplay = budgetLabels[budget] || budget;
+  const timelineDisplay = timelineLabels[timeline] || timeline;
 
-    return `
+  return `
 <!DOCTYPE html>
 <html>
 <head>
@@ -69,11 +86,35 @@ export function ContactInquiryEmail({
                   </td>
                 </tr>
                 <tr>
-                  <td style="padding: 16px 20px;">
+                  <td style="padding: 16px 20px; border-bottom: 1px solid #3f3f46;">
                     <span style="color: #a1a1aa; font-size: 13px; display: block;">Email</span>
                     <a href="mailto:${email}" style="color: #22c55e; font-size: 16px; font-weight: 600; text-decoration: none;">${email}</a>
                   </td>
                 </tr>
+                ${phone ? `
+                <tr>
+                  <td style="padding: 16px 20px; border-bottom: 1px solid #3f3f46;">
+                    <span style="color: #a1a1aa; font-size: 13px; display: block;">Phone</span>
+                    <a href="tel:${phone}" style="color: #fafafa; font-size: 16px; font-weight: 600; text-decoration: none;">${phone}</a>
+                  </td>
+                </tr>
+                ` : ''}
+                ${company ? `
+                <tr>
+                  <td style="padding: 16px 20px; border-bottom: 1px solid #3f3f46;">
+                    <span style="color: #a1a1aa; font-size: 13px; display: block;">Company</span>
+                    <span style="color: #fafafa; font-size: 16px; font-weight: 600;">${company}</span>
+                  </td>
+                </tr>
+                ` : ''}
+                ${website ? `
+                <tr>
+                  <td style="padding: 16px 20px;">
+                    <span style="color: #a1a1aa; font-size: 13px; display: block;">Website</span>
+                    <a href="${website}" target="_blank" style="color: #22c55e; font-size: 16px; font-weight: 600; text-decoration: none;">${website}</a>
+                  </td>
+                </tr>
+                ` : ''}
               </table>
             </td>
           </tr>
@@ -84,17 +125,21 @@ export function ContactInquiryEmail({
               <h2 style="margin: 0 0 16px; font-size: 14px; font-weight: 600; color: #22c55e; text-transform: uppercase; letter-spacing: 1px;">Project Details</h2>
               <table role="presentation" style="width: 100%; border-collapse: collapse; background-color: #27272a; border-radius: 12px; overflow: hidden;">
                 <tr>
-                  <td style="padding: 16px 20px; border-bottom: 1px solid #3f3f46; width: 50%;">
+                  <td style="padding: 16px 20px; border-bottom: 1px solid #3f3f46; width: 33%;">
                     <span style="color: #a1a1aa; font-size: 13px; display: block;">Project Type</span>
                     <span style="color: #fafafa; font-size: 16px; font-weight: 600;">${projectTypeDisplay}</span>
                   </td>
-                  <td style="padding: 16px 20px; border-bottom: 1px solid #3f3f46; width: 50%;">
+                  <td style="padding: 16px 20px; border-bottom: 1px solid #3f3f46; width: 33%;">
                     <span style="color: #a1a1aa; font-size: 13px; display: block;">Budget Range</span>
                     <span style="color: #22c55e; font-size: 16px; font-weight: 700;">${budgetDisplay}</span>
                   </td>
+                  <td style="padding: 16px 20px; border-bottom: 1px solid #3f3f46; width: 33%;">
+                    <span style="color: #a1a1aa; font-size: 13px; display: block;">Timeline</span>
+                    <span style="color: #f59e0b; font-size: 16px; font-weight: 600;">${timelineDisplay}</span>
+                  </td>
                 </tr>
                 <tr>
-                  <td colspan="2" style="padding: 16px 20px;">
+                  <td colspan="3" style="padding: 16px 20px;">
                     <span style="color: #a1a1aa; font-size: 13px; display: block; margin-bottom: 8px;">Project Description</span>
                     <p style="color: #e4e4e7; font-size: 15px; margin: 0; line-height: 1.7; white-space: pre-wrap;">${details}</p>
                   </td>
@@ -133,17 +178,22 @@ export function ContactInquiryEmail({
 }
 
 export function ContactInquiryEmailText({
-    firstName,
-    lastName,
-    email,
-    projectType,
-    budget,
-    details,
+  firstName,
+  lastName,
+  email,
+  phone,
+  company,
+  website,
+  projectType,
+  budget,
+  timeline,
+  details,
 }: ContactInquiryEmailProps): string {
-    const projectTypeDisplay = projectTypeLabels[projectType] || projectType;
-    const budgetDisplay = budgetLabels[budget] || budget;
+  const projectTypeDisplay = projectTypeLabels[projectType] || projectType;
+  const budgetDisplay = budgetLabels[budget] || budget;
+  const timelineDisplay = timelineLabels[timeline] || timeline;
 
-    return `
+  return `
 NEW PROJECT INQUIRY
 ==================
 
@@ -151,11 +201,15 @@ CLIENT INFORMATION
 ------------------
 Name: ${firstName} ${lastName}
 Email: ${email}
+${phone ? `Phone: ${phone}` : ''}
+${company ? `Company: ${company}` : ''}
+${website ? `Website: ${website}` : ''}
 
 PROJECT DETAILS
 ---------------
 Project Type: ${projectTypeDisplay}
 Budget Range: ${budgetDisplay}
+Timeline: ${timelineDisplay}
 
 Description:
 ${details}

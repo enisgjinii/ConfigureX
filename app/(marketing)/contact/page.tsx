@@ -34,8 +34,12 @@ const contactSchema = z.object({
   firstName: z.string().min(1, "First name is required"),
   lastName: z.string().min(1, "Last name is required"),
   email: z.string().email("Invalid email address"),
+  phone: z.string().optional(),
+  company: z.string().optional(),
+  website: z.string().optional(),
   projectType: z.string().min(1, "Project type is required"),
   budget: z.string().min(1, "Budget range is required"),
+  timeline: z.string().min(1, "Timeline is required"),
   details: z.string().min(10, "Please provide more details about your project"),
 });
 
@@ -55,8 +59,12 @@ export default function ContactPage() {
       firstName: "",
       lastName: "",
       email: "",
+      phone: "",
+      company: "",
+      website: "",
       projectType: "",
       budget: "",
+      timeline: "",
       details: "",
     },
   });
@@ -279,7 +287,7 @@ export default function ContactPage() {
                   </div>
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="email">Email</Label>
+                  <Label htmlFor="email">Email *</Label>
                   <Input
                     id="email"
                     type="email"
@@ -291,6 +299,36 @@ export default function ContactPage() {
                       {errors.email.message}
                     </p>
                   )}
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="phone">Phone</Label>
+                    <Input
+                      id="phone"
+                      type="tel"
+                      placeholder="+1 (555) 123-4567"
+                      {...register("phone")}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="company">Company</Label>
+                    <Input
+                      id="company"
+                      placeholder="Your Company"
+                      {...register("company")}
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="website">Website</Label>
+                  <Input
+                    id="website"
+                    type="url"
+                    placeholder="https://yourwebsite.com"
+                    {...register("website")}
+                  />
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">
@@ -359,6 +397,36 @@ export default function ContactPage() {
                       </p>
                     )}
                   </div>
+                </div>
+
+                <div className="space-y-2">
+                  <Label>Timeline *</Label>
+                  <Controller
+                    name="timeline"
+                    control={control}
+                    render={({ field }) => (
+                      <Select
+                        onValueChange={field.onChange}
+                        defaultValue={field.value}
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder="When do you need this?" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="asap">ASAP</SelectItem>
+                          <SelectItem value="1month">Within 1 month</SelectItem>
+                          <SelectItem value="3months">1-3 months</SelectItem>
+                          <SelectItem value="6months">3-6 months</SelectItem>
+                          <SelectItem value="flexible">Flexible</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    )}
+                  />
+                  {errors.timeline && (
+                    <p className="text-xs text-red-500">
+                      {errors.timeline.message}
+                    </p>
+                  )}
                 </div>
 
                 <div className="space-y-2">
