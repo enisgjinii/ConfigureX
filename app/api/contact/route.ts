@@ -1,14 +1,10 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { Resend } from "resend";
-
-// Initialize Resend lazily or handle missing key gracefully
-const getResend = () => {
-  if (process.env.RESEND_API_KEY) {
-    return new Resend(process.env.RESEND_API_KEY);
-  }
-  return null;
-};
+import nodemailer from "nodemailer";
+import {
+  ContactInquiryEmail,
+  ContactInquiryEmailText,
+} from "@/components/emails/contact-inquiry-email";
 
 const contactSchema = z.object({
   firstName: z.string().min(1, "First name is required"),
@@ -18,6 +14,24 @@ const contactSchema = z.object({
   budget: z.string().min(1, "Budget range is required"),
   details: z.string().min(10, "Please provide more details about your project"),
 });
+
+// Create transporter - configure with your SMTP settings
+const createTransporter = () => {
+  // Check if SMTP credentials are configured
+  if (!process.env.SMTP_HOST || !process.env.SMTP_USER || !process.env.SMTP_PASS) {
+    return null;
+  }
+
+  return nodemailer.createTransport({
+    host: process.env.SMTP_HOST,
+    port: parseInt(process.env.SMTP_PORT || "587"),
+    secure: process.env.SMTP_SECURE === "true", // true for 465, false for other ports
+    auth: {
+      user: process.env.SMTP_USER,
+      pass: process.env.SMTP_PASS,
+    },
+  });
+};
 
 export async function POST(req: Request) {
   try {
@@ -36,7 +50,6 @@ export async function POST(req: Request) {
 
     // Save to Firestore
     try {
-      // Dynamic import to avoid build-time static generation issues if any
       const { db } = await import("@/lib/firebase");
       const { collection, addDoc, serverTimestamp } =
         await import("firebase/firestore");
@@ -56,13 +69,13 @@ export async function POST(req: Request) {
       // Continue to email sending even if DB save fails
     }
 
-    const resend = getResend();
+    const transporter = createTransporter();
 
-    // Check if API key is present
-    if (!resend) {
-      console.warn("RESEND_API_KEY is missing. Logging email to console.");
+    // Check if SMTP is configured
+    if (!transporter) {
+      console.warn("SMTP is not configured. Logging email to console.");
       console.log("----- MOCK EMAIL SEND -----");
-      console.log(`To: egjini17@gmail.com`); // Assuming this is the owner's email
+      console.log(`To: ${process.env.CONTACT_EMAIL || "egjini17@gmail.com"}`);
       console.log(`Subject: New Project Inquiry: ${projectType}`);
       console.log(`From: ${firstName} ${lastName} <${email}>`);
       console.log(`Budget: ${budget}`);
@@ -70,43 +83,47 @@ export async function POST(req: Request) {
       console.log("---------------------------");
 
       // Simulate delay
-      await new Promise((resolve) => setTimeout(resolve, 1000));
+      await new Promise((resolve) => setTimeout(resolve, 500));
 
       return NextResponse.json(
-        { message: "Message sent successfully (Mock mode)" },
+        { message: "Message sent successfully (Mock mode - SMTP not configured)" },
         { status: 200 },
       );
     }
 
-    const { data, error } = await resend.emails.send({
-      from: "Contact Form <onboarding@resend.dev>", // Default Resend test domain
-      to: ["egjini17@gmail.com"], // Send to the user's email
-      replyTo: email,
-      subject: `New Project Inquiry: ${projectType}`,
-      html: `
-        <div>
-          <h1>New Project Inquiry</h1>
-          <p><strong>Name:</strong> ${firstName} ${lastName}</p>
-          <p><strong>Email:</strong> ${email}</p>
-          <p><strong>Project Type:</strong> ${projectType}</p>
-          <p><strong>Budget:</strong> ${budget}</p>
-          <br/>
-          <h3>Details:</h3>
-          <p>${details.replace(/\n/g, "<br/>")}</p>
-        </div>
-      `,
+    // Generate email content
+    const htmlContent = ContactInquiryEmail({
+      firstName,
+      lastName,
+      email,
+      projectType,
+      budget,
+      details,
     });
 
-    if (error) {
-      console.error("Resend error:", error);
-      return NextResponse.json(
-        { error: "Failed to send email" },
-        { status: 500 },
-      );
-    }
+    const textContent = ContactInquiryEmailText({
+      firstName,
+      lastName,
+      email,
+      projectType,
+      budget,
+      details,
+    });
+
+    // Send email
+    const info = await transporter.sendMail({
+      from: process.env.SMTP_FROM || process.env.SMTP_USER,
+      to: process.env.CONTACT_EMAIL || "egjini17@gmail.com",
+      replyTo: email,
+      subject: `New Project Inquiry: ${projectType} - ${firstName} ${lastName}`,
+      text: textContent,
+      html: htmlContent,
+    });
+
+    console.log("Email sent successfully:", info.messageId);
 
     return NextResponse.json(
-      { message: "Message sent successfully", data },
+      { message: "Message sent successfully", messageId: info.messageId },
       { status: 200 },
     );
   } catch (error) {
