@@ -1,4 +1,5 @@
 import type React from "react";
+import { MicrosoftClarity } from "@/components/analytics/microsoft-clarity";
 import type { Metadata } from "next";
 import { Outfit } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
@@ -39,6 +40,7 @@ export default function RootLayout({
         >
           <AuthProvider>{children}</AuthProvider>
           <Toaster />
+          <MicrosoftClarity />
           <Analytics />
         </ThemeProvider>
       </body>
