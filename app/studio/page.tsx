@@ -119,6 +119,7 @@ import {
   Crown,
   Zap,
   Sunrise,
+  Lightbulb,
   Film,
   BarChart3,
   Users as UsersIcon,
@@ -274,7 +275,7 @@ function ToolButton({
         onClick={onClick}
         disabled={disabled}
         className={cn(
-          "flex items-center gap-3 w-full px-2 py-1.5 rounded-md transition-all text-xs text-left group",
+          "flex items-center gap-2 w-full px-1.5 py-1 rounded-md transition-all text-[11px] text-left group",
           active
             ? "bg-primary/10 text-primary font-medium"
             : "hover:bg-muted text-muted-foreground hover:text-foreground",
@@ -283,15 +284,15 @@ function ToolButton({
       >
         <Icon
           className={cn(
-            "w-4 h-4 shrink-0 transition-colors",
+            "w-3.5 h-3.5 shrink-0 transition-colors",
             active
               ? "text-primary"
               : "text-muted-foreground group-hover:text-foreground",
           )}
         />
-        <span>{label}</span>
+        <span className="truncate">{label}</span>
         {active && (
-          <div className="ml-auto w-1.5 h-1.5 rounded-full bg-primary" />
+          <div className="ml-auto w-1 h-1 rounded-full bg-primary shrink-0" />
         )}
       </button>
     );
@@ -339,19 +340,19 @@ function SidebarSection({
   const [isOpen, setIsOpen] = useState(defaultOpen);
 
   return (
-    <div className="border-b border-border/40 last:border-0">
+    <div className="border-b border-border/30 last:border-0">
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center justify-between w-full p-3 hover:bg-muted/50 transition-colors group"
+        className="flex items-center justify-between w-full px-2 py-1.5 hover:bg-muted/50 transition-colors group"
       >
-        <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground group-hover:text-foreground transition-colors uppercase tracking-wider">
-          {Icon && <Icon className="w-3.5 h-3.5" />}
+        <div className="flex items-center gap-1.5 text-[10px] font-semibold text-muted-foreground group-hover:text-foreground transition-colors uppercase tracking-wider">
+          {Icon && <Icon className="w-3 h-3" />}
           <span>{title}</span>
         </div>
         {isOpen ? (
-          <ChevronDown className="w-3 h-3 text-muted-foreground" />
+          <ChevronDown className="w-2.5 h-2.5 text-muted-foreground" />
         ) : (
-          <ChevronRight className="w-3 h-3 text-muted-foreground" />
+          <ChevronRight className="w-2.5 h-2.5 text-muted-foreground" />
         )}
       </button>
       <AnimatePresence initial={false}>
@@ -360,10 +361,10 @@ function SidebarSection({
             initial={{ height: 0, opacity: 0 }}
             animate={{ height: "auto", opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.2 }}
+            transition={{ duration: 0.15 }}
             className="overflow-hidden"
           >
-            <div className="p-2 pt-0 flex flex-col gap-0.5 pb-3">
+            <div className="px-1.5 pb-2 flex flex-col gap-0.5">
               {children}
             </div>
           </motion.div>
@@ -390,24 +391,24 @@ function ToolSwitch({
   return (
     <div
       className={cn(
-        "flex items-center justify-between w-full px-2 py-2 rounded-md transition-all text-xs group select-none",
+        "flex items-center justify-between w-full px-1.5 py-1 rounded-md transition-all text-[11px] group select-none",
         disabled && "opacity-40 cursor-not-allowed",
       )}
     >
-      <div className="flex items-center gap-3 text-muted-foreground group-hover:text-foreground transition-colors">
+      <div className="flex items-center gap-2 text-muted-foreground group-hover:text-foreground transition-colors">
         <Icon
           className={cn(
-            "w-4 h-4 shrink-0 transition-colors",
+            "w-3.5 h-3.5 shrink-0 transition-colors",
             checked ? "text-primary" : "text-muted-foreground",
           )}
         />
-        <span>{label}</span>
+        <span className="truncate">{label}</span>
       </div>
       <Switch
         checked={checked}
         onCheckedChange={disabled ? undefined : onCheckedChange}
         disabled={disabled}
-        className="scale-75 origin-right data-[state=checked]:bg-primary"
+        className="scale-[0.6] origin-right data-[state=checked]:bg-primary"
       />
     </div>
   );
@@ -433,8 +434,7 @@ function StudioContent() {
   const [studioMode, setStudioMode] = useState<"camera" | "color">("camera");
 
   // Sidebar states
-  const [leftSidebarOpen, setLeftSidebarOpen] = useState(true);
-  const [rightSidebarOpen, setRightSidebarOpen] = useState(true);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
 
   // Feature States
   const [activeTool, setActiveTool] = useState<"select" | "pan" | "transform">(
@@ -1068,279 +1068,527 @@ function StudioContent() {
       <PanelGroup direction="vertical" className="flex-1 h-full">
         <Panel defaultSize={85}>
           <PanelGroup direction="horizontal" className="h-full w-full">
-            {/* LEFT SIDEBAR */}
+            {/* SINGLE SIDEBAR */}
             <AnimatePresence>
-              {uploadedModel && leftSidebarOpen && (
-                <Panel
-                  defaultSize={20}
-                  minSize={15}
-                  maxSize={30}
-                  order={1}
-                  className="transition-[width] duration-300 ease-in-out"
-                >
-                  <motion.div
-                    initial={{ x: -20, opacity: 0 }}
-                    animate={{ x: 0, opacity: 1 }}
-                    exit={{ x: -20, opacity: 0 }}
-                    className="h-full w-full bg-background/95 backdrop-blur-xl border-r border-border/50 flex flex-col z-40 overflow-hidden"
+              {uploadedModel && isSidebarOpen && (
+                <>
+                  <Panel
+                    defaultSize={15}
+                    minSize={12}
+                    maxSize={25}
+                    order={1}
+                    className="transition-[width] duration-300 ease-in-out"
                   >
-                    {/* Scrollable Content */}
-                    <div className="flex-1 overflow-y-auto scrollbar-thin scrollbar-thumb-muted-foreground/20 hover:scrollbar-thumb-muted-foreground/40">
-                      {/* === DECORATE SECTION === */}
-                      <SidebarSection
-                        title="Decorate"
-                        icon={Palette}
-                        defaultOpen={true}
-                      >
-                        <ToolButton
-                          icon={Blend}
-                          label="UV Editor"
-                          active={isUVEditorOpen}
-                          onClick={handleToggleUVEditor}
-                        />
-                        <ToolButton
-                          icon={Type}
-                          label="Add Text"
-                          onClick={handleAddText}
-                        />
-                        <ToolButton
-                          icon={ImageIcon}
-                          label="Add Image"
-                          onClick={() => imageInputRef.current?.click()}
-                        />
-                        <ToolButton icon={Circle} label="Add Shape" disabled />
-                      </SidebarSection>
+                    <motion.div
+                      initial={{ x: -20, opacity: 0 }}
+                      animate={{ x: 0, opacity: 1 }}
+                      exit={{ x: -20, opacity: 0 }}
+                      className="h-full w-full bg-background/95 backdrop-blur-xl border-r border-border/40 flex flex-col z-40 overflow-hidden"
+                    >
+                      {/* Sidebar Header */}
+                      <div className="flex items-center justify-between px-2 py-1.5 border-b border-border/30 shrink-0">
+                        <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Studio</span>
+                        <Button variant="ghost" size="icon" className="h-5 w-5" onClick={() => setIsSidebarOpen(false)}>
+                          <ChevronLeft className="w-3 h-3" />
+                        </Button>
+                      </div>
+                      {/* Scrollable Content */}
+                      <div className="flex-1 overflow-y-auto scrollbar-thin scrollbar-thumb-muted-foreground/20 hover:scrollbar-thumb-muted-foreground/40">
+                        {/* === MODEL SECTION === */}
+                        <SidebarSection title="Model" icon={Box} defaultOpen={false}>
+                          <div className="px-1.5 py-1 text-[10px] text-muted-foreground bg-muted/30 rounded space-y-0.5">
+                            <div className="flex justify-between">
+                              <span>Meshes:</span>
+                              <span className="font-medium text-foreground">{modelStats.meshes}</span>
+                            </div>
+                            <div className="flex justify-between">
+                              <span>Vertices:</span>
+                              <span className="font-medium text-foreground">{(modelStats.vertices / 1000).toFixed(1)}k</span>
+                            </div>
+                            <div className="flex justify-between">
+                              <span>Faces:</span>
+                              <span className="font-medium text-foreground">{(modelStats.faces / 1000).toFixed(1)}k</span>
+                            </div>
+                          </div>
+                          <ToolButton icon={X} label="Remove Model" onClick={clearModel} />
+                        </SidebarSection>
 
-                      {/* === PREMIUM SECTION === */}
-                      <SidebarSection
-                        title="Premium"
-                        icon={Crown}
-                        defaultOpen={true}
-                      >
-                        <LockedToolButton
-                          icon={Wand2}
-                          label="AI Textures"
-                          featureId="aiTextures"
-                          onClick={() => setIsAITextureOpen(true)}
-                        />
-                        <LockedToolButton
-                          icon={Sunrise}
-                          label="HDRI Library"
-                          featureId="hdriLibrary"
-                          onClick={() => setIsHDRILibraryOpen(true)}
-                        />
-                        <LockedToolButton
+                        {/* === DECORATE SECTION === */}
+                        <SidebarSection
+                          title="Decorate"
                           icon={Palette}
-                          label="Material Presets"
-                          featureId="aiTextures"
-                          onClick={() => setIsMaterialPresetsOpen(true)}
-                        />
-                        <LockedToolButton
-                          icon={Sun}
-                          label="Lighting Presets"
-                          featureId="hdriLibrary"
-                          onClick={() => setIsLightingPresetsOpen(true)}
-                        />
-                        <ToolDivider />
-                        <LockedToolButton
-                          icon={Download}
-                          label="4K/8K Export"
-                          featureId="export4K"
-                          onClick={() => setIsExportPanelOpen(true)}
-                        />
-                        <LockedToolButton
-                          icon={Film}
-                          label="Camera Animation"
-                          featureId="animations"
-                          onClick={() => setIsCameraAnimationOpen(true)}
-                        />
-                        <LockedToolButton
-                          icon={Layers}
-                          label="Batch Rendering"
-                          featureId="batchRender"
-                          onClick={() => setIsBatchRenderOpen(true)}
-                        />
-                        <LockedToolButton
-                          icon={FileBox}
-                          label="GLB/OBJ Export"
-                          featureId="exportGLB"
-                          onClick={() => {
-                            console.log("GLB Export - Premium feature");
-                          }}
-                        />
-                        <ToolDivider />
-                        <LockedToolButton
-                          icon={BarChart3}
-                          label="Analytics"
-                          featureId="apiAccess"
-                          onClick={() => setIsAnalyticsOpen(true)}
-                        />
-                        <LockedToolButton
-                          icon={UsersIcon}
-                          label="Collaboration"
-                          featureId="collaboration"
-                          onClick={() => setIsCollaborationOpen(true)}
-                        />
-                      </SidebarSection>
+                          defaultOpen={true}
+                        >
+                          <ToolButton
+                            icon={Blend}
+                            label="UV Editor"
+                            active={isUVEditorOpen}
+                            onClick={handleToggleUVEditor}
+                          />
+                          <ToolButton
+                            icon={Type}
+                            label="Add Text"
+                            onClick={handleAddText}
+                          />
+                          <ToolButton
+                            icon={ImageIcon}
+                            label="Add Image"
+                            onClick={() => imageInputRef.current?.click()}
+                          />
+                          <LockedToolButton
+                            icon={Sparkles}
+                            label="AI Texture"
+                            featureId="aiTextures"
+                            onClick={() => setIsAITextureOpen(true)}
+                          />
+                          <ToolButton icon={Circle} label="Add Shape" disabled />
+                        </SidebarSection>
 
-                      {/* === TRANSFORM SECTION === */}
-                      <SidebarSection title="Transform" icon={Move3D}>
-                        <ToolButton
-                          icon={MousePointer2}
-                          label="Select"
-                          active={activeTool === "select"}
-                          onClick={() => setTool("select")}
-                        />
-                        <ToolButton
-                          icon={Hand}
-                          label="Pan View"
-                          active={activeTool === "pan"}
-                          onClick={() => setTool("pan")}
-                        />
+                        {/* === TRANSFORM SECTION === */}
+                        <SidebarSection title="Transform" icon={Move3D}>
+                          <ToolButton
+                            icon={MousePointer2}
+                            label="Select"
+                            active={activeTool === "select"}
+                            onClick={() => setTool("select")}
+                          />
+                          <ToolButton
+                            icon={Hand}
+                            label="Pan View"
+                            active={activeTool === "pan"}
+                            onClick={() => setTool("pan")}
+                          />
 
-                        <ToolDivider />
+                          <ToolDivider />
 
-                        <ToolSwitch
-                          icon={Move3D}
-                          label="Move Gizmo"
-                          checked={isMoveEnabled}
-                          onCheckedChange={(c) => {
-                            setIsMoveEnabled(c);
-                            viewerRef.current?.toggleGizmo("position");
-                          }}
-                        />
-                        <ToolSwitch
-                          icon={RotateCw}
-                          label="Rotate Gizmo"
-                          checked={isRotateEnabled}
-                          onCheckedChange={(c) => {
-                            setIsRotateEnabled(c);
-                            viewerRef.current?.toggleGizmo("rotation");
-                          }}
-                        />
-                        <ToolSwitch
-                          icon={Maximize2}
-                          label="Scale Gizmo"
-                          checked={isScaleEnabled}
-                          onCheckedChange={(c) => {
-                            setIsScaleEnabled(c);
-                            viewerRef.current?.toggleGizmo("scale");
-                          }}
-                        />
-                      </SidebarSection>
+                          <ToolSwitch
+                            icon={Move3D}
+                            label="Move Gizmo"
+                            checked={isMoveEnabled}
+                            onCheckedChange={(c) => {
+                              setIsMoveEnabled(c);
+                              viewerRef.current?.toggleGizmo("position");
+                            }}
+                          />
+                          <ToolSwitch
+                            icon={RotateCw}
+                            label="Rotate Gizmo"
+                            checked={isRotateEnabled}
+                            onCheckedChange={(c) => {
+                              setIsRotateEnabled(c);
+                              viewerRef.current?.toggleGizmo("rotation");
+                            }}
+                          />
+                          <ToolSwitch
+                            icon={Maximize2}
+                            label="Scale Gizmo"
+                            checked={isScaleEnabled}
+                            onCheckedChange={(c) => {
+                              setIsScaleEnabled(c);
+                              viewerRef.current?.toggleGizmo("scale");
+                            }}
+                          />
+                        </SidebarSection>
 
-                      {/* === SCENE SECTION === */}
-                      <SidebarSection title="Scene" icon={Box}>
-                        <ToolSwitch
-                          icon={Grid3X3}
-                          label="Show Grid"
-                          checked={showGrid}
-                          onCheckedChange={(c) => setGridVisibility(c)}
-                        />
-                        <ToolSwitch
-                          icon={Axis3D}
-                          label="Show Axes"
-                          checked={showAxes}
-                          onCheckedChange={(c) => {
-                            setShowAxes(c);
-                            viewerRef.current?.toggleAxes();
-                          }}
-                        />
-                        <ToolSwitch
-                          icon={Square}
-                          label="Show Ground"
-                          checked={showGround}
-                          onCheckedChange={(c) => setGroundVisibility(c)}
-                        />
-                      </SidebarSection>
+                        {/* === APPEARANCE SECTION === */}
+                        <SidebarSection title="Appearance" icon={Sparkles}>
+                          <LockedToolButton
+                            icon={Palette}
+                            label="Materials"
+                            featureId="aiTextures"
+                            onClick={() => setIsMaterialPresetsOpen(true)}
+                          />
+                          <ToolDivider />
+                          <ToolSwitch
+                            icon={Cuboid}
+                            label="Perspective View"
+                            checked={isPerspective}
+                            onCheckedChange={(c) => {
+                              setIsPerspective(c);
+                              viewerRef.current?.togglePerspective();
+                            }}
+                          />
+                          <ToolSwitch
+                            icon={Workflow}
+                            label="Wireframe Mode"
+                            checked={isWireframe}
+                            onCheckedChange={(c) => {
+                              setIsWireframe(c);
+                              viewerRef.current?.toggleWireframe();
+                            }}
+                          />
+                          <ToolSwitch
+                            icon={Layers}
+                            label="Double Sided"
+                            checked={isDoubleSided}
+                            onCheckedChange={(c) => {
+                              setIsDoubleSided(c);
+                              viewerRef.current?.setDoubleSided(c);
+                            }}
+                          />
+                        </SidebarSection>
 
-                      {/* === VIEW SECTION === */}
-                      <SidebarSection title="View" icon={Eye}>
-                        <ToolButton
-                          icon={Focus}
-                          label="Frame Model"
-                          onClick={() => viewerRef.current?.frameModel()}
-                        />
-                        <ToolButton
-                          icon={Crosshair}
-                          label="Center View"
-                          onClick={() => viewerRef.current?.resetView()}
-                        />
-                      </SidebarSection>
+                        {/* === LIGHTING & ENVIRONMENT === */}
+                        <SidebarSection title="Lighting & Env" icon={Sun}>
+                          <div className="grid grid-cols-2 gap-2 mb-2">
+                            <LockedToolButton
+                              icon={Sunrise}
+                              label="HDRI Library"
+                              featureId="hdriLibrary"
+                              onClick={() => setIsHDRILibraryOpen(true)}
+                            />
+                            <LockedToolButton
+                              icon={Lightbulb}
+                              label="Light Presets"
+                              featureId="hdriLibrary"
+                              onClick={() => setIsLightingPresetsOpen(true)}
+                            />
+                          </div>
+                          {/* Lighting Presets */}
+                          <div className="grid grid-cols-2 gap-2 px-1 mb-2">
+                            {LIGHTING_PRESETS.map((preset) => (
+                              <button
+                                key={preset.id}
+                                onClick={() => applyLightingPreset(preset.id)}
+                                className={cn(
+                                  "flex items-center gap-2 px-2 py-1.5 rounded-md border text-[10px] transition-colors",
+                                  lightingPresetId === preset.id
+                                    ? "bg-primary text-primary-foreground border-primary"
+                                    : "hover:bg-muted border-border",
+                                )}
+                              >
+                                <Sun className="w-3 h-3" />
+                                <span>{preset.label}</span>
+                              </button>
+                            ))}
+                          </div>
 
-                      {/* === HISTORY SECTION === */}
-                      <SidebarSection
-                        title="History"
-                        icon={History}
-                        defaultOpen={false}
-                      >
-                        <ToolButton icon={Undo} label="Undo Action" disabled />
-                        <ToolButton icon={Redo} label="Redo Action" disabled />
-                      </SidebarSection>
+                          <div className="flex flex-col gap-2 px-1 mb-2">
+                            <span className="text-[10px] text-muted-foreground uppercase font-bold tracking-tighter">
+                              Intensity
+                            </span>
+                            <div className="flex items-center gap-2">
+                              <button
+                                onClick={() => {
+                                  const newInt = Math.max(0.1, lightIntensity - 0.1);
+                                  setLightIntensity(newInt);
+                                  viewerRef.current?.setLightIntensity(newInt);
+                                }}
+                                className="p-1 hover:bg-muted rounded border border-border"
+                              >
+                                <ZoomOut className="w-3 h-3" />
+                              </button>
+                              <span className="text-xs font-mono w-8 text-center">
+                                {lightIntensity.toFixed(1)}
+                              </span>
+                              <button
+                                onClick={() => {
+                                  const newInt = Math.min(3, lightIntensity + 0.1);
+                                  setLightIntensity(newInt);
+                                  viewerRef.current?.setLightIntensity(newInt);
+                                }}
+                                className="p-1 hover:bg-muted rounded border border-border"
+                              >
+                                <ZoomIn className="w-3 h-3" />
+                              </button>
+                            </div>
+                          </div>
 
-                      {/* === LIBRARY SECTION === */}
-                      <SidebarSection title="Library" icon={FolderOpen}>
-                        <ToolButton
-                          icon={Boxes}
-                          label="Browse Models"
-                          onClick={() => setIsLibraryOpen(true)}
-                        />
-                        <ToolButton
-                          icon={Star}
-                          label="Saved Favorites"
-                          onClick={() => {
-                            setLibraryTab("favorites");
-                            setIsLibraryOpen(true);
-                          }}
-                        />
-                      </SidebarSection>
+                          <ToolDivider />
 
-                      {/* === DEVICE SIMULATION === */}
-                      <SidebarSection
-                        title="Device Preview"
-                        icon={Monitor}
-                        defaultOpen={false}
-                      >
-                        <ToolButton
+                          {/* Environment Presets */}
+                          <div className="grid grid-cols-2 gap-2 px-1 mb-2 mt-2">
+                            {ENVIRONMENT_PRESETS.map((preset) => (
+                              <button
+                                key={preset.id}
+                                onClick={() =>
+                                  applyEnvironmentPreset(preset.id)
+                                }
+                                className={cn(
+                                  "flex items-center gap-2 px-2 py-1.5 rounded-md border text-[10px] transition-colors",
+                                  environmentPresetId === preset.id
+                                    ? "bg-primary text-primary-foreground border-primary"
+                                    : "hover:bg-muted border-border",
+                                )}
+                              >
+                                <Sun className="w-3 h-3" />
+                                <span>{preset.label}</span>
+                              </button>
+                            ))}
+                          </div>
+
+                          <ToolDivider />
+
+                          <div className="flex flex-col gap-2 mt-2 px-1">
+                            <span className="text-[10px] text-muted-foreground uppercase font-bold tracking-tight">
+                              Grounding
+                            </span>
+                            <div className="flex flex-wrap gap-2">
+                              {["grid", "plane", "none"].map((mode) => (
+                                <button
+                                  key={mode}
+                                  onClick={() => {
+                                    setGroundVariant(
+                                      mode as "grid" | "plane" | "none",
+                                    );
+                                    if (mode === "grid") {
+                                      setGridVisibility(true);
+                                      setGroundVisibility(false);
+                                    } else if (mode === "plane") {
+                                      setGroundVisibility(true);
+                                      setGridVisibility(false);
+                                    } else {
+                                      setGroundVisibility(false);
+                                      setGridVisibility(false);
+                                    }
+                                  }}
+                                  className={cn(
+                                    "px-2 py-1 rounded-md border text-[10px] transition-colors",
+                                    groundVariant === mode
+                                      ? "bg-primary text-primary-foreground border-primary"
+                                      : "hover:bg-muted border-border",
+                                  )}
+                                >
+                                  {mode === "grid" && "Grid"}
+                                  {mode === "plane" && "Ground"}
+                                  {mode === "none" && "Off"}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        </SidebarSection>
+
+                        {/* === CAMERA SECTION === */}
+                        <SidebarSection title="Camera" icon={Camera}>
+                          <ToolButton
+                            icon={ZoomIn}
+                            label="Zoom In"
+                            onClick={() => viewerRef.current?.zoomIn()}
+                          />
+                          <ToolButton
+                            icon={ZoomOut}
+                            label="Zoom Out"
+                            onClick={() => viewerRef.current?.zoomOut()}
+                          />
+                          <ToolButton
+                            icon={RotateCcw}
+                            label="Reset View"
+                            onClick={() => viewerRef.current?.resetView()}
+                          />
+                          <ToolSwitch
+                            icon={isAutoRotating ? Pause : Play}
+                            label="Auto Rotate"
+                            checked={isAutoRotating}
+                            onCheckedChange={(c) => {
+                              setIsAutoRotating(c);
+                              viewerRef.current?.toggleAutoRotate();
+                            }}
+                          />
+                          <ToolDivider />
+                          <ToolButton
+                            icon={BookmarkPlus}
+                            label="Save Bookmark"
+                            onClick={handleAddCameraBookmark}
+                          />
+                          {cameraBookmarks.length > 0 && (
+                            <div className="px-3 py-2 space-y-2">
+                              <span className="text-[10px] text-muted-foreground uppercase font-bold tracking-tight">
+                                Bookmarks
+                              </span>
+                              <div className="flex flex-wrap gap-2">
+                                {cameraBookmarks.map((bookmark) => (
+                                  <button
+                                    key={bookmark.id}
+                                    onClick={() =>
+                                      handleActivateCameraBookmark(bookmark.id)
+                                    }
+                                    className={cn(
+                                      "px-2 py-1 rounded-md border text-[10px] transition-colors",
+                                      activeCameraBookmark === bookmark.id
+                                        ? "bg-primary text-primary-foreground border-primary"
+                                        : "hover:bg-muted text-foreground border-border",
+                                    )}
+                                  >
+                                    <span className="inline-flex items-center gap-1">
+                                      <Bookmark className="w-3 h-3" />
+                                      {bookmark.name}
+                                    </span>
+                                  </button>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+                        </SidebarSection>
+
+                        {/* === VIEW SECTION === */}
+                        <SidebarSection title="Frame" icon={Eye} defaultOpen={false}>
+                          <ToolButton
+                            icon={Focus}
+                            label="Frame Model"
+                            onClick={() => viewerRef.current?.frameModel()}
+                          />
+                          <ToolButton
+                            icon={Crosshair}
+                            label="Center View"
+                            onClick={() => viewerRef.current?.resetView()}
+                          />
+                          <ToolSwitch
+                            icon={isFullscreen ? Minimize2 : Maximize2}
+                            label={
+                              isFullscreen
+                                ? "Exit Fullscreen"
+                                : "Enter Fullscreen"
+                            }
+                            checked={isFullscreen}
+                            onCheckedChange={(c) => setIsFullscreen(c)}
+                          />
+                        </SidebarSection>
+
+                        {/* === EXPORT SECTION === */}
+                        <SidebarSection title="Export" icon={Share2}>
+                          <ToolButton
+                            icon={ScanFace}
+                            label={
+                              isTryOnActive
+                                ? "Stop AR"
+                                : "AR Try-On"
+                            }
+                            active={isTryOnActive}
+                            onClick={toggleTryOn}
+                          />
+                          <ToolDivider />
+                          <ToolButton
+                            icon={Download}
+                            label="Screenshot"
+                            onClick={() =>
+                              viewerRef.current?.captureScreenshot()
+                            }
+                          />
+                          <LockedToolButton
+                            icon={Download}
+                            label="Pro Export"
+                            featureId="export4K"
+                            onClick={() => setIsExportPanelOpen(true)}
+                          />
+                          <LockedToolButton
+                            icon={Video}
+                            label="Record 360°"
+                            featureId="videoExport"
+                            onClick={() => setIsCameraAnimationOpen(true)}
+                          />
+                          <LockedToolButton
+                            icon={Layers}
+                            label="Batch Render"
+                            featureId="batchRender"
+                            onClick={() => setIsBatchRenderOpen(true)}
+                          />
+                          <ToolButton icon={Share2} label="Share" onClick={() => setIsCollaborationOpen(true)} />
+                        </SidebarSection>
+
+                        {/* === MANAGE SECTION === */}
+                        <SidebarSection title="Manage" icon={Building}>
+                          <LockedToolButton
+                            icon={BarChart3}
+                            label="Analytics"
+                            featureId="apiAccess"
+                            onClick={() => setIsAnalyticsOpen(true)}
+                          />
+                          <LockedToolButton
+                            icon={UsersIcon}
+                            label="Collaborate"
+                            featureId="collaboration"
+                            onClick={() => setIsCollaborationOpen(true)}
+                          />
+                        </SidebarSection>
+
+                        {/* === DEVICE SIMULATION === */}
+                        <SidebarSection
+                          title="Preview"
                           icon={Monitor}
-                          label="Desktop"
-                          active={deviceMode === "desktop"}
-                          onClick={() => setDeviceMode("desktop")}
-                        />
-                        <ToolButton
-                          icon={Tablet}
-                          label="Tablet"
-                          active={deviceMode === "tablet"}
-                          onClick={() => setDeviceMode("tablet")}
-                        />
-                        <ToolButton
-                          icon={Smartphone}
-                          label="Mobile"
-                          active={deviceMode === "mobile"}
-                          onClick={() => setDeviceMode("mobile")}
-                        />
-                      </SidebarSection>
-                    </div>
+                          defaultOpen={false}
+                        >
+                          <ToolButton
+                            icon={Monitor}
+                            label="Desktop"
+                            active={deviceMode === "desktop"}
+                            onClick={() => setDeviceMode("desktop")}
+                          />
+                          <ToolButton
+                            icon={Tablet}
+                            label="Tablet"
+                            active={deviceMode === "tablet"}
+                            onClick={() => setDeviceMode("tablet")}
+                          />
+                          <ToolButton
+                            icon={Smartphone}
+                            label="Mobile"
+                            active={deviceMode === "mobile"}
+                            onClick={() => setDeviceMode("mobile")}
+                          />
+                        </SidebarSection>
 
-                    {/* Fixed Bottom Footer */}
-                    <div className="p-3 border-t border-border/40 bg-muted/20">
-                      <ToolButton
-                        icon={Settings}
-                        label="Preferences"
-                        onClick={() => setIsSettingsOpen(!isSettingsOpen)}
-                      />
-                    </div>
-                  </motion.div>
-                </Panel>
+                        {/* === HISTORY SECTION === */}
+                        <SidebarSection
+                          title="History"
+                          icon={History}
+                          defaultOpen={false}
+                        >
+                          <ToolButton icon={Undo} label="Undo" disabled />
+                          <ToolButton icon={Redo} label="Redo" disabled />
+                        </SidebarSection>
+
+                        {/* === LIBRARY SECTION === */}
+                        <SidebarSection title="Library" icon={FolderOpen}>
+                          <ToolButton
+                            icon={Boxes}
+                            label="Browse"
+                            onClick={() => setIsLibraryOpen(true)}
+                          />
+                          <ToolButton
+                            icon={Star}
+                            label="Favorites"
+                            onClick={() => {
+                              setLibraryTab("favorites");
+                              setIsLibraryOpen(true);
+                            }}
+                          />
+                        </SidebarSection>
+
+                      </div>
+
+                      {/* Fixed Bottom Footer */}
+                      <div className="p-3 border-t border-border/40 bg-muted/20">
+                        <ToolButton
+                          icon={Settings}
+                          label="Preferences"
+                          onClick={() => setIsSettingsOpen(!isSettingsOpen)}
+                        />
+                      </div>
+                    </motion.div>
+                  </Panel>
+                  <PanelResizeHandle className="w-1 bg-border/50 hover:bg-primary/50 transition-colors z-50" />
+                </>
               )}
             </AnimatePresence>
-            {uploadedModel && leftSidebarOpen && (
-              <PanelResizeHandle className="w-1 bg-border/50 hover:bg-primary/50 transition-colors z-50" />
-            )}
 
             {/* Main Viewer Area (Device Preview) */}
             <Panel defaultSize={60} order={2}>
               <div className="relative h-full w-full bg-muted/10 flex items-center justify-center p-4 overflow-hidden">
+
+                {/* Sidebar Toggle */}
+                {!isSidebarOpen && uploadedModel && (
+                  <div className="absolute top-4 left-4 z-20">
+                    <Button
+                      variant="secondary"
+                      size="icon"
+                      className="h-8 w-8 rounded-full shadow-md bg-background/80 backdrop-blur-sm border border-border hover:bg-background"
+                      onClick={() => setIsSidebarOpen(true)}
+                    >
+                      <ChevronRight className="w-4 h-4" />
+                    </Button>
+                  </div>
+                )}
+
                 <AnimatePresence mode="wait">
                   {!uploadedModel ? (
                     <motion.div
@@ -1413,11 +1661,11 @@ function StudioContent() {
                       className={cn(
                         "relative shadow-2xl transition-all duration-500 bg-background overflow-hidden flex flex-col",
                         deviceMode === "desktop" &&
-                          "w-full h-full rounded-none border-0",
+                        "w-full h-full rounded-none border-0",
                         deviceMode === "tablet" &&
-                          "w-[768px] h-[1024px] max-h-full rounded-[24px] border-8 border-gray-800",
+                        "w-[768px] h-[1024px] max-h-full rounded-[24px] border-8 border-gray-800",
                         deviceMode === "mobile" &&
-                          "w-[375px] h-[812px] max-h-full rounded-[40px] border-8 border-gray-800",
+                        "w-[375px] h-[812px] max-h-full rounded-[40px] border-8 border-gray-800",
                       )}
                     >
                       {/* StatusBar for Mobile/Tablet */}
@@ -1778,6 +2026,136 @@ function StudioContent() {
                 </AnimatePresence>
 
                 <AnimatePresence>
+                  {isAITextureOpen && uploadedModel && (
+                    <motion.div
+                      initial={{ opacity: 0, x: 300 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      exit={{ opacity: 0, x: 300 }}
+                      className="absolute top-0 right-0 h-full w-80 bg-background/95 backdrop-blur-xl border-l border-border/50 z-20 shadow-[-10px_0_30px_-10px_rgba(0,0,0,0.1)]"
+                    >
+                      <AITexturePanel
+                        onClose={() => setIsAITextureOpen(false)}
+                        onApplyTexture={(texture) => {
+                          viewerRef.current?.addTextureLayer(texture);
+                        }}
+                      />
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+
+                <AnimatePresence>
+                  {isHDRILibraryOpen && uploadedModel && (
+                    <motion.div
+                      initial={{ opacity: 0, x: 300 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      exit={{ opacity: 0, x: 300 }}
+                      className="absolute top-0 right-0 h-full w-80 bg-background/95 backdrop-blur-xl border-l border-border/50 z-20 shadow-[-10px_0_30px_-10px_rgba(0,0,0,0.1)]"
+                    >
+                      <HDRILibraryPanel
+                        onClose={() => setIsHDRILibraryOpen(false)}
+                        onSelectHDRI={(env) => viewerRef.current?.setEnvironment(env)}
+                      />
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+
+                <AnimatePresence>
+                  {isMaterialPresetsOpen && uploadedModel && (
+                    <motion.div
+                      initial={{ opacity: 0, x: 300 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      exit={{ opacity: 0, x: 300 }}
+                      className="absolute top-0 right-0 h-full w-80 bg-background/95 backdrop-blur-xl border-l border-border/50 z-20 shadow-[-10px_0_30px_-10px_rgba(0,0,0,0.1)]"
+                    >
+                      <MaterialPresetsPanel
+                        onClose={() => setIsMaterialPresetsOpen(false)}
+                        onApplyMaterial={(preset) => {
+                          if (viewerRef.current) {
+                            viewerRef.current.setMaterialProperties(preset.properties);
+                            viewerRef.current.setModelColor(preset.colors.base);
+                          }
+                        }}
+                      />
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+
+                <AnimatePresence>
+                  {isLightingPresetsOpen && uploadedModel && (
+                    <motion.div
+                      initial={{ opacity: 0, x: 300 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      exit={{ opacity: 0, x: 300 }}
+                      className="absolute top-0 right-0 h-full w-80 bg-background/95 backdrop-blur-xl border-l border-border/50 z-20 shadow-[-10px_0_30px_-10px_rgba(0,0,0,0.1)]"
+                    >
+                      <LightingPresetsPanel
+                        onClose={() => setIsLightingPresetsOpen(false)}
+                        onApplyLighting={(preset) => {
+                          if (viewerRef.current) {
+                            viewerRef.current.setLightIntensity(preset.settings.intensity);
+                            viewerRef.current.setLightTemperature(preset.settings.temperature);
+                          }
+                        }}
+                      />
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+
+                <AnimatePresence>
+                  {isExportPanelOpen && uploadedModel && (
+                    <motion.div
+                      initial={{ opacity: 0, x: 300 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      exit={{ opacity: 0, x: 300 }}
+                      className="absolute top-0 right-0 h-full w-80 bg-background/95 backdrop-blur-xl border-l border-border/50 z-20 shadow-[-10px_0_30px_-10px_rgba(0,0,0,0.1)]"
+                    >
+                      <ExportPanel onClose={() => setIsExportPanelOpen(false)} />
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+
+                <AnimatePresence>
+                  {isCameraAnimationOpen && uploadedModel && (
+                    <motion.div
+                      initial={{ opacity: 0, x: 300 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      exit={{ opacity: 0, x: 300 }}
+                      className="absolute top-0 right-0 h-full w-80 bg-background/95 backdrop-blur-xl border-l border-border/50 z-20 shadow-[-10px_0_30px_-10px_rgba(0,0,0,0.1)]"
+                    >
+                      <CameraAnimationPanel
+                        onClose={() => setIsCameraAnimationOpen(false)}
+                        onPreview={(presetId) => {
+                          // Trigger preview
+                          viewerRef.current?.toggleAutoRotate();
+                        }}
+                        onExport={(presetId, format) => {
+                          viewerRef.current?.recordVideo(5, (url) => {
+                            // Download URL
+                            const link = document.createElement("a");
+                            link.href = url;
+                            link.download = `video.${format}`;
+                            link.click();
+                          });
+                        }}
+                      />
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+
+                <AnimatePresence>
+                  {isBatchRenderOpen && uploadedModel && (
+                    <motion.div
+                      initial={{ opacity: 0, x: 300 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      exit={{ opacity: 0, x: 300 }}
+                      className="absolute top-0 right-0 h-full w-80 bg-background/95 backdrop-blur-xl border-l border-border/50 z-20 shadow-[-10px_0_30px_-10px_rgba(0,0,0,0.1)]"
+                    >
+                      <BatchRenderPanel onClose={() => setIsBatchRenderOpen(false)} />
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+
+                <AnimatePresence>
                   {isCollaborationOpen && uploadedModel && (
                     <motion.div
                       initial={{ opacity: 0, y: 20 }}
@@ -1794,347 +2172,7 @@ function StudioContent() {
               </div>
             </Panel>
 
-            {/* RIGHT SIDEBAR - Enhanced */}
-            <AnimatePresence>
-              {uploadedModel && rightSidebarOpen && (
-                <>
-                  <PanelResizeHandle className="w-1 bg-border/50 hover:bg-primary/50 transition-colors z-50" />
-                  <Panel defaultSize={20} minSize={15} maxSize={30} order={3}>
-                    <motion.div
-                      initial={{ x: 20, opacity: 0 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      exit={{ x: 20, opacity: 0 }}
-                      className="h-full w-full bg-background/95 backdrop-blur-xl border-l border-border/50 flex flex-col z-40 overflow-hidden"
-                    >
-                      {/* Scrollable Content */}
-                      <div className="flex-1 overflow-y-auto scrollbar-thin scrollbar-thumb-muted-foreground/20 hover:scrollbar-thumb-muted-foreground/40">
-                        {/* === MODEL SECTION === */}
-                        <SidebarSection title="Model" icon={Box}>
-                          <div className="p-2 text-xs text-muted-foreground bg-muted/30 rounded-md mb-2 space-y-1">
-                            <div className="flex justify-between">
-                              <span>Meshes:</span>
-                              <span className="font-medium text-foreground">
-                                {modelStats.meshes}
-                              </span>
-                            </div>
-                            <div className="flex justify-between">
-                              <span>Vertices:</span>
-                              <span className="font-medium text-foreground">
-                                {(modelStats.vertices / 1000).toFixed(1)}k
-                              </span>
-                            </div>
-                            <div className="flex justify-between">
-                              <span>Faces:</span>
-                              <span className="font-medium text-foreground">
-                                {(modelStats.faces / 1000).toFixed(1)}k
-                              </span>
-                            </div>
-                          </div>
-                          <ToolButton icon={Info} label="Model Information" />
-                          <ToolButton
-                            icon={X}
-                            label="Close / Remove"
-                            onClick={clearModel}
-                          />
-                        </SidebarSection>
 
-                        {/* === CAMERA SECTION === */}
-                        <SidebarSection title="Camera" icon={Camera}>
-                          <ToolButton
-                            icon={ZoomIn}
-                            label="Zoom In"
-                            onClick={() => viewerRef.current?.zoomIn()}
-                          />
-                          <ToolButton
-                            icon={ZoomOut}
-                            label="Zoom Out"
-                            onClick={() => viewerRef.current?.zoomOut()}
-                          />
-                          <ToolButton
-                            icon={RotateCcw}
-                            label="Reset View"
-                            onClick={() => viewerRef.current?.resetView()}
-                          />
-                          <ToolSwitch
-                            icon={isAutoRotating ? Pause : Play}
-                            label="Auto Rotate"
-                            checked={isAutoRotating}
-                            onCheckedChange={(c) => {
-                              setIsAutoRotating(c);
-                              viewerRef.current?.toggleAutoRotate();
-                            }}
-                          />
-                          <ToolDivider />
-                          <ToolButton
-                            icon={BookmarkPlus}
-                            label="Save Camera Bookmark"
-                            onClick={handleAddCameraBookmark}
-                          />
-                          {cameraBookmarks.length > 0 && (
-                            <div className="px-3 py-2 space-y-2">
-                              <span className="text-[10px] text-muted-foreground uppercase font-bold tracking-tight">
-                                Bookmarks
-                              </span>
-                              <div className="flex flex-wrap gap-2">
-                                {cameraBookmarks.map((bookmark) => (
-                                  <button
-                                    key={bookmark.id}
-                                    onClick={() =>
-                                      handleActivateCameraBookmark(bookmark.id)
-                                    }
-                                    className={cn(
-                                      "px-2 py-1 rounded-md border text-xs transition-colors",
-                                      activeCameraBookmark === bookmark.id
-                                        ? "bg-primary text-primary-foreground border-primary"
-                                        : "hover:bg-muted text-foreground border-border",
-                                    )}
-                                  >
-                                    <span className="inline-flex items-center gap-1">
-                                      <Bookmark className="w-3 h-3" />
-                                      {bookmark.name}
-                                    </span>
-                                  </button>
-                                ))}
-                              </div>
-                            </div>
-                          )}
-                        </SidebarSection>
-
-                        {/* === APPEARNACE SECTION === */}
-                        <SidebarSection title="Appearance" icon={Sparkles}>
-                          <ToolSwitch
-                            icon={Cuboid}
-                            label="Perspective View"
-                            checked={isPerspective}
-                            onCheckedChange={(c) => {
-                              setIsPerspective(c);
-                              viewerRef.current?.togglePerspective();
-                            }}
-                          />
-                          <ToolSwitch
-                            icon={Workflow}
-                            label="Wireframe Mode"
-                            checked={isWireframe}
-                            onCheckedChange={(c) => {
-                              setIsWireframe(c);
-                              viewerRef.current?.toggleWireframe();
-                            }}
-                          />
-                          <ToolSwitch
-                            icon={Layers}
-                            label="Double Sided"
-                            checked={isDoubleSided}
-                            onCheckedChange={(c) => {
-                              setIsDoubleSided(c);
-                              viewerRef.current?.setDoubleSided(c);
-                            }}
-                          />
-                        </SidebarSection>
-
-                        {/* === LIGHTING SECTION === */}
-                        <SidebarSection title="Lighting" icon={Sun}>
-                          <div className="px-3 py-2 space-y-3">
-                            <div className="grid grid-cols-2 gap-2">
-                              {LIGHTING_PRESETS.map((preset) => (
-                                <button
-                                  key={preset.id}
-                                  onClick={() => applyLightingPreset(preset.id)}
-                                  className={cn(
-                                    "flex items-center gap-2 px-3 py-2 rounded-md border text-xs transition-colors",
-                                    lightingPresetId === preset.id
-                                      ? "bg-primary text-primary-foreground border-primary"
-                                      : "hover:bg-muted border-border",
-                                  )}
-                                >
-                                  <Sun className="w-4 h-4" />
-                                  <div className="flex flex-col items-start leading-tight">
-                                    <span className="font-semibold">
-                                      {preset.label}
-                                    </span>
-                                    <span className="text-[10px] text-muted-foreground">
-                                      {preset.intensity.toFixed(1)}x light
-                                    </span>
-                                  </div>
-                                </button>
-                              ))}
-                            </div>
-
-                            <div className="w-full h-px bg-border/40" />
-
-                            <div className="flex flex-col gap-2">
-                              <span className="text-[10px] text-muted-foreground uppercase font-bold tracking-tighter">
-                                Fine Tune
-                              </span>
-                              <div className="flex items-center gap-2">
-                                <button
-                                  onClick={() => {
-                                    const newInt = Math.max(
-                                      0.1,
-                                      lightIntensity - 0.1,
-                                    );
-                                    setLightIntensity(newInt);
-                                    viewerRef.current?.setLightIntensity(
-                                      newInt,
-                                    );
-                                  }}
-                                  className="p-1 hover:bg-muted rounded border border-border"
-                                >
-                                  <ZoomOut className="w-3 h-3" />
-                                </button>
-                                <span className="text-xs font-mono w-8 text-center">
-                                  {lightIntensity.toFixed(1)}
-                                </span>
-                                <button
-                                  onClick={() => {
-                                    const newInt = Math.min(
-                                      3,
-                                      lightIntensity + 0.1,
-                                    );
-                                    setLightIntensity(newInt);
-                                    viewerRef.current?.setLightIntensity(
-                                      newInt,
-                                    );
-                                  }}
-                                  className="p-1 hover:bg-muted rounded border border-border"
-                                >
-                                  <ZoomIn className="w-3 h-3" />
-                                </button>
-                              </div>
-                            </div>
-                          </div>
-                        </SidebarSection>
-
-                        {/* === ENVIRONMENT SECTION === */}
-                        <SidebarSection title="Environment" icon={Boxes}>
-                          <div className="grid grid-cols-2 gap-2 px-3 py-2">
-                            {ENVIRONMENT_PRESETS.map((preset) => (
-                              <button
-                                key={preset.id}
-                                onClick={() =>
-                                  applyEnvironmentPreset(preset.id)
-                                }
-                                className={cn(
-                                  "flex items-center gap-2 px-3 py-2 rounded-md border text-xs transition-colors",
-                                  environmentPresetId === preset.id
-                                    ? "bg-primary text-primary-foreground border-primary"
-                                    : "hover:bg-muted border-border",
-                                )}
-                              >
-                                <Sun className="w-4 h-4" />
-                                <div className="flex flex-col items-start leading-tight">
-                                  <span className="font-semibold">
-                                    {preset.label}
-                                  </span>
-                                  <span className="text-[10px] text-muted-foreground">
-                                    {preset.environment}
-                                  </span>
-                                </div>
-                              </button>
-                            ))}
-                          </div>
-
-                          <div className="px-3 pb-3">
-                            <div className="w-full h-px bg-border/40 my-2" />
-                            <div className="flex flex-col gap-2">
-                              <span className="text-[10px] text-muted-foreground uppercase font-bold tracking-tight">
-                                Grounding
-                              </span>
-                              <div className="flex flex-wrap gap-2">
-                                {["grid", "plane", "none"].map((mode) => (
-                                  <button
-                                    key={mode}
-                                    onClick={() => {
-                                      setGroundVariant(
-                                        mode as "grid" | "plane" | "none",
-                                      );
-                                      if (mode === "grid") {
-                                        setGridVisibility(true);
-                                        setGroundVisibility(false);
-                                      } else if (mode === "plane") {
-                                        setGroundVisibility(true);
-                                        setGridVisibility(false);
-                                      } else {
-                                        setGroundVisibility(false);
-                                        setGridVisibility(false);
-                                      }
-                                    }}
-                                    className={cn(
-                                      "px-2 py-1 rounded-md border text-xs transition-colors",
-                                      groundVariant === mode
-                                        ? "bg-primary text-primary-foreground border-primary"
-                                        : "hover:bg-muted border-border",
-                                    )}
-                                  >
-                                    {mode === "grid" && "Grid"}
-                                    {mode === "plane" && "Ground"}
-                                    {mode === "none" && "Off"}
-                                  </button>
-                                ))}
-                              </div>
-                            </div>
-                          </div>
-                        </SidebarSection>
-
-                        {/* === BACKGROUND SECTION === */}
-                        <SidebarSection title="Scene Colors" icon={Palette}>
-                          <ToolButton
-                            icon={ImageIcon}
-                            label="Light Studio"
-                            onClick={() => handleBgChange("#f3f4f6")}
-                          />
-                          <ToolButton
-                            icon={Circle}
-                            label="Deep Space"
-                            onClick={() => handleBgChange("#0f172a")}
-                          />
-                        </SidebarSection>
-
-                        {/* === EXPORT SECTION === */}
-                        <SidebarSection title="Export & Share" icon={Share2}>
-                          <ToolButton
-                            icon={ScanFace}
-                            label={
-                              isTryOnActive
-                                ? "Stop AR Try-On"
-                                : "Virtual Try-On"
-                            }
-                            active={isTryOnActive}
-                            onClick={toggleTryOn}
-                          />
-                          <ToolDivider />
-                          <ToolButton
-                            icon={Download}
-                            label="Capture Screenshot"
-                            onClick={() =>
-                              viewerRef.current?.captureScreenshot()
-                            }
-                          />
-                          <ToolButton icon={Video} label="Record 360°" />
-                          <ToolButton icon={Share2} label="Share Creation" />
-                        </SidebarSection>
-
-                        {/* FULLSCREEN TOGGLE (Bottom of list) */}
-                        <SidebarSection
-                          title="Window"
-                          icon={Maximize2}
-                          defaultOpen={false}
-                        >
-                          <ToolButton
-                            icon={isFullscreen ? Minimize2 : Maximize2}
-                            label={
-                              isFullscreen
-                                ? "Exit Fullscreen"
-                                : "Enter Fullscreen"
-                            }
-                            onClick={() => setIsFullscreen(!isFullscreen)}
-                          />
-                        </SidebarSection>
-                      </div>
-                    </motion.div>
-                  </Panel>
-                </>
-              )}
-            </AnimatePresence>
           </PanelGroup>
         </Panel>
         {!isMobile && (
@@ -2527,12 +2565,12 @@ function StudioContent() {
             <LayerPanel
               layers={layers as Layer[]}
               selectedLayerId={null}
-              onSelectLayer={() => {}}
-              onToggleVisibility={() => {}}
-              onToggleLock={() => {}}
-              onDeleteLayer={() => {}}
-              onDuplicateLayer={() => {}}
-              onMoveLayer={() => {}}
+              onSelectLayer={() => { }}
+              onToggleVisibility={() => { }}
+              onToggleLock={() => { }}
+              onDeleteLayer={() => { }}
+              onDuplicateLayer={() => { }}
+              onMoveLayer={() => { }}
               onClose={() => setIsLayerPanelOpen(false)}
             />
           </div>
@@ -2548,7 +2586,7 @@ function StudioContent() {
                   { ...a, id: Math.random().toString(), createdAt: new Date() },
                 ])
               }
-              onUpdateAnnotation={() => {}}
+              onUpdateAnnotation={() => { }}
               onDeleteAnnotation={(id) =>
                 setAnnotations(annotations.filter((a) => a.id !== id))
               }
@@ -2571,7 +2609,7 @@ function StudioContent() {
               onDeleteMeasurement={(id) =>
                 setMeasurements(measurements.filter((m) => m.id !== id))
               }
-              onToggleVisibility={() => {}}
+              onToggleVisibility={() => { }}
               onClearAll={() => setMeasurements([])}
               onUnitChange={setMeasurementUnit}
               onClose={() => setIsMeasurementToolOpen(false)}
@@ -2595,7 +2633,7 @@ function StudioContent() {
             <ScenePresets
               presets={scenePresets}
               currentSettings={{} as any} // needs actual settings
-              onApplyPreset={() => {}}
+              onApplyPreset={() => { }}
               onSavePreset={(name, settings) =>
                 setScenePresets([
                   ...scenePresets,
@@ -2605,8 +2643,8 @@ function StudioContent() {
               onDeletePreset={(id) =>
                 setScenePresets(scenePresets.filter((p) => p.id !== id))
               }
-              onExportPreset={() => {}}
-              onImportPreset={() => {}}
+              onExportPreset={() => { }}
+              onImportPreset={() => { }}
               onClose={() => setIsScenePresetsOpen(false)}
             />
           </div>

@@ -37,6 +37,8 @@ export interface Layer {
 }
 export interface BabylonViewerRef {
   resetView: () => void;
+  zoomIn: () => void;
+  zoomOut: () => void;
   toggleAutoRotate: () => void;
   togglePerspective: () => void;
   frameModel: () => void;
@@ -94,6 +96,8 @@ export interface BabylonViewerRef {
   // Info
   getStats: () => { meshes: number; vertices: number; faces: number } | null;
   captureScreenshot: () => void;
+  addTextureLayer: (url: string) => void;
+  recordVideo: (duration: number, callback: (url: string) => void) => void;
 }
 
 // ... COLOR_MAP ...
@@ -404,7 +408,7 @@ export const BabylonViewer = forwardRef<BabylonViewerRef, BabylonViewerProps>(
 
     const updateMeshPartColor = useCallback((meshName: string, colorInput: string) => {
       if (!sceneRef.current || !babylonRef.current) return;
-      
+
       const BABYLON = babylonRef.current;
       const r = Number.parseInt(colorInput.slice(1, 3), 16) / 255;
       const g = Number.parseInt(colorInput.slice(3, 5), 16) / 255;
@@ -412,22 +416,23 @@ export const BabylonViewer = forwardRef<BabylonViewerRef, BabylonViewerProps>(
 
       // Find the exact mesh by name (not includes, exact match)
       const targetMesh = sceneRef.current.meshes.find((mesh: any) => mesh.name === meshName);
-      
+
       if (targetMesh && targetMesh.material) {
         // Apply color only to this specific mesh
-        if (targetMesh.material.albedoColor) {
-          targetMesh.material.albedoColor = new BABYLON.Color3(r, g, b);
-        } else if (targetMesh.material.diffuseColor) {
-          targetMesh.material.diffuseColor = new BABYLON.Color3(r, g, b);
+        const mat = targetMesh.material as any;
+        if (mat.albedoColor) {
+          mat.albedoColor = new BABYLON.Color3(r, g, b);
+        } else if (mat.diffuseColor) {
+          mat.diffuseColor = new BABYLON.Color3(r, g, b);
         }
       }
     }, []);
 
     const getMeshNamesFromScene = useCallback(() => {
       if (!sceneRef.current) return [];
-      
+
       const meshNames: string[] = [];
-      
+
       // Get all meshes including nested nodes
       const getAllMeshes = (node: any) => {
         // Add this mesh if it has a material (actual geometry, not just transform node)
@@ -443,17 +448,17 @@ export const BabylonViewer = forwardRef<BabylonViewerRef, BabylonViewerProps>(
         ) {
           meshNames.push(node.name);
         }
-        
+
         // Recursively check children
         if (node.getChildMeshes) {
           node.getChildMeshes(false).forEach((child: any) => getAllMeshes(child));
         }
       };
-      
+
       sceneRef.current.meshes.forEach((mesh: any) => {
         getAllMeshes(mesh);
       });
-      
+
       return meshNames;
     }, []);
 
@@ -697,7 +702,7 @@ export const BabylonViewer = forwardRef<BabylonViewerRef, BabylonViewerProps>(
             if (!url || typeof url !== "string" || !url.startsWith("data:"))
               return false;
 
-            const img = new Image();
+            const img = new window.Image();
             img.onload = () => {
               if (!layerRef.current) return;
 
@@ -795,6 +800,45 @@ export const BabylonViewer = forwardRef<BabylonViewerRef, BabylonViewerProps>(
         if (cameraRef.current) {
           cameraRef.current.useAutoRotationBehavior =
             !cameraRef.current.useAutoRotationBehavior;
+        }
+      },
+      addTextureLayer: (url: string) => {
+        if (!layerRef.current) initKonva();
+        const img = new window.Image();
+        img.crossOrigin = "Anonymous";
+        img.onload = () => {
+          if (!layerRef.current) return;
+          // Remove existing background
+          const existing = layerRef.current.getChildren((node) => node.getAttr('isBackground') === true);
+          existing.forEach((node) => node.destroy());
+
+          const kImg = new Konva.Image({
+            image: img,
+            x: 0,
+            y: 0,
+            width: 1024,
+            height: 1024
+          });
+          kImg.setAttr('isBackground', true);
+          layerRef.current.add(kImg);
+          kImg.moveToBottom();
+          layerRef.current.draw();
+          updateTexture();
+        };
+        img.src = url;
+      },
+      recordVideo: (duration: number, callback: (url: string) => void) => {
+        if (!engineRef.current || !babylonRef.current) return;
+        const BABYLON = babylonRef.current;
+        // Dynamically check if VideoRecorder exists in the namespace
+        if ((BABYLON as any).VideoRecorder) {
+          const recorder = new (BABYLON as any).VideoRecorder(engineRef.current);
+          recorder.record(null, { duration: duration, fps: 30 }).then((videoBlob: Blob) => {
+            const url = URL.createObjectURL(videoBlob);
+            callback(url);
+          });
+        } else {
+          console.error("VideoRecorder not available in current Babylon bundle");
         }
       },
       togglePerspective: () => {
@@ -907,8 +951,8 @@ export const BabylonViewer = forwardRef<BabylonViewerRef, BabylonViewerProps>(
           .getChildMeshes(false)
           .forEach((child) => updateWireframe(child));
       },
-      toggleShadows: () => {},
-      toggleReflections: () => {},
+      toggleShadows: () => { },
+      toggleReflections: () => { },
       toggleGround: () => {
         if (!sceneRef.current || !babylonRef.current) return;
         const BABYLON = babylonRef.current;
@@ -1032,12 +1076,12 @@ export const BabylonViewer = forwardRef<BabylonViewerRef, BabylonViewerProps>(
           const BABYLON = babylonRef.current;
           // Convert Kelvin to RGB color
           let r = 1, g = 1, b = 1;
-          
+
           if (temperature < 6600) {
             r = 1;
             g = (temperature - 1000) / 4600;
             g = Math.max(0, Math.min(1, g));
-            
+
             if (temperature < 2000) {
               b = 0;
             } else {
@@ -1050,14 +1094,14 @@ export const BabylonViewer = forwardRef<BabylonViewerRef, BabylonViewerProps>(
             g = 1;
             b = 1;
           }
-          
+
           lightRef.current.diffuse = new BABYLON.Color3(r, g, b);
         }
       },
       setMaterialProperties: (properties: { metallic?: number; roughness?: number; clearcoat?: number }) => {
         if (!mainMeshRef.current || !babylonRef.current) return;
         const BABYLON = babylonRef.current;
-        
+
         const updateMaterial = (mesh: any) => {
           if (mesh.material) {
             if (mesh.material instanceof BABYLON.PBRMaterial) {
@@ -1077,7 +1121,7 @@ export const BabylonViewer = forwardRef<BabylonViewerRef, BabylonViewerProps>(
             mesh.getChildren().forEach((child: any) => updateMaterial(child));
           }
         };
-        
+
         updateMaterial(mainMeshRef.current);
       },
       setEnvironment: (env: string) => {
@@ -1286,21 +1330,21 @@ export const BabylonViewer = forwardRef<BabylonViewerRef, BabylonViewerProps>(
               // Check for mesh part click
               if (pointerInfo.pickInfo?.hit && pointerInfo.pickInfo.pickedMesh) {
                 const pickedMesh = pointerInfo.pickInfo.pickedMesh;
-                
+
                 // Only select meshes that have a material (actual geometry, not groups/transforms)
                 // Skip main mesh, helper meshes, and meshes without materials
                 if (
-                  pickedMesh !== mainMeshRef.current && 
-                  pickedMesh.name && 
+                  pickedMesh !== mainMeshRef.current &&
+                  pickedMesh.name &&
                   !pickedMesh.name.startsWith("__") &&
                   pickedMesh.material // Only pick meshes with materials (not empty groups)
                 ) {
                   const meshName = pickedMesh.name;
-                  
+
                   // Get the current color of the mesh
                   const material = pickedMesh.material as any;
                   let currentColor = "#ffffff";
-                  
+
                   if (material?.albedoColor) {
                     const color = material.albedoColor;
                     currentColor = `#${Math.round(color.r * 255).toString(16).padStart(2, "0")}${Math.round(color.g * 255).toString(16).padStart(2, "0")}${Math.round(color.b * 255).toString(16).padStart(2, "0")}`;
@@ -1308,7 +1352,7 @@ export const BabylonViewer = forwardRef<BabylonViewerRef, BabylonViewerProps>(
                     const color = material.diffuseColor;
                     currentColor = `#${Math.round(color.r * 255).toString(16).padStart(2, "0")}${Math.round(color.g * 255).toString(16).padStart(2, "0")}${Math.round(color.b * 255).toString(16).padStart(2, "0")}`;
                   }
-                  
+
                   onEvents?.("mesh-selected", {
                     meshName,
                     currentColor,
@@ -1463,7 +1507,7 @@ export const BabylonViewer = forwardRef<BabylonViewerRef, BabylonViewerProps>(
                 // Enable picking for each individual node/mesh
                 m.isPickable = true;
               });
-              
+
               // Also enable picking for all child nodes recursively
               const enablePickingRecursive = (node: any) => {
                 node.isPickable = true;
