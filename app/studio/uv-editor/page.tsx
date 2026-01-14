@@ -94,6 +94,7 @@ export default function UVEditorPage() {
   
   const stageRef = useRef<Konva.Stage>(null);
   const layerRef = useRef<Konva.Layer>(null);
+  const bgLayerRef = useRef<Konva.Layer>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const viewerRef = useRef<BabylonViewerRef>(null);
@@ -133,11 +134,17 @@ export default function UVEditorPage() {
     loadUVWireframe();
   }, [selectedModel, loadUVWireframe]);
 
-  // Generate texture from canvas
+  // Generate texture from canvas (excluding UV background)
   const generateTexture = useCallback(() => {
-    if (stageRef.current) {
+    if (stageRef.current && bgLayerRef.current) {
+      // Hide UV guide before exporting texture
+      bgLayerRef.current.hide();
+      
       const dataUrl = stageRef.current.toDataURL({ pixelRatio: 2 });
       setTextureDataUrl(dataUrl);
+      
+      // Show UV guide again
+      bgLayerRef.current.show();
     }
   }, []);
 
@@ -598,7 +605,7 @@ export default function UVEditorPage() {
               onMouseLeave={handleMouseUp}
               style={{ cursor: tool === "select" ? "default" : "crosshair" }}
             >
-              <Layer ref={layerRef}>
+              <Layer ref={bgLayerRef}>
                 {/* UV Background Image (from 3D model) */}
                 {uvBackgroundImage ? (
                   <KonvaImage
@@ -608,6 +615,7 @@ export default function UVEditorPage() {
                     width={canvasSize.width}
                     height={canvasSize.height}
                     listening={false}
+                    opacity={0.5} // Make UV guide slightly transparent
                   />
                 ) : (
                   <>
@@ -641,7 +649,9 @@ export default function UVEditorPage() {
                     )}
                   </>
                 )}
+              </Layer>
 
+              <Layer ref={layerRef}>
                 {/* Drawn Elements */}
                 {elements.map((el) => {
                   if (el.tool === "pen" || el.tool === "eraser") {

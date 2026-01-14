@@ -611,15 +611,21 @@ export const BabylonViewer = forwardRef<BabylonViewerRef, BabylonViewerProps>(
         const BABYLON = babylonRef.current;
         const scene = sceneRef.current;
 
+        // More robust mesh finding: use all meshes in scene that are not special/hidden
         const allMeshes = scene.meshes.filter(
           (m: any) =>
-            m.isEnabled() && (m.isVisible ?? true) && m.name !== "__root__",
+            m.isEnabled() && 
+            (m.isVisible ?? true) && 
+            m.name !== "__root__" &&
+            m.name !== "skyBox" &&
+            !m.name.startsWith("gizmo") &&
+            m.material // Only mesh with material matters for UVs
         );
 
         console.log(
           "findModelTexture: Found",
           allMeshes.length,
-          "meshes in scene",
+          "meshes with material in scene",
         );
 
         if (!options?.forceGenerate) {
@@ -1612,29 +1618,34 @@ export const BabylonViewer = forwardRef<BabylonViewerRef, BabylonViewerProps>(
 
       const BABYLON = babylonRef.current;
 
-      // Find target mesh with material
-      const findTargetMesh = (root: BABYLON.AbstractMesh): BABYLON.AbstractMesh | null => {
-        if (root.material) return root;
-        const children = root.getChildMeshes(false);
-        for (const child of children) {
-          if (child.material) return child;
-        }
-        return null;
-      };
-
-      const targetMesh = findTargetMesh(mainMeshRef.current);
-      if (!targetMesh || !targetMesh.material) return;
-
       // Create texture from data URL
       const texture = new BABYLON.Texture(textureUrl, sceneRef.current, false, true);
       texture.hasAlpha = true;
+      // Flip Y if needed - Konva exports top-left, Babylon might expect bottom-left depending on UVs
+      // texture.vScale = -1; // Often needed for GLB uvs if drawing looks flipped
 
-      const mat = targetMesh.material as BABYLON.PBRMaterial | BABYLON.StandardMaterial;
-      if (mat instanceof BABYLON.PBRMaterial) {
-        mat.albedoTexture = texture;
-      } else if (mat instanceof BABYLON.StandardMaterial) {
-        mat.diffuseTexture = texture;
-      }
+      // Recursively apply to ALL meshes with material
+      const applyTextureToHierarchy = (node: BABYLON.Node) => {
+        if (node instanceof BABYLON.AbstractMesh) {
+          if (node.material) {
+             const mat = node.material as BABYLON.PBRMaterial | BABYLON.StandardMaterial;
+             if (mat instanceof BABYLON.PBRMaterial) {
+               mat.albedoTexture = texture;
+               mat.transparencyMode = BABYLON.PBRMaterial.MATERIAL_ALPHATESTANDBLEND;
+             } else if (mat instanceof BABYLON.StandardMaterial) {
+               mat.diffuseTexture = texture;
+               mat.useAlphaFromDiffuseTexture = true;
+               mat.transparencyMode = BABYLON.Material.MATERIAL_ALPHATEST;
+             }
+          }
+        }
+        
+        if (node.getChildren) {
+          node.getChildren().forEach(child => applyTextureToHierarchy(child));
+        }
+      };
+
+      applyTextureToHierarchy(mainMeshRef.current);
     }, [textureUrl]);
 
     if (error) {

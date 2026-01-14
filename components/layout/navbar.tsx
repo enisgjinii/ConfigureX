@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/icons";
 import { ModeToggle } from "@/components/mode-toggle";
 import { MagneticButton } from "@/components/ui/magnetic-button";
-import { Menu, X, ChevronDown, Box, Layers, Sparkles, Printer, Code, Zap, BookOpen, HelpCircle, Users, FileText } from "lucide-react";
+import { Menu, X, ChevronDown, Box, Layers, Sparkles, Printer, Code, Zap, BookOpen, HelpCircle, Users, FileText, Palette } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -19,6 +19,7 @@ const NAV_LINKS = [
 const PRODUCTS_MENU = [
   { href: "/studio", label: "Design Studio", description: "Create packaging mockups", icon: Box },
   { href: "/mockups", label: "3D Mockups", description: "Browse ready-to-use models", icon: Layers },
+  { href: "/studio/uv-editor", label: "UV Editor", description: "Edit textures in real-time", icon: Palette },
   { href: "/studio/images", label: "AI Texture Studio", description: "Generate unique textures", icon: Sparkles },
   { href: "/tools", label: "Die-line Generator", description: "Production-ready exports", icon: Printer },
 ];
