@@ -250,8 +250,7 @@ type CameraBookmark = {
   };
 };
 
-// Toolbar button component with Tooltip
-// Toolbar button component with List/Row support
+// Toolbar button component - Compact Row/Icon variant
 function ToolButton({
   icon: Icon,
   label,
@@ -259,7 +258,7 @@ function ToolButton({
   active = false,
   disabled = false,
   size = "sm",
-  variant = "row", // Defaulting to row for the new layout
+  variant = "row",
 }: {
   icon: React.ElementType;
   label: string;
@@ -275,7 +274,7 @@ function ToolButton({
         onClick={onClick}
         disabled={disabled}
         className={cn(
-          "flex items-center gap-2 w-full px-1.5 py-1 rounded-md transition-all text-[11px] text-left group",
+          "flex items-center gap-1.5 w-full px-1 py-0.5 rounded transition-all text-[10px] text-left group",
           active
             ? "bg-primary/10 text-primary font-medium"
             : "hover:bg-muted text-muted-foreground hover:text-foreground",
@@ -284,7 +283,7 @@ function ToolButton({
       >
         <Icon
           className={cn(
-            "w-3.5 h-3.5 shrink-0 transition-colors",
+            "w-3 h-3 shrink-0 transition-colors",
             active
               ? "text-primary"
               : "text-muted-foreground group-hover:text-foreground",
@@ -306,18 +305,18 @@ function ToolButton({
             onClick={onClick}
             disabled={disabled}
             className={cn(
-              "flex items-center justify-center rounded-lg transition-all",
-              size === "sm" ? "h-8 w-8" : "h-6 w-6",
+              "flex items-center justify-center rounded transition-all",
+              size === "sm" ? "h-7 w-7" : "h-5 w-5",
               active
                 ? "bg-primary text-primary-foreground"
                 : "hover:bg-muted text-muted-foreground hover:text-foreground",
               disabled && "opacity-40 cursor-not-allowed",
             )}
           >
-            <Icon className={size === "sm" ? "w-4 h-4" : "w-3.5 h-3.5"} />
+            <Icon className={size === "sm" ? "w-3.5 h-3.5" : "w-3 h-3"} />
           </button>
         </TooltipTrigger>
-        <TooltipContent side="right" className="text-xs">
+        <TooltipContent side="right" className="text-[10px] py-1 px-2">
           {label}
         </TooltipContent>
       </Tooltip>
@@ -340,20 +339,16 @@ function SidebarSection({
   const [isOpen, setIsOpen] = useState(defaultOpen);
 
   return (
-    <div className="border-b border-border/30 last:border-0">
+    <div className="border-b border-border/20 last:border-0">
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center justify-between w-full px-2 py-1.5 hover:bg-muted/50 transition-colors group"
+        className="flex items-center justify-between w-full px-1.5 py-1 hover:bg-muted/50 transition-colors group"
       >
-        <div className="flex items-center gap-1.5 text-[10px] font-semibold text-muted-foreground group-hover:text-foreground transition-colors uppercase tracking-wider">
-          {Icon && <Icon className="w-3 h-3" />}
+        <div className="flex items-center gap-1 text-[9px] font-semibold text-muted-foreground group-hover:text-foreground transition-colors uppercase tracking-widest">
+          {Icon && <Icon className="w-2.5 h-2.5" />}
           <span>{title}</span>
         </div>
-        {isOpen ? (
-          <ChevronDown className="w-2.5 h-2.5 text-muted-foreground" />
-        ) : (
-          <ChevronRight className="w-2.5 h-2.5 text-muted-foreground" />
-        )}
+        <ChevronDown className={cn("w-2 h-2 text-muted-foreground transition-transform", !isOpen && "-rotate-90")} />
       </button>
       <AnimatePresence initial={false}>
         {isOpen && (
@@ -361,10 +356,10 @@ function SidebarSection({
             initial={{ height: 0, opacity: 0 }}
             animate={{ height: "auto", opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.15 }}
+            transition={{ duration: 0.1 }}
             className="overflow-hidden"
           >
-            <div className="px-1.5 pb-2 flex flex-col gap-0.5">
+            <div className="px-1 pb-1 flex flex-col">
               {children}
             </div>
           </motion.div>
@@ -391,14 +386,14 @@ function ToolSwitch({
   return (
     <div
       className={cn(
-        "flex items-center justify-between w-full px-1.5 py-1 rounded-md transition-all text-[11px] group select-none",
+        "flex items-center justify-between w-full px-1 py-0.5 rounded transition-all text-[10px] group select-none",
         disabled && "opacity-40 cursor-not-allowed",
       )}
     >
-      <div className="flex items-center gap-2 text-muted-foreground group-hover:text-foreground transition-colors">
+      <div className="flex items-center gap-1.5 text-muted-foreground group-hover:text-foreground transition-colors">
         <Icon
           className={cn(
-            "w-3.5 h-3.5 shrink-0 transition-colors",
+            "w-3 h-3 shrink-0 transition-colors",
             checked ? "text-primary" : "text-muted-foreground",
           )}
         />
@@ -408,7 +403,7 @@ function ToolSwitch({
         checked={checked}
         onCheckedChange={disabled ? undefined : onCheckedChange}
         disabled={disabled}
-        className="scale-[0.6] origin-right data-[state=checked]:bg-primary"
+        className="scale-[0.55] origin-right data-[state=checked]:bg-primary"
       />
     </div>
   );
@@ -416,7 +411,7 @@ function ToolSwitch({
 
 // Divider component
 function ToolDivider() {
-  return <div className="h-px w-full bg-border/50 my-1" />;
+  return <div className="h-px w-full bg-border/30 my-0.5" />;
 }
 
 function StudioContent() {
@@ -997,19 +992,19 @@ function StudioContent() {
         isFullscreen ? "fixed inset-0 z-50" : "h-[calc(100vh-3rem)]",
       )}
     >
-      {/* Library Modal */}
+      {/* Library Modal - Mobile Responsive */}
       <AnimatePresence>
         {isLibraryOpen && (
-          <div className="absolute inset-0 z-50 bg-background/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="absolute inset-0 z-50 bg-background/80 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4">
             <motion.div
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="w-full max-w-4xl h-[80vh] bg-background border border-border rounded-xl shadow-2xl flex flex-col overflow-hidden"
+              className="w-full max-w-4xl h-[90vh] sm:h-[80vh] bg-background border border-border rounded-xl shadow-2xl flex flex-col overflow-hidden"
             >
-              <div className="p-4 border-b border-border flex items-center justify-between">
-                <h2 className="text-xl font-bold flex items-center gap-2">
-                  <Boxes className="w-5 h-5" /> Model Library
+              <div className="p-2 sm:p-4 border-b border-border flex items-center justify-between">
+                <h2 className="text-sm sm:text-xl font-bold flex items-center gap-2">
+                  <Boxes className="w-4 h-4 sm:w-5 sm:h-5" /> Model Library
                 </h2>
                 <div className="flex gap-2">
                   {/* Add any secondary actions here if needed */}
@@ -1083,13 +1078,13 @@ function StudioContent() {
                       initial={{ x: -20, opacity: 0 }}
                       animate={{ x: 0, opacity: 1 }}
                       exit={{ x: -20, opacity: 0 }}
-                      className="h-full w-full bg-background/95 backdrop-blur-xl border-r border-border/40 flex flex-col z-40 overflow-hidden"
+                      className="h-full w-full bg-background/95 backdrop-blur-xl border-r border-border/30 flex flex-col z-40 overflow-hidden"
                     >
-                      {/* Sidebar Header */}
-                      <div className="flex items-center justify-between px-2 py-1.5 border-b border-border/30 shrink-0">
-                        <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Studio</span>
-                        <Button variant="ghost" size="icon" className="h-5 w-5" onClick={() => setIsSidebarOpen(false)}>
-                          <ChevronLeft className="w-3 h-3" />
+                      {/* Sidebar Header - Compact */}
+                      <div className="flex items-center justify-between px-1.5 py-1 border-b border-border/20 shrink-0">
+                        <span className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Studio</span>
+                        <Button variant="ghost" size="icon" className="h-4 w-4" onClick={() => setIsSidebarOpen(false)}>
+                          <ChevronLeft className="w-2.5 h-2.5" />
                         </Button>
                       </div>
                       {/* Scrollable Content */}
@@ -1556,12 +1551,22 @@ function StudioContent() {
 
                       </div>
 
-                      {/* Fixed Bottom Footer */}
-                      <div className="p-3 border-t border-border/40 bg-muted/20">
+                      {/* Fixed Bottom Footer - Enhanced */}
+                      <div className="p-2 border-t border-border/40 bg-muted/20 flex items-center gap-1">
                         <ToolButton
                           icon={Settings}
                           label="Preferences"
                           onClick={() => setIsSettingsOpen(!isSettingsOpen)}
+                        />
+                        <ToolButton
+                          icon={KeyboardIcon}
+                          label="Shortcuts"
+                          onClick={() => setIsShortcutsOpen(true)}
+                        />
+                        <ToolButton
+                          icon={HelpCircle}
+                          label="Help"
+                          onClick={() => setIsHelpOpen(true)}
                         />
                       </div>
                     </motion.div>
@@ -1597,59 +1602,123 @@ function StudioContent() {
                       exit={{ opacity: 0 }}
                       className="absolute inset-0 flex flex-col items-center justify-center p-4 overflow-y-auto"
                     >
-                      {/* Upload Area */}
+                      {/* Upload Area - Enhanced */}
                       <div
                         {...getRootProps()}
                         className={cn(
-                          "w-full max-w-md aspect-[4/3] border-2 border-dashed rounded-2xl flex flex-col items-center justify-center p-6 transition-all duration-300 cursor-pointer group",
+                          "w-full max-w-lg aspect-[4/3] border-2 border-dashed rounded-3xl flex flex-col items-center justify-center p-8 transition-all duration-300 cursor-pointer group relative overflow-hidden",
                           isDragActive
                             ? "border-primary bg-primary/10 scale-[1.02]"
-                            : "border-border hover:border-primary/50 hover:bg-muted/50",
+                            : "border-border/60 hover:border-primary/50 hover:bg-muted/30",
                         )}
                       >
                         <input {...getInputProps()} />
-                        <div className="w-14 h-14 rounded-2xl bg-background shadow-lg flex items-center justify-center mb-4 group-hover:scale-110 transition-transform border border-border">
-                          {isUploading ? (
-                            <div className="w-5 h-5 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-                          ) : (
-                            <Upload className="w-5 h-5 text-primary" />
-                          )}
+                        
+                        {/* Animated Background Pattern */}
+                        <div className="absolute inset-0 opacity-[0.03] pointer-events-none">
+                          <div className="absolute inset-0" style={{
+                            backgroundImage: "radial-gradient(circle at 1px 1px, currentColor 1px, transparent 0)",
+                            backgroundSize: "24px 24px"
+                          }} />
                         </div>
-                        <h3 className="text-lg font-bold mb-1 text-center">
-                          {isUploading ? "Processing..." : "Drop your 3D model"}
+
+                        {/* Animated 3D Cube Icon */}
+                        <motion.div 
+                          className="relative w-20 h-20 mb-6"
+                          animate={isDragActive ? { scale: [1, 1.1, 1], rotateY: [0, 180, 360] } : { rotateY: [0, 10, -10, 0] }}
+                          transition={isDragActive ? { duration: 0.5 } : { duration: 4, repeat: Infinity, ease: "easeInOut" }}
+                        >
+                          <div className="absolute inset-0 rounded-2xl bg-gradient-to-br from-primary/20 to-primary/5 shadow-xl flex items-center justify-center border border-primary/20">
+                            {isUploading ? (
+                              <div className="w-8 h-8 border-3 border-primary border-t-transparent rounded-full animate-spin" />
+                            ) : (
+                              <Box className="w-10 h-10 text-primary" />
+                            )}
+                          </div>
+                          {/* Floating particles */}
+                          {isDragActive && (
+                            <>
+                              <motion.div 
+                                className="absolute -top-2 -right-2 w-3 h-3 rounded-full bg-primary/60"
+                                animate={{ y: [-5, 5, -5], opacity: [0.6, 1, 0.6] }}
+                                transition={{ duration: 1.5, repeat: Infinity }}
+                              />
+                              <motion.div 
+                                className="absolute -bottom-1 -left-1 w-2 h-2 rounded-full bg-primary/40"
+                                animate={{ y: [5, -5, 5], opacity: [0.4, 0.8, 0.4] }}
+                                transition={{ duration: 1.2, repeat: Infinity, delay: 0.3 }}
+                              />
+                            </>
+                          )}
+                        </motion.div>
+
+                        <h3 className="text-xl font-bold mb-2 text-center">
+                          {isUploading ? "Processing your model..." : isDragActive ? "Drop it here!" : "Drop your 3D model"}
                         </h3>
-                        <p className="text-xs text-muted-foreground text-center">
-                          GLB, GLTF, OBJ, STL, FBX
+                        <p className="text-sm text-muted-foreground text-center mb-4">
+                          or click to browse files
                         </p>
+
+                        {/* Format Badges */}
+                        <div className="flex flex-wrap gap-2 justify-center">
+                          {["GLB", "GLTF", "OBJ", "STL", "FBX"].map((fmt) => (
+                            <span 
+                              key={fmt}
+                              className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider rounded-full bg-muted/80 text-muted-foreground border border-border/50"
+                            >
+                              .{fmt.toLowerCase()}
+                            </span>
+                          ))}
+                        </div>
                       </div>
 
                       {/* OR Divider */}
-                      <div className="flex items-center gap-3 my-4 w-full max-w-md">
-                        <div className="flex-1 h-px bg-border" />
-                        <span className="text-xs text-muted-foreground font-medium">
-                          OR
+                      <div className="flex items-center gap-4 my-6 w-full max-w-md">
+                        <div className="flex-1 h-px bg-gradient-to-r from-transparent via-border to-transparent" />
+                        <span className="text-xs text-muted-foreground font-semibold uppercase tracking-widest">
+                          or try a sample
                         </span>
-                        <div className="flex-1 h-px bg-border" />
+                        <div className="flex-1 h-px bg-gradient-to-r from-transparent via-border to-transparent" />
                       </div>
 
-                      {/* Sample Models Section */}
-                      <div className="w-full max-w-2xl mt-8 text-center">
-                        <Button
-                          variant="link"
-                          onClick={() => setIsLibraryOpen(true)}
-                        >
-                          Allow me to browse the library instead
-                        </Button>
-                        <div className="grid grid-cols-4 gap-2 mt-4">
-                          {modelsData.slice(0, 4).map((m) => (
-                            <button
+                      {/* Quick Start Featured Models */}
+                      <div className="w-full max-w-2xl">
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                          {modelsData.slice(0, 4).map((m, i) => (
+                            <motion.button
                               key={m.title}
+                              initial={{ opacity: 0, y: 20 }}
+                              animate={{ opacity: 1, y: 0 }}
+                              transition={{ delay: i * 0.1 }}
                               onClick={() => loadSampleModel(m as any)}
-                              className="text-xs p-2 bg-muted/50 rounded-lg hover:bg-primary/10 transition-colors"
+                              className="group relative p-3 rounded-xl bg-card/50 border border-border/50 hover:border-primary/50 hover:bg-primary/5 transition-all duration-200 text-left overflow-hidden"
                             >
-                              {m.title}
-                            </button>
+                              <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
+                              <div className="relative">
+                                <div className="w-10 h-10 rounded-lg bg-muted/80 flex items-center justify-center mb-2 group-hover:bg-primary/10 transition-colors">
+                                  <Box className="w-5 h-5 text-muted-foreground group-hover:text-primary transition-colors" />
+                                </div>
+                                <span className="text-xs font-medium block truncate group-hover:text-primary transition-colors">
+                                  {m.title}
+                                </span>
+                                <span className="text-[10px] text-muted-foreground uppercase">
+                                  {m.category || "Model"}
+                                </span>
+                              </div>
+                            </motion.button>
                           ))}
+                        </div>
+                        
+                        <div className="text-center mt-4">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="text-muted-foreground hover:text-primary"
+                            onClick={() => setIsLibraryOpen(true)}
+                          >
+                            <Boxes className="w-4 h-4 mr-2" />
+                            Browse full library ({modelsData.length}+ models)
+                          </Button>
                         </div>
                       </div>
                     </motion.div>
@@ -2179,40 +2248,50 @@ function StudioContent() {
           <>
             <PanelResizeHandle className="h-1 bg-border/50 hover:bg-primary/50 transition-colors z-50" />
 
-            {/* Bottom Control Bar - Auto Height */}
+            {/* Bottom Control Bar - Enhanced with Glassmorphism */}
             <Panel defaultSize={15} minSize={8} maxSize={30}>
-              <div className="h-full bg-background border-t border-border/20 relative z-30 shrink-0 overflow-y-auto">
+              <div className="h-full bg-background/80 backdrop-blur-xl border-t border-border/30 relative z-30 shrink-0 overflow-y-auto shadow-[0_-10px_40px_-15px_rgba(0,0,0,0.1)]">
                 <div className="max-w-6xl mx-auto">
-                  {/* Step Indicator */}
-                  <div className="flex items-center justify-center py-2 border-b border-border/10">
-                    <div className="flex items-center gap-6">
+                  {/* Step Indicator - Enhanced */}
+                  <div className="flex items-center justify-center py-3 border-b border-border/10">
+                    <div className="flex items-center">
                       {STEPS.map((step, i) => (
-                        <button
-                          key={step.id}
-                          onClick={() => uploadedModel && setCurrentStep(i)}
-                          className={cn(
-                            "flex items-center gap-2 text-xs font-medium transition-all",
-                            currentStep === i
-                              ? "text-foreground"
-                              : "text-muted-foreground hover:text-foreground",
-                          )}
-                        >
-                          <span
+                        <div key={step.id} className="flex items-center">
+                          <button
+                            onClick={() => uploadedModel && setCurrentStep(i)}
                             className={cn(
-                              "w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold transition-all",
-                              currentStep >= i
-                                ? "bg-primary text-primary-foreground"
-                                : "bg-muted text-muted-foreground",
+                              "flex items-center gap-2 px-3 py-1.5 rounded-full transition-all",
+                              currentStep === i
+                                ? "text-foreground bg-primary/10"
+                                : "text-muted-foreground hover:text-foreground hover:bg-muted/50",
                             )}
                           >
-                            {currentStep > i ? (
-                              <Check className="w-3 h-3" />
-                            ) : (
-                              i + 1
-                            )}
-                          </span>
-                          <span className="hidden sm:inline">{step.label}</span>
-                        </button>
+                            <span
+                              className={cn(
+                                "w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold transition-all",
+                                currentStep > i
+                                  ? "bg-primary text-primary-foreground"
+                                  : currentStep === i
+                                  ? "bg-primary text-primary-foreground ring-2 ring-primary/30 ring-offset-2 ring-offset-background"
+                                  : "bg-muted text-muted-foreground",
+                              )}
+                            >
+                              {currentStep > i ? (
+                                <Check className="w-3.5 h-3.5" />
+                              ) : (
+                                i + 1
+                              )}
+                            </span>
+                            <span className="hidden sm:inline text-xs font-medium">{step.label}</span>
+                          </button>
+                          {/* Connecting line */}
+                          {i < STEPS.length - 1 && (
+                            <div className={cn(
+                              "w-8 h-0.5 mx-1 rounded-full transition-colors",
+                              currentStep > i ? "bg-primary" : "bg-muted"
+                            )} />
+                          )}
+                        </div>
                       ))}
                     </div>
                   </div>
