@@ -4,7 +4,6 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import {
   Card,
-  CardContent,
   CardHeader,
   CardTitle,
   CardDescription,
@@ -17,20 +16,16 @@ import {
   Play,
   ArrowRight,
   Check,
-  Zap,
-  Shield,
-  Globe,
-  Code,
   Users,
   Star,
   ChevronRight,
   MousePointer,
+  Code,
+  ExternalLink,
 } from "lucide-react";
 import {
   FadeIn,
   SlideIn,
-  StaggerContainer,
-  ScaleIn,
 } from "@/components/ui/motion-wrapper";
 import { TextScramble, TextReveal } from "@/components/ui/gsap-text";
 import { MagneticButton } from "@/components/ui/magnetic-button";
@@ -56,14 +51,14 @@ import { Badge } from "@/components/ui/badge";
 gsap.registerPlugin(ScrollTrigger);
 
 const INTEGRATION_LOGOS = [
-  { name: "Shopify", icon: "🛒" },
-  { name: "WooCommerce", icon: "🛍️" },
-  { name: "Webflow", icon: "🌐" },
-  { name: "React", icon: "⚛️" },
-  { name: "Next.js", icon: "▲" },
-  { name: "Vue", icon: "💚" },
-  { name: "Angular", icon: "🅰️" },
-  { name: "WordPress", icon: "📝" },
+  { name: "Shopify", icon: "https://cdn.simpleicons.org/shopify/95BF47" },
+  { name: "React", icon: "https://cdn.simpleicons.org/react/61DAFB" },
+  { name: "Next.js", icon: "https://cdn.simpleicons.org/nextdotjs/000000/ffffff" },
+  { name: "Vue", icon: "https://cdn.simpleicons.org/vuedotjs/4FC08D" },
+  { name: "Angular", icon: "https://cdn.simpleicons.org/angular/DD0031" },
+  { name: "Stripe", icon: "https://cdn.simpleicons.org/stripe/008CDD" },
+  { name: "WordPress", icon: "https://cdn.simpleicons.org/wordpress/21759B" },
+  { name: "TypeScript", icon: "https://cdn.simpleicons.org/typescript/3178C6" },
 ];
 
 const FEATURES_BENTO = [
@@ -113,6 +108,7 @@ export default function HomePage() {
   const heroTextRef = useRef<HTMLDivElement>(null);
   const { resolvedTheme } = useTheme();
   const [modelColor, setModelColor] = useState<string | undefined>(undefined);
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [activeFeature, setActiveFeature] = useState(0);
 
   useEffect(() => {
@@ -321,9 +317,13 @@ export default function HomePage() {
           {INTEGRATION_LOGOS.map((logo) => (
             <div
               key={logo.name}
-              className="flex items-center gap-3 text-muted-foreground/50 hover:text-primary transition-colors font-bold text-xl px-4"
+              className="flex items-center gap-3 text-muted-foreground/50 hover:text-primary transition-colors font-bold text-xl px-4 group"
             >
-              <span className="text-3xl">{logo.icon}</span>
+              <img 
+                src={logo.icon} 
+                alt={logo.name} 
+                className="w-8 h-8 grayscale opacity-70 group-hover:grayscale-0 group-hover:opacity-100 transition-all duration-300"
+              />
               <span>{logo.name}</span>
             </div>
           ))}
@@ -546,9 +546,13 @@ export default function HomePage() {
                 className="p-6 rounded-xl bg-card/5 border border-primary/10 hover:border-primary/30 hover:bg-card/10 transition-all group cursor-default"
               >
                 <div className="flex items-center gap-4">
-                  <span className="text-4xl group-hover:scale-110 transition-transform">
-                    {logo.icon}
-                  </span>
+                  <div className="w-10 h-10 relative grayscale group-hover:grayscale-0 transition-all duration-300 group-hover:scale-110">
+                    <img 
+                      src={logo.icon} 
+                      alt={logo.name}
+                      className="w-full h-full object-contain"
+                    />
+                  </div>
                   <span className="font-bold">{logo.name}</span>
                 </div>
               </div>
