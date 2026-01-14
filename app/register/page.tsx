@@ -6,32 +6,23 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Logo } from "@/components/icons";
 import { toast } from "sonner";
-import { Loader2, Eye, EyeOff, Building2, Mail, Lock, Check, ArrowRight, Zap } from "lucide-react";
+import { Loader2, Eye, EyeOff, Building2, Mail, Lock, ArrowRight, Check, Zap } from "lucide-react";
 import { auth } from "@/lib/firebase";
 import { firestoreService } from "@/lib/firestore";
 import { useAuth } from "@/lib/auth-context";
+import { motion } from "framer-motion";
+
+const PLANS = [
+  { value: "basic", label: "Basic", price: "€29", features: ["5 Configurators"] },
+  { value: "pro", label: "Pro", price: "€59", features: ["Unlimited", "AI Tools"], recommended: true },
+  { value: "business", label: "Business", price: "€99", features: ["Team", "API Access"] },
+];
 
 export default function RegisterPage() {
   const router = useRouter();
-  const { register } = useAuth();
+  const { register, loginWithGoogle } = useAuth();
   const [formData, setFormData] = useState({
     name: "",
     email: "",
@@ -40,15 +31,13 @@ export default function RegisterPage() {
   });
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
-
     try {
       await register(formData.email, formData.password, formData.name);
-
-      // Create client record in Firestore
       const user = auth.currentUser;
       if (user) {
         await firestoreService.createClient({
@@ -59,273 +48,255 @@ export default function RegisterPage() {
           userId: user.uid,
         });
       }
-
-      toast.success("Account created! Redirecting to studio...");
+      toast.success("Account created!");
       router.push("/studio");
     } catch (error: unknown) {
-      const message =
-        error instanceof Error ? error.message : "Failed to create account";
-      toast.error(message);
+      toast.error(error instanceof Error ? error.message : "Failed to create account");
     } finally {
       setIsLoading(false);
     }
   };
 
+  const handleGoogleSignup = async () => {
+    setIsGoogleLoading(true);
+    try {
+      await loginWithGoogle();
+      toast.success("Account created!");
+      router.push("/studio");
+    } catch (error: unknown) {
+      toast.error(error instanceof Error ? error.message : "Failed to sign up with Google");
+    } finally {
+      setIsGoogleLoading(false);
+    }
+  };
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-background via-background to-purple-500/5 flex items-center justify-center p-4 relative overflow-hidden">
-      {/* Animated Background Elements */}
-      <div className="absolute top-0 right-1/4 w-[600px] h-[600px] bg-purple-500/15 rounded-full blur-[120px] animate-pulse" />
-      <div className="absolute bottom-0 left-1/4 w-[600px] h-[600px] bg-primary/10 rounded-full blur-[120px] animate-pulse animation-delay-2000" />
-      <div className="absolute top-1/2 right-1/3 w-[400px] h-[400px] bg-blue-500/5 rounded-full blur-[100px]" />
-
-      {/* Grid Pattern Overlay */}
-      <div className="absolute inset-0 bg-[size:60px_60px] opacity-40" style={{
-        backgroundImage: `linear-gradient(0deg, transparent 24%, rgba(255, 255, 255, 0.05) 25%, rgba(255, 255, 255, 0.05) 26%, transparent 27%, transparent 74%, rgba(255, 255, 255, 0.05) 75%, rgba(255, 255, 255, 0.05) 76%, transparent 77%, transparent), linear-gradient(90deg, transparent 24%, rgba(255, 255, 255, 0.05) 25%, rgba(255, 255, 255, 0.05) 26%, transparent 27%, transparent 74%, rgba(255, 255, 255, 0.05) 75%, rgba(255, 255, 255, 0.05) 76%, transparent 77%, transparent)`
-      }} />
-
-      {/* Content Container */}
-      <div className="relative z-10 w-full max-w-md">
-        <style>{`
-          @keyframes slideUp {
-            from {
-              opacity: 0;
-              transform: translateY(20px);
-            }
-            to {
-              opacity: 1;
-              transform: translateY(0);
-            }
-          }
-          .animate-slideup {
-            animation: slideUp 0.6s ease-out forwards;
-          }
-          .animation-delay-200 { animation-delay: 0.2s; }
-          .animation-delay-400 { animation-delay: 0.4s; }
-          .animation-delay-2000 { animation-delay: 2s; }
-        `}</style>
-
-        <Card className="bg-card/80 backdrop-blur-xl border border-border/50 shadow-2xl relative overflow-hidden group animate-slideup">
-          {/* Gradient Border Effect */}
-          <div className="absolute inset-0 bg-gradient-to-br from-purple-500/20 via-transparent to-blue-500/10 opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-          <div className="absolute inset-0 bg-gradient-to-br from-background/50 to-transparent pointer-events-none" />
-
-          <CardHeader className="text-center space-y-4 pb-6 pt-10 px-6">
-            <div className="flex justify-center animate-fadeup animation-delay-200">
-              <div className="relative">
-                <div className="absolute inset-0 bg-gradient-to-br from-purple-500/30 to-blue-500/30 rounded-2xl blur-xl opacity-60 group-hover:opacity-100 transition-opacity" />
-                <div className="relative bg-gradient-to-br from-purple-500/20 to-purple-500/10 p-3 rounded-2xl border border-purple-500/30 shadow-lg shadow-purple-500/20 group-hover:shadow-purple-500/30 transition-all">
-                  <Logo className="w-12 h-12 text-primary" />
-                </div>
+    <div className="min-h-screen bg-background flex">
+      {/* Left Panel - Branding */}
+      <div className="hidden lg:flex lg:w-1/2 bg-gradient-to-br from-purple-500/10 via-background to-primary/5 relative overflow-hidden">
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_70%_30%,rgba(147,51,234,0.15),transparent_50%)]" />
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_70%,rgba(59,130,246,0.1),transparent_50%)]" />
+        
+        <div className="relative z-10 flex flex-col justify-center px-12">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.2 }}
+          >
+            <Link href="/" className="flex items-center gap-3 mb-8">
+              <div className="p-2 rounded-xl bg-primary/10 border border-primary/20">
+                <Logo className="w-8 h-8 text-primary" />
               </div>
+              <span className="text-2xl font-bold">ConfigureX</span>
+            </Link>
+            
+            <h1 className="text-4xl font-bold mb-4 leading-tight">
+              Start Building<br />
+              <span className="bg-gradient-to-r from-purple-500 to-primary bg-clip-text text-transparent">
+                In Minutes
+              </span>
+            </h1>
+            <p className="text-muted-foreground text-lg max-w-md">
+              Join 5,000+ businesses creating stunning 3D product experiences.
+            </p>
+
+            {/* Stats */}
+            <div className="mt-8 grid grid-cols-3 gap-6">
+              {[
+                { value: "1700+", label: "Free Models" },
+                { value: "50+", label: "Templates" },
+                { value: "99.9%", label: "Uptime" },
+              ].map((stat, i) => (
+                <motion.div
+                  key={stat.label}
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.4 + i * 0.1 }}
+                  className="text-center"
+                >
+                  <div className="text-2xl font-bold text-primary">{stat.value}</div>
+                  <div className="text-xs text-muted-foreground">{stat.label}</div>
+                </motion.div>
+              ))}
             </div>
-            <div className="space-y-2 animate-fadeup animation-delay-400">
-              <CardTitle className="text-4xl font-bold bg-gradient-to-r from-foreground via-foreground to-foreground/80 bg-clip-text text-transparent">
-                Get started free
-              </CardTitle>
-              <CardDescription className="text-base text-muted-foreground">
-                Build powerful 3D product configurators in minutes
-              </CardDescription>
+          </motion.div>
+        </div>
+      </div>
+
+      {/* Right Panel - Form */}
+      <div className="w-full lg:w-1/2 flex items-center justify-center p-6 overflow-y-auto">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="w-full max-w-sm"
+        >
+          {/* Mobile Logo */}
+          <div className="lg:hidden flex justify-center mb-6">
+            <Link href="/" className="flex items-center gap-2">
+              <div className="p-2 rounded-xl bg-primary/10 border border-primary/20">
+                <Logo className="w-6 h-6 text-primary" />
+              </div>
+              <span className="text-xl font-bold">ConfigureX</span>
+            </Link>
+          </div>
+
+          <div className="text-center mb-5">
+            <h2 className="text-2xl font-bold">Get started free</h2>
+            <p className="text-sm text-muted-foreground mt-1">No credit card required</p>
+          </div>
+
+          {/* Google Sign Up */}
+          <Button
+            type="button"
+            variant="outline"
+            className="w-full h-10 mb-4"
+            onClick={handleGoogleSignup}
+            disabled={isLoading || isGoogleLoading}
+          >
+            {isGoogleLoading ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <>
+                <svg className="w-4 h-4 mr-2" viewBox="0 0 24 24">
+                  <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
+                  <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
+                  <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/>
+                  <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
+                </svg>
+                Continue with Google
+              </>
+            )}
+          </Button>
+
+          {/* Divider */}
+          <div className="relative mb-4">
+            <div className="absolute inset-0 flex items-center">
+              <div className="w-full border-t border-border/50" />
             </div>
-          </CardHeader>
+            <div className="relative flex justify-center text-[10px] uppercase">
+              <span className="bg-background px-3 text-muted-foreground">or with email</span>
+            </div>
+          </div>
 
-          <form onSubmit={handleSubmit} className="animate-fadeup animation-delay-400">
-            <CardContent className="space-y-4 px-6">
-              {/* Company Name Field */}
-              <div className="space-y-2 group/field">
-                <Label htmlFor="name" className="text-sm font-semibold text-foreground block">
-                  Company Name
-                </Label>
-                <div className="relative">
-                  <Building2 className="absolute left-3 top-3 w-5 h-5 text-muted-foreground/50 group-focus-within/field:text-primary transition-colors" />
-                  <Input
-                    id="name"
-                    placeholder="Acme Inc."
-                    value={formData.name}
-                    onChange={(e) =>
-                      setFormData({ ...formData, name: e.target.value })
-                    }
-                    className="pl-10 bg-background/50 border border-border/50 text-foreground placeholder:text-muted-foreground/60 focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all h-12 rounded-lg hover:border-border/80"
-                    required
-                  />
-                </div>
-              </div>
+          <form onSubmit={handleSubmit} className="space-y-3">
+            {/* Company Name */}
+            <div className="relative">
+              <Building2 className="absolute left-3 top-2.5 w-4 h-4 text-muted-foreground" />
+              <Input
+                placeholder="Company name"
+                value={formData.name}
+                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                className="pl-9 h-10 bg-muted/50 border-border/50"
+                required
+              />
+            </div>
 
-              {/* Email Field */}
-              <div className="space-y-2 group/field">
-                <Label htmlFor="email" className="text-sm font-semibold text-foreground block">
-                  Email Address
-                </Label>
-                <div className="relative">
-                  <Mail className="absolute left-3 top-3 w-5 h-5 text-muted-foreground/50 group-focus-within/field:text-primary transition-colors" />
-                  <Input
-                    id="email"
-                    type="email"
-                    placeholder="you@example.com"
-                    value={formData.email}
-                    onChange={(e) =>
-                      setFormData({ ...formData, email: e.target.value })
-                    }
-                    className="pl-10 bg-background/50 border border-border/50 text-foreground placeholder:text-muted-foreground/60 focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all h-12 rounded-lg hover:border-border/80"
-                    required
-                  />
-                </div>
-              </div>
+            {/* Email */}
+            <div className="relative">
+              <Mail className="absolute left-3 top-2.5 w-4 h-4 text-muted-foreground" />
+              <Input
+                type="email"
+                placeholder="Email"
+                value={formData.email}
+                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                className="pl-9 h-10 bg-muted/50 border-border/50"
+                required
+              />
+            </div>
 
-              {/* Password Field */}
-              <div className="space-y-2 group/field">
-                <Label htmlFor="password" className="text-sm font-semibold text-foreground block">
-                  Password
-                </Label>
-                <div className="relative">
-                  <Lock className="absolute left-3 top-3 w-5 h-5 text-muted-foreground/50 group-focus-within/field:text-primary transition-colors" />
-                  <Input
-                    id="password"
-                    type={showPassword ? "text" : "password"}
-                    placeholder="••••••••"
-                    value={formData.password}
-                    onChange={(e) =>
-                      setFormData({ ...formData, password: e.target.value })
-                    }
-                    className="pl-10 pr-10 bg-background/50 border border-border/50 text-foreground placeholder:text-muted-foreground/60 focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all h-12 rounded-lg hover:border-border/80"
-                    required
-                    minLength={8}
-                  />
+            {/* Password */}
+            <div className="relative">
+              <Lock className="absolute left-3 top-2.5 w-4 h-4 text-muted-foreground" />
+              <Input
+                type={showPassword ? "text" : "password"}
+                placeholder="Password (8+ characters)"
+                value={formData.password}
+                onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                className="pl-9 pr-9 h-10 bg-muted/50 border-border/50"
+                required
+                minLength={8}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                className="absolute right-3 top-2.5 text-muted-foreground hover:text-foreground"
+              >
+                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            </div>
+
+            {/* Plan Selection - Compact */}
+            <div className="pt-2">
+              <div className="grid grid-cols-3 gap-2">
+                {PLANS.map((plan) => (
                   <button
+                    key={plan.value}
                     type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-3 text-muted-foreground/50 hover:text-foreground transition-colors"
+                    onClick={() => setFormData({ ...formData, plan: plan.value })}
+                    className={`relative p-2 rounded-lg border transition-all text-center ${
+                      formData.plan === plan.value
+                        ? "border-primary bg-primary/10"
+                        : "border-border/50 bg-muted/30 hover:border-border"
+                    }`}
                   >
-                    {showPassword ? (
-                      <EyeOff className="w-5 h-5" />
-                    ) : (
-                      <Eye className="w-5 h-5" />
+                    {plan.recommended && (
+                      <div className="absolute -top-2 left-1/2 -translate-x-1/2 bg-primary text-primary-foreground text-[8px] font-bold px-1.5 py-0.5 rounded-full">
+                        BEST
+                      </div>
+                    )}
+                    <div className="text-xs font-semibold">{plan.label}</div>
+                    <div className="text-sm font-bold text-primary">{plan.price}</div>
+                    <div className="text-[9px] text-muted-foreground">/month</div>
+                    {formData.plan === plan.value && (
+                      <div className="absolute -right-1 -top-1 bg-primary text-primary-foreground rounded-full p-0.5">
+                        <Check className="w-2.5 h-2.5" />
+                      </div>
                     )}
                   </button>
-                </div>
-                <p className="text-xs text-muted-foreground mt-1">
-                  Minimum 8 characters recommended
-                </p>
+                ))}
               </div>
+            </div>
 
-              {/* Plan Selection */}
-              <div className="space-y-3 pt-2">
-                <Label className="text-sm font-semibold text-foreground block">
-                  Select Your Plan
-                </Label>
-                <div className="grid grid-cols-3 gap-2">
-                  {[
-                    { value: "basic", label: "Basic", price: "€29" },
-                    { value: "pro", label: "Pro", price: "€59", recommended: true },
-                    { value: "business", label: "Business", price: "€99" },
-                  ].map((plan) => (
-                    <button
-                      key={plan.value}
-                      type="button"
-                      onClick={() => setFormData({ ...formData, plan: plan.value })}
-                      className={`relative p-3 rounded-lg border-2 transition-all text-center group/plan ${
-                        formData.plan === plan.value
-                          ? "border-primary bg-primary/10 shadow-lg shadow-primary/20"
-                          : "border-border/50 bg-background/50 hover:border-border/80"
-                      }`}
-                    >
-                      {plan.recommended && (
-                        <div className="absolute -top-2 left-1/2 -translate-x-1/2 bg-gradient-to-r from-primary to-blue-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap">
-                          RECOMMENDED
-                        </div>
-                      )}
-                      <div className="text-sm font-bold text-foreground mb-1">
-                        {plan.label}
-                      </div>
-                      <div className="text-lg font-bold bg-gradient-to-r from-primary to-blue-500 bg-clip-text text-transparent">
-                        {plan.price}
-                      </div>
-                      <div className="text-xs text-muted-foreground">/month</div>
-                      {formData.plan === plan.value && (
-                        <div className="absolute -right-2 -top-2 bg-primary text-primary-foreground rounded-full p-1">
-                          <Check className="w-4 h-4" />
-                        </div>
-                      )}
-                    </button>
-                  ))}
-                </div>
-                <div className="bg-primary/5 border border-primary/20 rounded-lg p-3 flex items-start gap-2">
-                  <Zap className="w-4 h-4 text-primary mt-0.5 shrink-0" />
-                  <p className="text-xs text-muted-foreground">
-                    <span className="font-semibold text-foreground">Pro plan</span> includes unlimited configurators and premium support
-                  </p>
-                </div>
-              </div>
+            {/* Terms */}
+            <div className="flex items-start gap-2 text-[11px] text-muted-foreground">
+              <input type="checkbox" defaultChecked className="w-3 h-3 mt-0.5 accent-primary" />
+              <span>
+                I agree to the{" "}
+                <Link href="/terms" className="text-primary hover:underline">Terms</Link>
+                {" "}and{" "}
+                <Link href="/privacy" className="text-primary hover:underline">Privacy Policy</Link>
+              </span>
+            </div>
 
-              {/* Terms Agreement */}
-              <div className="flex items-start gap-2 pt-1">
-                <input
-                  type="checkbox"
-                  id="terms"
-                  defaultChecked
-                  className="w-4 h-4 rounded border-border/50 bg-background/50 cursor-pointer accent-primary mt-1 shrink-0"
-                />
-                <label htmlFor="terms" className="text-xs text-muted-foreground cursor-pointer leading-relaxed">
-                  I agree to the{" "}
-                  <Link href="#" className="text-primary hover:text-primary/80 font-semibold transition-colors">
-                    Terms of Service
-                  </Link>{" "}
-                  and{" "}
-                  <Link href="#" className="text-primary hover:text-primary/80 font-semibold transition-colors">
-                    Privacy Policy
-                  </Link>
-                </label>
-              </div>
-            </CardContent>
-
-            <CardFooter className="flex flex-col gap-4 px-6 pb-6 pt-2">
-              <Button
-                type="submit"
-                className="w-full h-12 bg-gradient-to-r from-primary to-primary/90 hover:from-primary/90 hover:to-primary text-primary-foreground font-semibold shadow-lg shadow-primary/30 hover:shadow-primary/40 transition-all hover:scale-[1.01] active:scale-[0.99] rounded-lg group/btn"
-                disabled={isLoading}
-              >
-                {isLoading ? (
-                  <>
-                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                    Creating account...
-                  </>
-                ) : (
-                  <>
-                    Get started free
-                    <ArrowRight className="w-4 h-4 ml-2 group-hover/btn:translate-x-0.5 transition-transform" />
-                  </>
-                )}
-              </Button>
-
-              {/* Sign In Link */}
-              <div className="text-center">
-                <p className="text-sm text-muted-foreground">
-                  Already have an account?{" "}
-                  <Link
-                    href="/login"
-                    className="text-primary hover:text-primary/80 font-semibold transition-colors hover:underline"
-                  >
-                    Sign in
-                  </Link>
-                </p>
-              </div>
-            </CardFooter>
+            {/* Submit */}
+            <Button
+              type="submit"
+              className="w-full h-10 bg-primary hover:bg-primary/90"
+              disabled={isLoading || isGoogleLoading}
+            >
+              {isLoading ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <>Create account <ArrowRight className="w-4 h-4 ml-2" /></>
+              )}
+            </Button>
           </form>
-        </Card>
 
-        {/* Footer Links */}
-        <div className="mt-8 flex justify-center gap-6 text-sm text-muted-foreground/70">
-          <Link href="/" className="hover:text-foreground transition-colors hover:underline">
-            Home
-          </Link>
-          <span className="text-border/30">•</span>
-          <Link href="#" className="hover:text-foreground transition-colors hover:underline">
-            Privacy
-          </Link>
-          <span className="text-border/30">•</span>
-          <Link href="#" className="hover:text-foreground transition-colors hover:underline">
-            Terms
-          </Link>
-        </div>
+          {/* Sign in link */}
+          <p className="text-center text-sm text-muted-foreground mt-5">
+            Already have an account?{" "}
+            <Link href="/login" className="text-primary font-medium hover:underline">
+              Sign in
+            </Link>
+          </p>
+
+          {/* Footer */}
+          <div className="flex justify-center gap-4 text-[10px] text-muted-foreground mt-8">
+            <Link href="/privacy" className="hover:text-foreground">Privacy</Link>
+            <Link href="/terms" className="hover:text-foreground">Terms</Link>
+            <Link href="/help" className="hover:text-foreground">Help</Link>
+          </div>
+        </motion.div>
       </div>
     </div>
   );
