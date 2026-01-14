@@ -1,236 +1,445 @@
 "use client";
 
-import { FadeIn, StaggerContainer } from "@/components/ui/motion-wrapper";
+import { useState, useMemo } from "react";
+import { FadeIn, StaggerContainer, SlideIn } from "@/components/ui/motion-wrapper";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import Link from "next/link";
-import { ArrowRight, Box, Package, ShoppingBag, Wine, Coffee, Pill, Gift, Cylinder, Search, Filter } from "lucide-react";
+import { 
+  ArrowRight, Search, Filter, Download, Star, 
+  Box, Layers, Zap, Package, Tag, FileType,
+  CheckCircle2, LayoutGrid, List
+} from "lucide-react";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { BabylonViewer } from "@/components/viewer/babylon-viewer";
+import { MODELS } from "@/lib/model-registry";
+import { motion, AnimatePresence } from "framer-motion";
+import { cn } from "@/lib/utils";
+
+// --- Mock Data ---
 
 const CATEGORIES = [
-  {
-    id: "boxes",
-    title: "Boxes & Cartons",
-    description: "Mailer boxes, folding cartons, product boxes, and rigid setup boxes for retail and e-commerce.",
-    icon: Box,
-    count: 45,
-    models: ["Tuck End Box", "Mailer Box", "Sleeve Box", "Display Box"],
-    color: "from-blue-500/20 to-cyan-500/20",
-  },
-  {
-    id: "bottles",
-    title: "Bottles & Containers",
-    description: "Glass bottles, plastic containers, cosmetic jars, pump bottles, and beverage cans.",
-    icon: Wine,
-    count: 32,
-    models: ["Wine Bottle", "Pump Bottle", "Spray Bottle", "Dropper Bottle"],
-    color: "from-purple-500/20 to-pink-500/20",
-  },
-  {
-    id: "pouches",
-    title: "Pouches & Bags",
-    description: "Stand-up pouches, sachet bags, coffee bags, and flexible packaging.",
-    icon: ShoppingBag,
-    count: 28,
-    models: ["Stand-up Pouch", "Flat Pouch", "Sachet", "Coffee Bag"],
-    color: "from-emerald-500/20 to-green-500/20",
-  },
-  {
-    id: "tubes",
-    title: "Tubes & Cylinders",
-    description: "Cosmetic tubes, paper tubes, and cylindrical packaging.",
-    icon: Cylinder,
-    count: 18,
-    models: ["Cosmetic Tube", "Paper Tube", "Lip Balm Tube", "Cream Tube"],
-    color: "from-orange-500/20 to-red-500/20",
-  },
-  {
-    id: "food",
-    title: "Food Packaging",
-    description: "Food trays, takeout containers, cereal boxes, and snack packaging.",
-    icon: Coffee,
-    count: 24,
-    models: ["Food Tray", "Cereal Box", "Snack Box", "Takeout Container"],
-    color: "from-yellow-500/20 to-amber-500/20",
-  },
-  {
-    id: "specialty",
-    title: "Specialty Packaging",
-    description: "Blister packs, gift boxes, hexagon boxes, and unique packaging shapes.",
-    icon: Gift,
-    count: 15,
-    models: ["Gift Box", "Hexagon Box", "Pillow Box", "Window Box"],
-    color: "from-rose-500/20 to-pink-500/20",
-  },
+  "All", "Boxes", "Bottles", "Pouches", "Tubes", "Cans", "Apparel", "Stationery"
 ];
 
-const FEATURED_MODELS = [
-  { name: "Premium Mailer Box", category: "Boxes", downloads: "2.4K", isPro: false },
-  { name: "Wine Bottle with Label", category: "Bottles", downloads: "1.8K", isPro: true },
-  { name: "Stand-up Coffee Pouch", category: "Pouches", downloads: "3.1K", isPro: false },
-  { name: "Luxury Gift Box", category: "Specialty", downloads: "1.5K", isPro: true },
+const EXTENDED_MODELS = [
+  {
+    id: "mailer-box-pro",
+    name: "Premium Mailer Box",
+    category: "Boxes",
+    format: ["GLB", "OBJ", "PDF"],
+    software: ["Ai", "Ps", "3D"],
+    downloads: "2.4K",
+    rating: 4.9,
+    isPro: true,
+    image: "📦",
+    color: "from-orange-500/20 to-red-500/20",
+    tags: ["E-commerce", "Shipping", "Corrugated"],
+    dimensions: "10 x 8 x 4 in"
+  },
+  {
+    id: "wine-bottle-classic",
+    name: "Bordeaux Wine Bottle",
+    category: "Bottles",
+    format: ["GLB", "FBX"],
+    software: ["Blender", "Dimension"],
+    downloads: "1.8K",
+    rating: 4.8,
+    isPro: true,
+    image: "🍷",
+    color: "from-purple-500/20 to-pink-500/20",
+    tags: ["Glass", "Beverage", "Luxury"],
+    dimensions: "750ml"
+  },
+  {
+    id: "standup-pouch",
+    name: "Matte Stand-up Pouch",
+    category: "Pouches",
+    format: ["OBJ", "USDZ"],
+    software: ["Ps", "Ai"],
+    downloads: "3.1K",
+    rating: 4.7,
+    isPro: false,
+    image: "👜",
+    color: "from-emerald-500/20 to-green-500/20",
+    tags: ["Food", "Coffee", "Flexible"],
+    dimensions: "12oz / 340g"
+  },
+  {
+    id: "cosmetic-tube",
+    name: "Soft Touch Cosmetic Tube",
+    category: "Tubes",
+    format: ["GLB", "OBJ"],
+    software: ["Ai", "Ps"],
+    downloads: "950",
+    rating: 4.6,
+    isPro: false,
+    image: "🧴",
+    color: "from-rose-500/20 to-pink-500/20",
+    tags: ["Beauty", "Skincare", "Plastic"],
+    dimensions: "100ml / 3.4oz"
+  },
+  {
+    id: "soda-can",
+    name: "Aluminum Beverage Can",
+    category: "Cans",
+    format: ["GLB", "FBX"],
+    software: ["Blender", "C4D"],
+    downloads: "4.2K",
+    rating: 4.9,
+    isPro: false,
+    image: "🥤",
+    color: "from-blue-500/20 to-cyan-500/20",
+    tags: ["Drink", "Metal", "Sleek"],
+    dimensions: "330ml / 12oz"
+  },
+  {
+    id: "tuck-box",
+    name: "Reverse Tuck End Box",
+    category: "Boxes",
+    format: ["PDF", "SVG", "GLB"],
+    software: ["Ai", "Esko"],
+    downloads: "5.5K",
+    rating: 4.8,
+    isPro: false,
+    image: "🎁",
+    color: "from-indigo-500/20 to-violet-500/20",
+    tags: ["Retail", "Cosmetic", "Folding Carton"],
+    dimensions: "Custom"
+  },
+  {
+    id: "tote-bag",
+    name: "Canvas Tote Bag",
+    category: "Apparel",
+    format: ["OBJ", "CLO3D"],
+    software: ["Ps", "Marvelous"],
+    downloads: "1.2K",
+    rating: 4.5,
+    isPro: true,
+    image: "🎒",
+    color: "from-amber-500/20 to-yellow-500/20",
+    tags: ["Fabric", "Merch", "Eco"],
+    dimensions: "38 x 42 cm"
+  },
+  {
+    id: "notebook",
+    name: "Hardcover Notebook",
+    category: "Stationery",
+    format: ["GLB", "OBJ"],
+    software: ["Ps", "InDesign"],
+    downloads: "800",
+    rating: 4.7,
+    isPro: false,
+    image: "📒",
+    color: "from-slate-500/20 to-gray-500/20",
+    tags: ["Office", "Print", "Branding"],
+    dimensions: "A5"
+  },
 ];
 
 export default function MockupsPage() {
-  return (
-    <div className="min-h-screen pt-24 md:pt-32 pb-16 md:pb-20 bg-background">
-      {/* Background */}
-      <div className="fixed inset-0 -z-10">
-        <div className="absolute top-0 right-0 h-[400px] w-[400px] md:h-[600px] md:w-[600px] rounded-full bg-primary/10 blur-[100px] md:blur-[150px] opacity-20" />
-        <div className="absolute bottom-0 left-0 h-[400px] w-[400px] md:h-[600px] md:w-[600px] rounded-full bg-secondary/10 blur-[100px] md:blur-[150px] opacity-20" />
-      </div>
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState("All");
+  const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
 
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Header */}
-        <section className="text-center mb-12 md:mb-16">
+  const heroModel = MODELS.find((m) => m.id === "packaging-closed") || MODELS[0];
+
+  const filteredModels = useMemo(() => {
+    return EXTENDED_MODELS.filter((model) => {
+      const matchesSearch = model.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
+                            model.tags.some(tag => tag.toLowerCase().includes(searchQuery.toLowerCase()));
+      const matchesCategory = selectedCategory === "All" || model.category === selectedCategory;
+      return matchesSearch && matchesCategory;
+    });
+  }, [searchQuery, selectedCategory]);
+
+  return (
+    <div className="min-h-screen pt-24 md:pt-32 pb-16 bg-background relative overflow-hidden">
+      {/* Dynamic Background */}
+      <div className="fixed inset-0 -z-10 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-primary/5 via-background to-background" />
+      <div className="fixed inset-0 -z-10 bg-grid-white/[0.02] bg-[size:32px_32px]" />
+
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        
+        {/* Interactive Hero Section */}
+        <section className="mb-20 grid lg:grid-cols-2 gap-12 items-center">
           <FadeIn>
-            <Badge className="mb-4 bg-primary/10 text-primary border-none">Mockups</Badge>
-            <h1 className="text-4xl sm:text-5xl md:text-6xl font-bold mb-4 md:mb-6 bg-clip-text text-transparent bg-gradient-to-b from-foreground to-foreground/60">
-              3D Packaging Library
-            </h1>
-            <p className="text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto mb-8 px-4">
-              Browse our collection of high-quality 3D packaging mockups. 
-              Customize dimensions, apply your artwork, and export in minutes.
-            </p>
-            <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <Button size="lg" className="rounded-full h-12 px-8 font-bold">
-                <Search className="mr-2 w-4 h-4" /> Browse All Mockups
-              </Button>
-              <Button size="lg" variant="outline" className="rounded-full h-12 px-8">
-                <Filter className="mr-2 w-4 h-4" /> Filter by Category
-              </Button>
+            <div className="relative z-10">
+              <Badge className="mb-6 bg-primary/10 text-primary border-primary/20 px-3 py-1.5 text-sm uppercase tracking-wide">
+                Professional Resource
+              </Badge>
+              <h1 className="text-5xl md:text-7xl font-bold mb-6 leading-tight tracking-tight">
+                The Ultimate <br />
+                <span className="bg-clip-text text-transparent bg-gradient-to-r from-primary via-purple-500 to-secondary">
+                  3D Mockup Library
+                </span>
+              </h1>
+              <p className="text-xl text-muted-foreground mb-8 text-pretty max-w-lg">
+                Stop using static images. Access interactive, production-ready 3D packaging models that you can customize in the browser.
+              </p>
+              
+              <div className="flex flex-wrap gap-4 mb-10">
+                <Button size="lg" className="rounded-full h-14 px-8 text-lg font-bold shadow-lg shadow-primary/20">
+                  <Zap className="mr-2 w-5 h-5" /> Get Unlimited Access
+                </Button>
+                <Button size="lg" variant="outline" className="rounded-full h-14 px-8 text-lg hover:bg-secondary/10">
+                  View Free Models
+                </Button>
+              </div>
+
+              {/* Quick Tags */}
+              <div className="flex flex-wrap gap-2 text-sm text-muted-foreground items-center">
+                <span>Popular:</span>
+                {["Mailer Boxes", "Cosmetics", "Beverage", "Eco-friendly"].map((tag) => (
+                  <Badge key={tag} variant="secondary" className="bg-secondary/30 hover:bg-secondary/50 cursor-pointer transition-colors border-transparent text-foreground/80">
+                    {tag}
+                  </Badge>
+                ))}
+              </div>
             </div>
           </FadeIn>
-        </section>
 
-        {/* Stats */}
-        <section className="mb-12 md:mb-16">
-          <div className="grid grid-cols-3 gap-4 md:gap-6 max-w-xl mx-auto">
-            <FadeIn delay={0.1}>
-              <div className="p-4 md:p-6 rounded-xl bg-card/5 border border-primary/10 text-center">
-                <div className="text-2xl md:text-3xl font-bold text-primary">162+</div>
-                <div className="text-xs md:text-sm text-muted-foreground">Total Models</div>
-              </div>
-            </FadeIn>
-            <FadeIn delay={0.2}>
-              <div className="p-4 md:p-6 rounded-xl bg-card/5 border border-primary/10 text-center">
-                <div className="text-2xl md:text-3xl font-bold text-primary">6</div>
-                <div className="text-xs md:text-sm text-muted-foreground">Categories</div>
-              </div>
-            </FadeIn>
-            <FadeIn delay={0.3}>
-              <div className="p-4 md:p-6 rounded-xl bg-card/5 border border-primary/10 text-center">
-                <div className="text-2xl md:text-3xl font-bold text-primary">Weekly</div>
-                <div className="text-xs md:text-sm text-muted-foreground">New Releases</div>
-              </div>
-            </FadeIn>
-          </div>
-        </section>
-
-        {/* Categories Grid */}
-        <section className="mb-16 md:mb-24">
-          <FadeIn>
-            <h2 className="text-2xl md:text-3xl font-bold text-center mb-8 md:mb-12">
-              Browse by Category
-            </h2>
-          </FadeIn>
-          <StaggerContainer className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {CATEGORIES.map((category) => (
-              <Card 
-                key={category.id} 
-                className="bg-card/5 border-primary/10 hover:border-primary/30 transition-all group overflow-hidden relative cursor-pointer"
-              >
-                <div className={`absolute inset-0 bg-gradient-to-br ${category.color} opacity-0 group-hover:opacity-100 transition-opacity`} />
-                <CardHeader className="relative z-10">
-                  <div className="flex items-start justify-between mb-4">
-                    <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center group-hover:scale-110 transition-transform">
-                      <category.icon className="w-6 h-6 text-primary" />
-                    </div>
-                    <Badge variant="outline" className="text-xs">
-                      {category.count} models
-                    </Badge>
+          {/* Hero 3D Preview */}
+          <SlideIn direction="left" delay={0.2} className="relative h-[500px] w-full hidden lg:block perspective-1000">
+             <div className="absolute inset-0 bg-gradient-to-tr from-primary/20 via-transparent to-secondary/10 rounded-[3rem] blur-3xl -z-10 animate-pulse-slow" />
+             <div className="w-full h-full rounded-[2.5rem] overflow-hidden border border-white/10 bg-card/10 backdrop-blur-md shadow-2xl relative group">
+                {/* 3D Viewer */}
+                <BabylonViewer
+                  modelUrl={heroModel.path}
+                  className="w-full h-full"
+                  autoRotate
+                  color="#ffffff"
+                />
+                
+                {/* Floating UI Elements over 3D */}
+                <div className="absolute top-6 left-6 right-6 flex justify-between items-start pointer-events-none">
+                  <div className="bg-black/40 backdrop-blur-md text-white px-4 py-2 rounded-full border border-white/10 text-xs font-mono">
+                    OBJ • GLB • USDZ
                   </div>
-                  <CardTitle className="text-xl group-hover:text-primary transition-colors">
-                    {category.title}
-                  </CardTitle>
-                  <CardDescription className="text-sm">
-                    {category.description}
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="relative z-10">
-                  <div className="flex flex-wrap gap-2 mb-4">
-                    {category.models.map((model) => (
-                      <Badge key={model} variant="secondary" className="text-xs bg-background/50">
-                        {model}
-                      </Badge>
-                    ))}
-                  </div>
-                  <Link href={`/studio?category=${category.id}`}>
-                    <Button variant="outline" className="w-full rounded-full group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
-                      View Collection <ArrowRight className="ml-2 w-4 h-4" />
-                    </Button>
-                  </Link>
-                </CardContent>
-              </Card>
-            ))}
-          </StaggerContainer>
-        </section>
-
-        {/* Featured Models */}
-        <section className="mb-16 md:mb-24">
-          <FadeIn>
-            <h2 className="text-2xl md:text-3xl font-bold text-center mb-8 md:mb-12">
-              Popular This Week
-            </h2>
-          </FadeIn>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6">
-            {FEATURED_MODELS.map((model, i) => (
-              <FadeIn key={model.name} delay={i * 0.1}>
-                <div className="p-4 rounded-xl bg-card/5 border border-primary/10 hover:border-primary/20 transition-all group cursor-pointer relative">
-                  {model.isPro && (
-                    <Badge className="absolute top-2 right-2 bg-gradient-to-r from-yellow-500 to-orange-500 text-white border-none text-xs">
-                      PRO
-                    </Badge>
-                  )}
-                  <div className="aspect-square rounded-lg bg-gradient-to-br from-primary/10 to-secondary/10 mb-3 flex items-center justify-center text-3xl group-hover:scale-105 transition-transform">
-                    📦
-                  </div>
-                  <h3 className="font-bold text-sm mb-1 line-clamp-1">{model.name}</h3>
-                  <div className="flex items-center justify-between text-xs text-muted-foreground">
-                    <span>{model.category}</span>
-                    <span>{model.downloads} uses</span>
+                  <div className="bg-black/40 backdrop-blur-md text-white p-2 rounded-full border border-white/10">
+                    <Box className="w-5 h-5" />
                   </div>
                 </div>
-              </FadeIn>
-            ))}
-          </div>
+
+                <div className="absolute bottom-6 left-6 bg-black/40 backdrop-blur-md text-white p-4 rounded-xl border border-white/10 max-w-[200px] pointer-events-none">
+                   <p className="font-bold text-sm mb-1">Interactive Preview</p>
+                   <p className="text-xs text-white/70">Drag to rotate, scroll to zoom. Real-time rendering.</p>
+                </div>
+             </div>
+          </SlideIn>
         </section>
 
-        {/* CTA */}
-        <section className="max-w-3xl mx-auto">
-          <FadeIn>
-            <div className="p-6 md:p-12 rounded-2xl md:rounded-3xl bg-gradient-to-br from-primary/10 to-secondary/10 border border-primary/20 text-center">
-              <h2 className="text-2xl md:text-3xl font-bold mb-3 md:mb-4">
-                Need a Custom Model?
-              </h2>
-              <p className="text-muted-foreground mb-6 md:mb-8 max-w-lg mx-auto">
-                Our team can create bespoke 3D models tailored to your exact packaging specifications.
-              </p>
-              <div className="flex flex-col sm:flex-row gap-4 justify-center">
-                <Link href="/contact">
-                  <Button size="lg" className="w-full sm:w-auto rounded-full h-12 md:h-14 px-8 font-bold">
-                    Request Custom Model
+        {/* Search & Filter Bar */}
+        <div className="sticky top-20 z-40 bg-background/80 backdrop-blur-xl border border-primary/10 rounded-2xl p-4 mb-10 shadow-lg shadow-black/5">
+          <div className="flex flex-col md:flex-row gap-4 justify-between items-center">
+             
+             {/* Categories Scroll */}
+             <div className="flex gap-2 overflow-x-auto w-full md:w-auto pb-2 md:pb-0 scrollbar-hide mask-linear-fade">
+                {CATEGORIES.map(cat => (
+                  <Button
+                    key={cat}
+                    variant={selectedCategory === cat ? "default" : "ghost"}
+                    size="sm"
+                    onClick={() => setSelectedCategory(cat)}
+                    className="rounded-full whitespace-nowrap"
+                  >
+                    {cat}
                   </Button>
-                </Link>
-                <Link href="/studio">
-                  <Button size="lg" variant="outline" className="w-full sm:w-auto rounded-full h-12 md:h-14 px-8">
-                    Open Studio
+                ))}
+             </div>
+
+             {/* Search & Inputs */}
+             <div className="flex gap-3 w-full md:w-auto items-center">
+                <div className="relative w-full md:w-72">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                  <Input 
+                    placeholder="Search models, formats..." 
+                    className="pl-9 h-10 rounded-full bg-secondary/20 border-transparent focus:bg-background transition-all"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                  />
+                </div>
+                
+                <Select defaultValue="popular">
+                  <SelectTrigger className="w-[140px] h-10 rounded-full bg-secondary/20 border-transparent">
+                    <SelectValue placeholder="Sort by" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="popular">Popular</SelectItem>
+                    <SelectItem value="newest">Newest</SelectItem>
+                    <SelectItem value="downloads">Downloads</SelectItem>
+                  </SelectContent>
+                </Select>
+
+                <div className="flex border border-input rounded-full p-1 bg-background hidden sm:flex">
+                  <Button 
+                    variant={viewMode === "grid" ? "secondary" : "ghost"} 
+                    size="icon" 
+                    className="h-8 w-8 rounded-full"
+                    onClick={() => setViewMode("grid")}
+                  >
+                    <LayoutGrid className="w-4 h-4" />
                   </Button>
-                </Link>
-              </div>
-            </div>
-          </FadeIn>
+                  <Button 
+                    variant={viewMode === "list" ? "secondary" : "ghost"} 
+                    size="icon" 
+                    className="h-8 w-8 rounded-full"
+                    onClick={() => setViewMode("list")}
+                  >
+                     <List className="w-4 h-4" />
+                  </Button>
+                </div>
+             </div>
+          </div>
+        </div>
+
+        {/* Results Grid */}
+        
+        {filteredModels.length === 0 ? (
+          <div className="text-center py-20 text-muted-foreground">
+             <Package className="w-16 h-16 mx-auto mb-4 opacity-20" />
+             <p className="text-xl">No models found for {searchQuery}</p>
+             <Button variant="link" onClick={() => {setSearchQuery(""); setSelectedCategory("All");}}>Clear filters</Button>
+          </div>
+        ) : (
+          <StaggerContainer className={cn(
+            "grid gap-6",
+            viewMode === "grid" ? "grid-cols-1 sm:grid-cols-2 lg:grid-cols-4" : "grid-cols-1"
+          )}>
+            {filteredModels.map((model) => (
+              <motion.div layout key={model.id}>
+                {viewMode === "grid" ? (
+                   // Grid Card
+                   <Card className="group relative overflow-hidden border-primary/10 bg-card/5 hover:border-primary/30 transition-all hover:-translate-y-1 h-full cursor-pointer">
+                      <div className="relative aspect-[4/5] overflow-hidden bg-gradient-to-br from-secondary/20 to-secondary/5">
+                        <div className={`absolute inset-0 bg-gradient-to-br ${model.color} opacity-0 group-hover:opacity-100 transition-duration-500`} />
+                        
+                        {/* Fake 3D Object/Image Placeholder - simulating a render */}
+                        <div className="absolute inset-0 flex items-center justify-center text-7xl group-hover:scale-110 transition-transform duration-500 drop-shadow-2xl filter">
+                           {model.image}
+                        </div>
+
+                        {/* Badges */}
+                        <div className="absolute top-3 left-3 flex gap-2">
+                           {model.isPro && (
+                             <Badge className="bg-yellow-500/90 hover:bg-yellow-600 text-white border-none shadow-sm">PRO</Badge>
+                           )}
+                           {!model.isPro && (
+                             <Badge variant="secondary" className="bg-white/20 backdrop-blur-md border-white/20">Free</Badge>
+                           )}
+                        </div>
+
+                        {/* Hover Overlay Actions */}
+                        <div className="absolute inset-0 bg-black/40 backdrop-blur-[2px] opacity-0 group-hover:opacity-100 transition-all flex flex-col items-center justify-center gap-3 translate-y-4 group-hover:translate-y-0">
+                           <Button className="rounded-full font-bold shadow-lg" size="sm">
+                             <Box className="w-4 h-4 mr-2" /> Preview 3D
+                           </Button>
+                           <Button variant="secondary" className="rounded-full bg-white text-black hover:bg-white/90 shadow-lg" size="sm">
+                             <Download className="w-4 h-4 mr-2" /> Download
+                           </Button>
+                        </div>
+                      </div>
+
+                      <div className="p-5">
+                         <div className="flex justify-between items-start mb-2">
+                            <div>
+                               <h3 className="font-bold text-lg leading-tight group-hover:text-primary transition-colors">{model.name}</h3>
+                               <p className="text-xs text-muted-foreground mt-1">{model.category} • {model.dimensions}</p>
+                            </div>
+                            <div className="flex flex-col items-end gap-1">
+                                <div className="flex items-center text-xs font-bold text-amber-500">
+                                  <Star className="w-3 h-3 fill-current mr-1" /> {model.rating}
+                                </div>
+                            </div>
+                         </div>
+                         
+                         <div className="mt-4 flex flex-wrap gap-2 text-[10px] text-muted-foreground uppercase tracking-wider font-medium">
+                            {model.format.map(fmt => (
+                              <span key={fmt} className="border border-primary/20 rounded px-1.5 py-0.5">{fmt}</span>
+                            ))}
+                         </div>
+                      </div>
+                   </Card>
+                ) : (
+                   // List Row
+                   <Card className="flex items-center gap-6 p-4 group hover:bg-secondary/5 transition-colors border-primary/10">
+                      <div className={`w-24 h-24 rounded-lg bg-gradient-to-br ${model.color} flex items-center justify-center text-4xl shrink-0`}>
+                         {model.image}
+                      </div>
+                      <div className="flex-1">
+                         <div className="flex items-center gap-3 mb-1">
+                            <h3 className="font-bold text-lg">{model.name}</h3>
+                            {model.isPro && <Badge className="bg-yellow-500 text-white text-[10px] h-5 px-1.5">PRO</Badge>}
+                         </div>
+                         <p className="text-sm text-muted-foreground mb-2">{model.category} • {model.dimensions}</p>
+                         <div className="flex gap-2">
+                           {model.tags.map(tag => (
+                             <Badge key={tag} variant="outline" className="text-xs font-normal text-muted-foreground">{tag}</Badge>
+                           ))}
+                         </div>
+                      </div>
+                      
+                      {/* Technical Specs */}
+                      <div className="hidden md:flex gap-8 mr-8 text-sm text-muted-foreground">
+                         <div className="flex flex-col items-center">
+                            <FileType className="w-4 h-4 mb-1" />
+                            <span>{model.format.join("/")}</span>
+                         </div>
+                         <div className="flex flex-col items-center">
+                            <Download className="w-4 h-4 mb-1" />
+                            <span>{model.downloads}</span>
+                         </div>
+                         <div className="flex flex-col items-center">
+                            <Layers className="w-4 h-4 mb-1" />
+                            <span>{model.software.length} Apps</span>
+                         </div>
+                      </div>
+
+                      <Button variant="ghost" size="icon" className="shrink-0">
+                         <ArrowRight className="w-5 h-5" />
+                      </Button>
+                   </Card>
+                )}
+              </motion.div>
+            ))}
+          </StaggerContainer>
+        )}
+
+        {/* Categories / Trending Section bottom */}
+        <section className="mt-24 py-12 border-t border-primary/5">
+             <div className="flex justify-between items-center mb-8">
+                <h2 className="text-2xl font-bold">Trending Collections</h2>
+                <Link href="#" className="text-primary hover:underline text-sm font-medium">View All Collections</Link>
+             </div>
+             
+             <div className="grid md:grid-cols-3 gap-6">
+                 {[
+                   { title: "Eco-Friendly Packaging", count: 124, image: "🌿", color: "bg-green-100 dark:bg-green-900/20" },
+                   { title: "Luxury Cosmetics", count: 85, image: "✨", color: "bg-purple-100 dark:bg-purple-900/20" },
+                   { title: "Streetwear Merch", count: 210, image: "🧢", color: "bg-blue-100 dark:bg-blue-900/20" },
+                 ].map((collection) => (
+                   <div key={collection.title} className="flex items-center gap-4 p-4 rounded-xl border border-primary/10 hover:bg-secondary/5 transition-colors cursor-pointer group">
+                      <div className={`w-16 h-16 rounded-lg ${collection.color} flex items-center justify-center text-3xl group-hover:scale-110 transition-transform`}>
+                         {collection.image}
+                      </div>
+                      <div>
+                         <h3 className="font-bold">{collection.title}</h3>
+                         <p className="text-sm text-muted-foreground">{collection.count} Models</p>
+                      </div>
+                      <ArrowRight className="ml-auto w-5 h-5 text-muted-foreground group-hover:text-primary group-hover:translate-x-1 transition-transform" />
+                   </div>
+                 ))}
+             </div>
         </section>
+
       </div>
     </div>
   );
