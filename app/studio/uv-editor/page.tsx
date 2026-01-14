@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef, useCallback, useEffect } from "react";
-import { Stage, Layer, Line, Rect, Circle, Text, Image as KonvaImage, Transformer } from "react-konva";
+import { Stage, Layer, Line, Rect, Circle, Text, Image as KonvaImage, Transformer, Group } from "react-konva";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
@@ -129,6 +129,7 @@ export default function UVEditorPage() {
   }, []);
 
   // Load UV when model changes
+  // Load UV when model changes
   useEffect(() => {
     setUvBackgroundImage(null); // Reset when model changes
     loadUVWireframe();
@@ -137,14 +138,15 @@ export default function UVEditorPage() {
   // Generate texture from canvas (excluding UV background)
   const generateTexture = useCallback(() => {
     if (stageRef.current && bgLayerRef.current) {
-      // Hide UV guide before exporting texture
-      bgLayerRef.current.hide();
+      // Find and hide ONLY the wireframe parts, keep the solid white background
+      const wireframeNodes = bgLayerRef.current.find('.uv-wireframe');
+      wireframeNodes.forEach(node => node.hide());
       
       const dataUrl = stageRef.current.toDataURL({ pixelRatio: 2 });
       setTextureDataUrl(dataUrl);
       
       // Show UV guide again
-      bgLayerRef.current.show();
+      wireframeNodes.forEach(node => node.show());
     }
   }, []);
 
@@ -606,20 +608,31 @@ export default function UVEditorPage() {
               style={{ cursor: tool === "select" ? "default" : "crosshair" }}
             >
               <Layer ref={bgLayerRef}>
-                {/* UV Background Image (from 3D model) */}
+                {/* 1. Solid Base Color (Always exported to prevent transparency) */}
+                <Rect
+                  x={0}
+                  y={0}
+                  width={canvasSize.width}
+                  height={canvasSize.height}
+                  fill="#ffffff"
+                  listening={false}
+                />
+
+                {/* 2. UV Wireframe / Grid (Hidden during export) */}
                 {uvBackgroundImage ? (
                   <KonvaImage
+                    name="uv-wireframe" // Tag for easy finding/hiding
                     image={uvBackgroundImage}
                     x={0}
                     y={0}
                     width={canvasSize.width}
                     height={canvasSize.height}
                     listening={false}
-                    opacity={0.5} // Make UV guide slightly transparent
+                    opacity={0.5} 
                   />
                 ) : (
-                  <>
-                    {/* Fallback Grid if no UV available */}
+                  <Group name="uv-wireframe">
+                    {/* Fallback Grid */}
                     {Array.from({ length: 17 }).map((_, i) => (
                       <Line
                         key={`grid-h-${i}`}
@@ -647,7 +660,7 @@ export default function UVEditorPage() {
                         offsetX={60}
                       />
                     )}
-                  </>
+                  </Group>
                 )}
               </Layer>
 
