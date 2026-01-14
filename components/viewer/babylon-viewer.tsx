@@ -23,6 +23,7 @@ interface BabylonViewerProps {
   manualTrigger?: boolean;
   poster?: string;
   pluginExtension?: string;
+  textureUrl?: string; // External texture URL (e.g., from UV Editor canvas)
   onEvents?: (
     event: "layer-added" | "layer-removed" | "layer-selected" | "mesh-selected",
     payload?: any,
@@ -111,6 +112,7 @@ export const BabylonViewer = forwardRef<BabylonViewerRef, BabylonViewerProps>(
       autoRotate = true,
       color,
       poster,
+      textureUrl,
       onEvents,
     },
     ref,
@@ -1603,6 +1605,37 @@ export const BabylonViewer = forwardRef<BabylonViewerRef, BabylonViewerProps>(
       refreshUvEditorBackground,
       updateTexture,
     ]);
+
+    // Effect: Apply external textureUrl (from UV Editor) to model
+    useEffect(() => {
+      if (!textureUrl || !mainMeshRef.current || !babylonRef.current || !sceneRef.current) return;
+
+      const BABYLON = babylonRef.current;
+
+      // Find target mesh with material
+      const findTargetMesh = (root: BABYLON.AbstractMesh): BABYLON.AbstractMesh | null => {
+        if (root.material) return root;
+        const children = root.getChildMeshes(false);
+        for (const child of children) {
+          if (child.material) return child;
+        }
+        return null;
+      };
+
+      const targetMesh = findTargetMesh(mainMeshRef.current);
+      if (!targetMesh || !targetMesh.material) return;
+
+      // Create texture from data URL
+      const texture = new BABYLON.Texture(textureUrl, sceneRef.current, false, true);
+      texture.hasAlpha = true;
+
+      const mat = targetMesh.material as BABYLON.PBRMaterial | BABYLON.StandardMaterial;
+      if (mat instanceof BABYLON.PBRMaterial) {
+        mat.albedoTexture = texture;
+      } else if (mat instanceof BABYLON.StandardMaterial) {
+        mat.diffuseTexture = texture;
+      }
+    }, [textureUrl]);
 
     if (error) {
       return (
