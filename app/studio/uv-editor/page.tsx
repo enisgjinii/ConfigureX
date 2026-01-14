@@ -79,6 +79,7 @@ export default function UVEditorPage() {
   // State
   const [tool, setTool] = useState<Tool>("pen");
   const [color, setColor] = useState("#000000");
+  const [fillColor, setFillColor] = useState("transparent");
   const [strokeWidth, setStrokeWidth] = useState(4);
   const [elements, setElements] = useState<DrawElement[]>([]);
   const [history, setHistory] = useState<DrawElement[][]>([[]]);
@@ -98,6 +99,7 @@ export default function UVEditorPage() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const viewerRef = useRef<BabylonViewerRef>(null);
+  const transformerRef = useRef<Konva.Transformer>(null);
   
   const [canvasSize, setCanvasSize] = useState({ width: 512, height: 512 });
 
@@ -134,6 +136,20 @@ export default function UVEditorPage() {
     setUvBackgroundImage(null); // Reset when model changes
     loadUVWireframe();
   }, [selectedModel, loadUVWireframe]);
+
+  // Handle Selection & Transformer
+  useEffect(() => {
+    if (selectedId && transformerRef.current && layerRef.current) {
+      const node = layerRef.current.findOne('#' + selectedId);
+      if (node) {
+        transformerRef.current.nodes([node]);
+        transformerRef.current.getLayer()?.batchDraw();
+      }
+    } else if (transformerRef.current) {
+      transformerRef.current.nodes([]);
+      transformerRef.current.getLayer()?.batchDraw();
+    }
+  }, [selectedId]);
 
   // Generate texture from canvas (excluding UV background)
   const generateTexture = useCallback(() => {
@@ -211,7 +227,7 @@ export default function UVEditorPage() {
         height: 0,
         stroke: color,
         strokeWidth,
-        fill: "transparent",
+        fill: fillColor,
       };
       setElements([...elements, newElement]);
     } else if (tool === "circle") {
@@ -223,7 +239,7 @@ export default function UVEditorPage() {
         radius: 0,
         stroke: color,
         strokeWidth,
-        fill: "transparent",
+        fill: fillColor,
       };
       setElements([...elements, newElement]);
     } else if (tool === "text" && textInput) {
@@ -410,6 +426,24 @@ export default function UVEditorPage() {
           </SelectContent>
         </Select>
 
+        {/* Resolution Selector */}
+        <Select 
+          value={canvasSize.width.toString()} 
+          onValueChange={(val) => {
+            const size = parseInt(val);
+            setCanvasSize({ width: size, height: size });
+          }}
+        >
+          <SelectTrigger className="w-[100px] h-9 ml-2">
+            <SelectValue placeholder="Res" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="512">512px</SelectItem>
+            <SelectItem value="1024">1K (1024)</SelectItem>
+            <SelectItem value="2048">2K (2048)</SelectItem>
+          </SelectContent>
+        </Select>
+
         <div className="flex gap-2">
           <Button variant="outline" size="sm" onClick={exportCanvas}>
             <Download className="w-4 h-4 mr-2" /> Export
@@ -470,19 +504,51 @@ export default function UVEditorPage() {
 
         <div className="h-8 w-px bg-border mx-2" />
 
-        {/* Color Picker */}
-        <div className="flex gap-1">
-          {COLORS.map((c) => (
-            <button
-              key={c}
-              onClick={() => setColor(c)}
-              className={cn(
-                "w-7 h-7 rounded-md border-2 transition-all",
-                color === c ? "border-primary scale-110" : "border-transparent hover:scale-105"
-              )}
-              style={{ backgroundColor: c }}
-            />
-          ))}
+        {/* Stroke Color */}
+        <div className="flex flex-col gap-1">
+           <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-bold">Stroke</span>
+           <div className="flex gap-1">
+             {COLORS.slice(0, 5).map((c) => (
+               <button
+                 key={`stroke-${c}`}
+                 onClick={() => setColor(c)}
+                 className={cn(
+                   "w-6 h-6 rounded-md border-2 transition-all",
+                   color === c ? "border-primary scale-110" : "border-transparent hover:scale-105"
+                 )}
+                 style={{ backgroundColor: c }}
+               />
+             ))}
+           </div>
+        </div>
+
+        <div className="h-8 w-px bg-border mx-2" />
+
+        {/* Fill Color */}
+        <div className="flex flex-col gap-1">
+           <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-bold">Fill</span>
+           <div className="flex gap-1">
+             <button
+                 onClick={() => setFillColor("transparent")}
+                 className={cn(
+                   "w-6 h-6 rounded-md border-2 transition-all bg-white relative overflow-hidden",
+                   fillColor === "transparent" ? "border-primary scale-110" : "border-transparent hover:scale-105"
+                 )}
+             >
+                <div className="absolute inset-0 border-t border-red-500 rotate-45 transform origin-top-left w-[140%]" />
+             </button>
+             {COLORS.slice(0, 4).map((c) => (
+               <button
+                 key={`fill-${c}`}
+                 onClick={() => setFillColor(c)}
+                 className={cn(
+                   "w-6 h-6 rounded-md border-2 transition-all",
+                   fillColor === c ? "border-primary scale-110" : "border-transparent hover:scale-105"
+                 )}
+                 style={{ backgroundColor: c }}
+               />
+             ))}
+           </div>
         </div>
 
         <div className="h-8 w-px bg-border mx-2" />
@@ -743,6 +809,18 @@ export default function UVEditorPage() {
                   }
                   return null;
                 })}
+                
+                {/* Transformer for Selection */}
+                <Transformer
+                  ref={transformerRef}
+                  boundBoxFunc={(oldBox, newBox) => {
+                    // limit resize
+                    if (newBox.width < 5 || newBox.height < 5) {
+                      return oldBox;
+                    }
+                    return newBox;
+                  }}
+                />
               </Layer>
             </Stage>
           </div>
