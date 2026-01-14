@@ -86,15 +86,25 @@ const ALL_INTEGRATIONS = [
 
 const CATEGORIES = ["All", "E-commerce", "Frameworks", "CMS", "Automation", "Payments", "CRM", "Design"];
 
+import { useEffect, useState } from "react";
+
+// ... existing imports
+
 export default function IntegrationsPage() {
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
   return (
     <div className="min-h-screen pt-24 md:pt-32 pb-16 md:pb-20 bg-background relative overflow-hidden">
       {/* Background with animated particles */}
       <div className="fixed inset-0 -z-10">
         <div className="absolute top-0 right-0 h-[600px] w-[600px] rounded-full bg-primary/10 blur-[150px] opacity-20" />
         <div className="absolute bottom-0 left-0 h-[600px] w-[600px] rounded-full bg-secondary/10 blur-[150px] opacity-20" />
-        {/* Animated dots */}
-        {[...Array(30)].map((_, i) => (
+        {/* Animated dots - Client Only */}
+        {mounted && [...Array(30)].map((_, i) => (
           <motion.div
             key={i}
             className="absolute rounded-full bg-primary/20"
