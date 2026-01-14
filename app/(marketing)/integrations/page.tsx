@@ -53,7 +53,7 @@ const CATEGORIES = ["All", "E-commerce", "Frameworks", "CMS", "Automation", "Pay
 
 export default function IntegrationsPage() {
   return (
-    <div className="min-h-screen pt-32 pb-20 px-4 bg-background relative">
+    <div className="min-h-screen pt-24 md:pt-32 pb-16 md:pb-20 bg-background">
       {/* Background */}
       <div className="fixed inset-0 -z-10">
         <div className="absolute top-0 right-0 h-[600px] w-[600px] rounded-full bg-primary/10 blur-[150px] opacity-20" />
@@ -191,14 +191,18 @@ export default function IntegrationsPage() {
                     </Link>
                   </div>
                 </div>
-                <div className="bg-background/50 rounded-xl p-6 font-mono text-sm border border-primary/10">
-                  <div className="text-muted-foreground mb-2">// Quick example</div>
-                  <div className="text-primary">const</div> configurex = <span className="text-green-500">new</span> ConfigureX({"{"}<br />
-                  &nbsp;&nbsp;apiKey: <span className="text-yellow-500">'your_api_key'</span><br />
-                  {"}"});<br /><br />
-                  <span className="text-muted-foreground">// Create a mockup</span><br />
-                  <span className="text-primary">const</span> mockup = <span className="text-green-500">await</span> configurex<br />
-                  &nbsp;&nbsp;.create({"{"} template: <span className="text-yellow-500">'box'</span> {"}"});
+                <div className="bg-background/50 rounded-xl p-6 font-mono text-sm border border-primary/10 overflow-x-auto">
+                  <pre className="text-xs md:text-sm">
+                    <code>
+                      <span className="text-muted-foreground">{"// Quick example"}</span>{"\n"}
+                      <span className="text-primary">const</span> configurex = <span className="text-green-500">new</span> ConfigureX({"{"}){"\n"}
+                      {"  "}apiKey: <span className="text-yellow-500">{'"your_api_key"'}</span>{"\n"}
+                      {"}"});{"\n\n"}
+                      <span className="text-muted-foreground">{"// Create a mockup"}</span>{"\n"}
+                      <span className="text-primary">const</span> mockup = <span className="text-green-500">await</span> configurex{"\n"}
+                      {"  "}.create({"{"} template: <span className="text-yellow-500">{'"box"'}</span> {"}"});
+                    </code>
+                  </pre>
                 </div>
               </div>
             </div>
@@ -208,9 +212,9 @@ export default function IntegrationsPage() {
         {/* CTA */}
         <section className="text-center">
           <FadeIn>
-            <h2 className="text-3xl font-bold mb-4">Don't See Your Platform?</h2>
+            <h2 className="text-3xl font-bold mb-4">Don&apos;t See Your Platform?</h2>
             <p className="text-muted-foreground mb-6 max-w-lg mx-auto">
-              We're constantly adding new integrations. Let us know what you need.
+              We&apos;re constantly adding new integrations. Let us know what you need.
             </p>
             <Link href="/contact">
               <Button size="lg" variant="outline" className="rounded-full">

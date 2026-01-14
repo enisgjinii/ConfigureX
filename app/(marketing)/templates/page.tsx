@@ -57,7 +57,7 @@ const CATEGORIES = ["All", "Standard", "Premium", "Gift", "Retail", "E-commerce"
 
 export default function TemplatesPage() {
   return (
-    <div className="min-h-screen pt-32 pb-20 px-4 bg-background relative">
+    <div className="min-h-screen pt-24 md:pt-32 pb-16 md:pb-20 bg-background">
       {/* Background */}
       <div className="fixed inset-0 -z-10">
         <div className="absolute top-0 right-0 h-[600px] w-[600px] rounded-full bg-primary/10 blur-[150px] opacity-20" />

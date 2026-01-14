@@ -74,7 +74,7 @@ const CONTACT_OPTIONS = [
 
 export default function HelpPage() {
   return (
-    <div className="min-h-screen pt-32 pb-20 px-4 bg-background relative">
+    <div className="min-h-screen pt-24 md:pt-32 pb-16 md:pb-20 bg-background">
       {/* Background */}
       <div className="fixed inset-0 -z-10">
         <div className="absolute top-0 left-1/2 -translate-x-1/2 h-[600px] w-[800px] rounded-full bg-primary/5 blur-[150px]" />
