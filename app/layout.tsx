@@ -1,6 +1,7 @@
 import type React from "react";
 import { MicrosoftClarity } from "@/components/analytics/microsoft-clarity";
 import { MixpanelAnalytics } from "@/components/analytics/mixpanel";
+import { VisitorTracker } from "@/components/analytics/visitor-tracker";
 import type { Metadata, Viewport } from "next";
 import { Outfit } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
@@ -173,6 +174,7 @@ export default function RootLayout({
         >
           <AuthProvider>{children}</AuthProvider>
           <Toaster />
+          <VisitorTracker />
           <MicrosoftClarity />
           <MixpanelAnalytics />
           <Analytics />

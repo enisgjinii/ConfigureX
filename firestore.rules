@@ -146,6 +146,14 @@ service cloud.firestore {
       allow update, delete: if isAdmin();
     }
     
+    // Visitor tracking - stores anonymous visitor data
+    match /visitors/{visitorId} {
+      allow read: if isAdmin();
+      // Public can create/update visitor entries (tracking)
+      allow create, update: if true;
+      allow delete: if isAdmin();
+    }
+    
     // Projects/Clients for completeness from previous rules
     match /projects/{projectId} {
       allow read: if isOwner(resource.data.userId) || isAdmin();
