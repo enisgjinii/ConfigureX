@@ -19,13 +19,16 @@ export function generateCSRFToken(userId: string): string {
  */
 export async function storeCSRFToken(userId: string, token: string): Promise<void> {
   try {
+    console.log('[storeCSRFToken] Storing token for user:', userId);
     const db = await getFirestoreAdmin();
+    console.log('[storeCSRFToken] Got Firestore admin instance');
     await db.collection('twoFactorAuth').doc(userId).set({
       csrfToken: token,
       csrfCreatedAt: Date.now()
     }, { merge: true });
+    console.log('[storeCSRFToken] Successfully stored token');
   } catch (error) {
-    console.error('Error storing CSRF token:', error);
+    console.error('[storeCSRFToken] Error storing CSRF token:', error);
     throw error;
   }
 }
@@ -35,9 +38,13 @@ export async function storeCSRFToken(userId: string, token: string): Promise<voi
  */
 export async function validateCSRFToken(userId: string, token: string): Promise<boolean> {
   try {
+    console.log('[validateCSRFToken] Validating token for user:', userId);
     const db = await getFirestoreAdmin();
     const userDoc = await db.collection('twoFactorAuth').doc(userId).get();
     const data = userDoc.data();
+    
+    console.log('[validateCSRFToken] Document exists:', userDoc.exists);
+    console.log('[validateCSRFToken] Has csrfToken:', !!data?.csrfToken);
     
     if (!data?.csrfToken) {
       console.error('No CSRF token found for user:', userId);

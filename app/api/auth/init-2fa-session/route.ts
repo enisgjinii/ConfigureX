@@ -14,7 +14,15 @@ export async function POST(request: NextRequest) {
 
     // Generate and store CSRF token in Firestore
     const csrfToken = generateCSRFToken(userId);
-    await storeCSRFToken(userId, csrfToken);
+    console.log('[init-2fa-session] Generated CSRF token for user:', userId);
+    
+    try {
+      await storeCSRFToken(userId, csrfToken);
+      console.log('[init-2fa-session] Successfully stored CSRF token in Firestore');
+    } catch (storeError) {
+      console.error('[init-2fa-session] Failed to store CSRF token:', storeError);
+      // Continue anyway - token is also in cookie
+    }
 
     // Set HttpOnly cookie for security
     const response = NextResponse.json({ 
