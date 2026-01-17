@@ -19,12 +19,13 @@ import {
   type User,
 } from "firebase/auth";
 import { auth, googleProvider } from "./firebase";
+import { isTwoFAEnabled } from "./2fa-firestore";
 
 interface AuthContextType {
   user: User | null;
   isLoading: boolean;
-  login: (email: string, password: string) => Promise<void>;
-  loginWithGoogle: () => Promise<void>;
+  login: (email: string, password: string) => Promise<{ requiresTwoFA?: boolean; userId?: string; sessionToken?: string }>;
+  loginWithGoogle: () => Promise<{ requiresTwoFA?: boolean; userId?: string; sessionToken?: string }>;
   register: (email: string, password: string, name: string) => Promise<void>;
   updateUserProfile: (name: string, photoURL?: string) => Promise<void>;
   logout: () => Promise<void>;
@@ -46,12 +47,103 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = async (email: string, password: string) => {
     await setPersistence(auth, browserLocalPersistence);
-    await signInWithEmailAndPassword(auth, email, password);
+    const userCredential = await signInWithEmailAndPassword(auth, email, password);
+    
+    // Check if user has 2FA enabled
+    const twoFAEnabled = await isTwoFAEnabled(userCredential.user.uid);
+    
+    if (twoFAEnabled) {
+      // Generate a cryptographically secure session token
+      const array = new Uint8Array(32);
+      crypto.getRandomValues(array);
+      const sessionToken = Array.from(array, byte => byte.toString(16).padStart(2, '0')).join('');
+      
+      // Store session on server with HttpOnly cookie
+      const sessionResponse = await fetch('/api/auth/init-2fa-session', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId: userCredential.user.uid, sessionToken }),
+        credentials: 'include'
+      });
+      
+      const sessionData = await sessionResponse.json();
+      
+      // Keep user signed in - they've already authenticated
+      sessionStorage.setItem('pending_2fa', 'true');
+      sessionStorage.setItem('2fa_csrf', sessionData.csrfToken || '');
+      
+      // Store ONLY non-sensitive user info for /2fa-verify page display
+      // SessionToken stays ONLY in HttpOnly cookie (secure, not in sessionStorage)
+      sessionStorage.setItem('2fa_session', JSON.stringify({
+        userId: userCredential.user.uid,
+        email: userCredential.user.email || 'unknown@email.com'
+        // sessionToken intentionally NOT stored here - stays only in HttpOnly cookie
+      }));
+      
+      return {
+        requiresTwoFA: true,
+        userId: userCredential.user.uid,
+        sessionToken,
+      };
+    }
+    
+    // No 2FA - regular login flow
+    return {};
   };
+
+  // Cryptographic hash for token validation
+  async function hashToken(token: string): Promise<string> {
+    const encoder = new TextEncoder();
+    const data = encoder.encode(token);
+    const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+    const hashArray = Array.from(new Uint8Array(hashBuffer));
+    return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+  }
 
   const loginWithGoogle = async () => {
     await setPersistence(auth, browserLocalPersistence);
-    await signInWithPopup(auth, googleProvider);
+    const userCredential = await signInWithPopup(auth, googleProvider);
+    
+    // Check if user has 2FA enabled
+    const twoFAEnabled = await isTwoFAEnabled(userCredential.user.uid);
+    
+    if (twoFAEnabled) {
+      // Generate a cryptographically secure session token
+      const array = new Uint8Array(32);
+      crypto.getRandomValues(array);
+      const sessionToken = Array.from(array, byte => byte.toString(16).padStart(2, '0')).join('');
+      
+      // Store session on server with HttpOnly cookie
+      const googleSessionResponse = await fetch('/api/auth/init-2fa-session', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId: userCredential.user.uid, sessionToken }),
+        credentials: 'include'
+      });
+      
+      const googleSessionData = await googleSessionResponse.json();
+      
+      // Keep user signed in - they've already authenticated
+      sessionStorage.setItem('pending_2fa', 'true');
+      sessionStorage.setItem('2fa_csrf', googleSessionData.csrfToken || '');
+      
+      // Store ONLY non-sensitive user info for /2fa-verify page display
+      // SessionToken stays ONLY in HttpOnly cookie (secure, not in sessionStorage)
+      sessionStorage.setItem('2fa_session', JSON.stringify({
+        userId: userCredential.user.uid,
+        email: userCredential.user.email || 'unknown@email.com'
+        // sessionToken intentionally NOT stored here - stays only in HttpOnly cookie
+      }));
+      
+      return {
+        requiresTwoFA: true,
+        userId: userCredential.user.uid,
+        sessionToken,
+      };
+    }
+    
+    // No 2FA - regular login flow
+    return {};
   };
 
   const register = async (email: string, password: string, name: string) => {

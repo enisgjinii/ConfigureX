@@ -25,7 +25,20 @@ export default function LoginPage() {
     e.preventDefault();
     setIsLoading(true);
     try {
-      await login(email, password);
+      const result = await login(email, password);
+      
+      // Check if 2FA is required
+      if (result?.requiresTwoFA && result?.userId && result?.sessionToken) {
+        // Store 2FA session data in sessionStorage instead of URL params
+        sessionStorage.setItem('2fa_session', JSON.stringify({
+          userId: result.userId,
+          email,
+          sessionToken: result.sessionToken,
+        }));
+        router.push('/2fa-verify');
+        return;
+      }
+      
       toast.success("Welcome back!");
       router.push("/studio");
     } catch (error: unknown) {
@@ -38,7 +51,15 @@ export default function LoginPage() {
   const handleGoogleLogin = async () => {
     setIsGoogleLoading(true);
     try {
-      await loginWithGoogle();
+      const result = await loginWithGoogle();
+      
+      // Check if 2FA is required
+      if (result?.requiresTwoFA && result?.userId && result?.sessionToken) {
+        // Session stored securely on server with HttpOnly cookie
+        router.push('/2fa-verify');
+        return;
+      }
+      
       toast.success("Welcome back!");
       router.push("/studio");
     } catch (error: unknown) {

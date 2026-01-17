@@ -177,6 +177,12 @@ service cloud.firestore {
        }
     }
 
+    // Two-Factor Authentication data - users can only access their own
+    match /twoFactorAuth/{userId} {
+      allow read: if isOwner(userId);
+      allow write: if isOwner(userId);
+    }
+
     // Default deny
     match /{document=**} {
       allow read, write: if false;

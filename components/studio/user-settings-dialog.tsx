@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { useAuth } from "@/lib/auth-context";
 import { useTheme } from "next-themes";
 import { useRouter } from "next/navigation";
+import { TwoFASettings } from "@/components/auth/2fa-settings";
 import {
   useSubscription,
   TIER_INFO,
@@ -286,6 +287,11 @@ export function UserSettingsDialog({
                         className="h-9 text-sm"
                       />
                     </div>
+                  </div>
+
+                  {/* Two-Factor Authentication */}
+                  <div className="border-t border-border pt-4">
+                    <TwoFASettings />
                   </div>
                 </div>
 
