@@ -45,12 +45,39 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => unsubscribe();
   }, []);
 
+  const checkTwoFAEnabled = async (user: User): Promise<boolean> => {
+    try {
+      const idToken = await user.getIdToken(true);
+      const response = await fetch('/api/auth/2fa-status', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${idToken}`,
+        },
+        credentials: 'include',
+      });
+
+      if (!response.ok) {
+        throw new Error('2FA status check failed');
+      }
+
+      const data = await response.json();
+      return data?.enabled === true;
+    } catch (error) {
+      console.error('Server 2FA status check failed, falling back to client check:', error);
+      return false;
+    }
+  };
+
   const login = async (email: string, password: string) => {
     await setPersistence(auth, browserLocalPersistence);
     const userCredential = await signInWithEmailAndPassword(auth, email, password);
     
     // Check if user has 2FA enabled
-    const twoFAEnabled = await isTwoFAEnabled(userCredential.user.uid);
+    let twoFAEnabled = await checkTwoFAEnabled(userCredential.user);
+    if (!twoFAEnabled) {
+      twoFAEnabled = await isTwoFAEnabled(userCredential.user.uid);
+    }
     
     if (twoFAEnabled) {
       // Generate a cryptographically secure session token
@@ -122,7 +149,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     
     // Check if user has 2FA enabled
-    const twoFAEnabled = await isTwoFAEnabled(userCredential.user.uid);
+    let twoFAEnabled = await checkTwoFAEnabled(userCredential.user);
+    if (!twoFAEnabled) {
+      twoFAEnabled = await isTwoFAEnabled(userCredential.user.uid);
+    }
     
     if (twoFAEnabled) {
       // Generate a cryptographically secure session token
@@ -187,6 +217,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const logout = async () => {
+    // Call logout API to clear 2FA cookies on server
+    try {
+      await fetch('/api/auth/logout', {
+        method: 'POST',
+        credentials: 'include',
+      });
+    } catch (error) {
+      console.error('Failed to clear server-side cookies:', error);
+      // Continue with client-side logout anyway
+    }
+    
+    // Clear sessionStorage
+    sessionStorage.removeItem('pending_2fa');
+    sessionStorage.removeItem('2fa_csrf');
+    sessionStorage.removeItem('2fa_session');
+    
+    // Sign out from Firebase
     await signOut(auth);
   };
 

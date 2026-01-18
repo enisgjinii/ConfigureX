@@ -90,17 +90,25 @@ export default function TwoFAVerificationPage() {
       }
 
       // Verification successful - complete the login
-      await fetch('/api/auth/complete-2fa-login', {
+      const completeResponse = await fetch('/api/auth/complete-2fa-login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
         body: JSON.stringify({
           userId,
           sessionToken,
         }),
       });
 
+      if (!completeResponse.ok) {
+        const errorData = await completeResponse.json().catch(() => ({}));
+        toast.error(errorData.error || 'Failed to complete login');
+        return;
+      }
+
       toast.success('Welcome back!');
-      router.push(redirect);
+      // Force navigation to ensure new cookies are applied
+      window.location.href = redirect;
     } catch (error) {
       console.error('Verification error:', error);
       toast.error('Verification failed. Please try again.');
@@ -196,7 +204,7 @@ export default function TwoFAVerificationPage() {
                 type="text"
                 placeholder={useBackupCode ? '1234-5678' : '000000'}
                 value={code}
-                onChange={(e) => setCode(e.target.value)}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setCode(e.target.value)}
                 className="mt-2 text-center text-2xl tracking-widest font-mono"
                 disabled={isLoading}
                 maxLength={useBackupCode ? 9 : 6}

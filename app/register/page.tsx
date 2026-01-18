@@ -1,7 +1,7 @@
 "use client";
 
 import type React from "react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -22,7 +22,7 @@ const PLANS = [
 
 export default function RegisterPage() {
   const router = useRouter();
-  const { register, loginWithGoogle } = useAuth();
+  const { register, loginWithGoogle, user, isLoading: authLoading } = useAuth();
   const [formData, setFormData] = useState({
     name: "",
     email: "",
@@ -32,6 +32,19 @@ export default function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
+
+  // Redirect if already logged in (and 2FA not pending)
+  useEffect(() => {
+    if (!authLoading && user && !isLoading && !isGoogleLoading) {
+      // Check if 2FA is pending
+      const pending2FA = sessionStorage.getItem('pending_2fa') === 'true';
+      
+      // Don't redirect if 2FA is pending
+      if (!pending2FA) {
+        router.push("/studio");
+      }
+    }
+  }, [user, authLoading, router, isLoading, isGoogleLoading]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

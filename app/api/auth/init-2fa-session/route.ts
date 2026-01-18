@@ -47,6 +47,15 @@ export async function POST(request: NextRequest) {
       path: '/'
     });
 
+    // Mark 2FA as pending to prevent bypass of protected routes
+    response.cookies.set('pending_2fa', 'true', {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'strict',
+      maxAge: 15 * 60, // 15 minutes
+      path: '/'
+    });
+
     return response;
   } catch (error) {
     console.error('Error initializing 2FA session:', error);

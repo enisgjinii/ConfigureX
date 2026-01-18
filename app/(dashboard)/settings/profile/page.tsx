@@ -40,7 +40,6 @@ import {
   getTierColorClass,
 } from "@/lib/subscription";
 import { updateProfile } from "firebase/auth";
-import { TwoFASettings } from "@/components/auth/2fa-settings";
 
 export default function ProfilePage() {
   const { user, updateUserProfile } = useAuth();
@@ -413,9 +412,6 @@ export default function ProfilePage() {
           </div>
         </CardContent>
       </Card>
-
-      {/* Two-Factor Authentication */}
-      <TwoFASettings />
 
       {/* Actions */}
       <div className="flex justify-end gap-3">

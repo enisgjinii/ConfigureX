@@ -41,7 +41,6 @@ const settingsNav = [
     href: "/settings/security",
     icon: Shield,
     description: "Password and authentication",
-    badge: "Soon",
   },
   {
     title: "Notifications",
