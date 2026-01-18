@@ -166,7 +166,7 @@ service cloud.firestore {
     }
 
     match /clients/{clientId} {
-       allow read: if isAuthenticated();
+       allow read: if isOwner(resource.data.userId) || isAdmin();
        allow create: if isAuthenticated();
        allow update, delete: if isOwner(resource.data.userId) || isAdmin();
        
