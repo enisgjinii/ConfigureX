@@ -113,7 +113,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           userId: userCredential.user.uid,
           email: userCredential.user.email,
           displayName: userCredential.user.displayName,
-          subscriptionPlan: subscriptionPlan || 'basic'
+          subscriptionPlan: subscriptionPlan // No default - only create if plan is provided
         }),
         credentials: 'include'
       });

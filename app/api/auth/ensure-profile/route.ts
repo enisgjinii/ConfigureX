@@ -25,14 +25,14 @@ export async function POST(request: NextRequest) {
       .limit(1)
       .get();
 
-    if (clientsSnapshot.empty) {
-      // Create client record with selected plan (defaults to basic if not provided)
+    if (clientsSnapshot.empty && subscriptionPlan) {
+      // Create client record only if a plan is provided
       const clientRef = db.collection('clients').doc();
       await clientRef.set({
         userId,
         name: displayName || email.split('@')[0],
         email,
-        subscriptionPlan: subscriptionPlan || 'basic',
+        subscriptionPlan,
         status: 'active',
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
@@ -50,7 +50,8 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({
       success: true,
       created: false,
-      clientId: clientsSnapshot.docs[0].id
+      clientId: clientsSnapshot.docs[0]?.id || null,
+      needsPlan: clientsSnapshot.empty && !subscriptionPlan
     });
 
   } catch (error) {

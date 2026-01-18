@@ -27,7 +27,7 @@ export default function RegisterPage() {
     name: "",
     email: "",
     password: "",
-    plan: "basic",
+    plan: "",
   });
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
