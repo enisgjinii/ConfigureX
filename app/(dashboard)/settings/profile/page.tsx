@@ -31,7 +31,17 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
-import { doc, updateDoc, getDoc, Timestamp } from "firebase/firestore";
+import {
+  collection,
+  doc,
+  updateDoc,
+  getDocs,
+  query,
+  where,
+  limit,
+  setDoc,
+  Timestamp,
+} from "firebase/firestore";
 import { db } from "@/lib/firestore";
 import { getStorage, ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import {
@@ -57,19 +67,31 @@ export default function ProfilePage() {
   const [website, setWebsite] = useState("");
   const [avatarUrl, setAvatarUrl] = useState("");
   const [joinedDate, setJoinedDate] = useState<Date | null>(null);
+  const [clientDocId, setClientDocId] = useState<string | null>(null);
 
   const loadUserProfile = useCallback(async () => {
     if (!user) return;
 
     try {
-      const userDoc = await getDoc(doc(db, "users", user.uid));
-      if (userDoc.exists()) {
-        const data = userDoc.data();
+      const clientQuery = query(
+        collection(db, "clients"),
+        where("userId", "==", user.uid),
+        limit(1)
+      );
+      const clientSnap = await getDocs(clientQuery);
+
+      if (!clientSnap.empty) {
+        const clientDoc = clientSnap.docs[0];
+        const data = clientDoc.data();
+        setClientDocId(clientDoc.id);
         setBio(data.bio || "");
         setCompany(data.company || "");
         setLocation(data.location || "");
         setWebsite(data.website || "");
-        if (data.createdAt) {
+        if (data.photoURL && !user?.photoURL) {
+          setAvatarUrl(data.photoURL);
+        }
+        if (data.createdAt?.toDate) {
           setJoinedDate(data.createdAt.toDate());
         }
       }
@@ -97,16 +119,38 @@ export default function ProfilePage() {
       // Update Firebase Auth profile
       await updateUserProfile(displayName);
 
-      // Update Firestore user document
-      const userRef = doc(db, "users", user.uid);
-      await updateDoc(userRef, {
-        displayName,
-        bio,
-        company,
-        location,
-        website,
-        updatedAt: Timestamp.now(),
-      });
+      // Update Firestore client document
+      if (clientDocId) {
+        const clientRef = doc(db, "clients", clientDocId);
+        await updateDoc(clientRef, {
+          name: displayName,
+          displayName,
+          bio,
+          company,
+          location,
+          website,
+          updatedAt: Timestamp.now(),
+        });
+      } else {
+        const clientRef = doc(db, "clients");
+        await setDoc(clientRef, {
+          userId: user.uid,
+          name: displayName,
+          displayName,
+          email: user.email || "",
+          subscriptionPlan: tier || "free",
+          status: "active",
+          bio,
+          company,
+          location,
+          website,
+          createdAt: Timestamp.now(),
+          updatedAt: Timestamp.now(),
+          projects: [],
+          apiKeys: [],
+        });
+        setClientDocId(clientRef.id);
+      }
 
       setIsSaved(true);
       toast.success("Profile updated successfully!");
@@ -157,12 +201,14 @@ export default function ProfilePage() {
         });
       }
 
-      // Update Firestore
-      const userRef = doc(db, "users", user.uid);
-      await updateDoc(userRef, {
-        photoURL: downloadURL,
-        updatedAt: Timestamp.now(),
-      });
+      // Update Firestore client profile
+      if (clientDocId) {
+        const clientRef = doc(db, "clients", clientDocId);
+        await updateDoc(clientRef, {
+          photoURL: downloadURL,
+          updatedAt: Timestamp.now(),
+        });
+      }
 
       setAvatarUrl(downloadURL);
       toast.success("Avatar updated successfully!");
@@ -248,9 +294,11 @@ export default function ProfilePage() {
                         if (user) {
                           await updateProfile(user, { photoURL: "" });
                         }
-                        await updateDoc(doc(db, "users", user.uid), {
-                          photoURL: "",
-                        });
+                        if (clientDocId) {
+                          await updateDoc(doc(db, "clients", clientDocId), {
+                            photoURL: "",
+                          });
+                        }
                         setAvatarUrl("");
                         toast.success("Avatar removed");
                       } catch (error) {

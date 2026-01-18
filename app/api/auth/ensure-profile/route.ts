@@ -11,7 +11,7 @@ export async function POST(request: NextRequest) {
 
     const db = await getFirestoreAdmin();
 
-    // Create or update user profile
+    // Create or update user profile (minimal fields only)
     await db.collection('users').doc(userId).set({
       email,
       name: displayName || email.split('@')[0],
@@ -25,14 +25,14 @@ export async function POST(request: NextRequest) {
       .limit(1)
       .get();
 
-    if (clientsSnapshot.empty && subscriptionPlan) {
-      // Create client record only if a plan is provided
+    if (clientsSnapshot.empty) {
+      // Always create a client record
       const clientRef = db.collection('clients').doc();
       await clientRef.set({
         userId,
         name: displayName || email.split('@')[0],
         email,
-        subscriptionPlan,
+        subscriptionPlan: subscriptionPlan || 'free',
         status: 'active',
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
@@ -47,11 +47,19 @@ export async function POST(request: NextRequest) {
       });
     }
 
+    // Update existing client basic info
+    const existingClientRef = clientsSnapshot.docs[0].ref;
+    await existingClientRef.set({
+      name: displayName || email.split('@')[0],
+      email,
+      updatedAt: new Date().toISOString(),
+      ...(subscriptionPlan ? { subscriptionPlan } : {})
+    }, { merge: true });
+
     return NextResponse.json({
       success: true,
       created: false,
-      clientId: clientsSnapshot.docs[0]?.id || null,
-      needsPlan: clientsSnapshot.empty && !subscriptionPlan
+      clientId: clientsSnapshot.docs[0]?.id || null
     });
 
   } catch (error) {
