@@ -165,13 +165,15 @@ export async function POST(req: NextRequest) {
       userAgent: ua,
     };
 
-    // Save to Firestore
-    const { db } = await import("@/lib/firebase");
-    const { collection, doc, getDoc, setDoc, updateDoc, arrayUnion, serverTimestamp } = await import("firebase/firestore");
+    // Save to Firestore using Admin SDK to bypass rules
+    const { getFirestoreAdmin } = await import("@/lib/firestore-admin");
+    const db = await getFirestoreAdmin();
+    const admin = await import("firebase-admin");
+    const FieldValue = admin.firestore.FieldValue;
 
-    const visitorsRef = collection(db, "visitors");
-    const visitorDoc = doc(visitorsRef, body.fingerprint);
-    const existing = await getDoc(visitorDoc);
+    const visitorsRef = db.collection("visitors");
+    const visitorDoc = visitorsRef.doc(body.fingerprint);
+    const existing = await visitorDoc.get();
 
     const pageView = {
       url: body.url,
@@ -179,12 +181,12 @@ export async function POST(req: NextRequest) {
       timestamp: new Date().toISOString(),
     };
 
-    if (existing.exists()) {
+    if (existing.exists) {
       // Update existing visitor
-      await updateDoc(visitorDoc, {
-        lastSeenAt: serverTimestamp(),
-        pageViews: arrayUnion(pageView),
-        visitCount: (existing.data().visitCount || 1) + 1,
+      await visitorDoc.update({
+        lastSeenAt: FieldValue.serverTimestamp(),
+        pageViews: FieldValue.arrayUnion(pageView),
+        visitCount: ((existing.data()?.visitCount || 1) as number) + 1,
         // Update location in case they moved
         ip: visitorData.ip,
         city: visitorData.city,
@@ -194,31 +196,30 @@ export async function POST(req: NextRequest) {
       });
     } else {
       // Create new visitor
-      await setDoc(visitorDoc, {
+      await visitorDoc.set({
         ...visitorData,
-        firstSeenAt: serverTimestamp(),
-        lastSeenAt: serverTimestamp(),
+        firstSeenAt: FieldValue.serverTimestamp(),
+        lastSeenAt: FieldValue.serverTimestamp(),
         pageViews: [pageView],
         visitCount: 1,
       });
     }
 
-    return NextResponse.json({ success: true, isNew: !existing.exists() });
+    return NextResponse.json({ success: true, isNew: !existing.exists });
   } catch (error) {
     console.error("Visitor tracking error:", error);
     return NextResponse.json({ error: "Tracking failed" }, { status: 500 });
   }
 }
 
-// GET endpoint for fetching visitor stats (admin only, handled by client auth)
+// GET endpoint for fetching visitor stats
 export async function GET() {
   try {
-    const { db } = await import("@/lib/firebase");
-    const { collection, getDocs, query, orderBy, limit } = await import("firebase/firestore");
+    const { getFirestoreAdmin } = await import("@/lib/firestore-admin");
+    const db = await getFirestoreAdmin();
 
-    const visitorsRef = collection(db, "visitors");
-    const q = query(visitorsRef, orderBy("lastSeenAt", "desc"), limit(100));
-    const snapshot = await getDocs(q);
+    const visitorsRef = db.collection("visitors");
+    const snapshot = await visitorsRef.orderBy("lastSeenAt", "desc").limit(100).get();
 
     const visitors = snapshot.docs.map((doc) => ({
       id: doc.id,

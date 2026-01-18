@@ -6,6 +6,14 @@ const nextConfig = {
   images: {
     unoptimized: true,
   },
+  async rewrites() {
+    return [
+      {
+        source: "/mp/api/:path*",
+        destination: "https://api-eu.mixpanel.com/:path*",
+      },
+    ];
+  },
 };
 
 export default nextConfig;

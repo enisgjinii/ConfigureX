@@ -70,6 +70,10 @@ export function SetupTwoFADialog({
       // Wait a moment for Firestore to sync
       await new Promise(resolve => setTimeout(resolve, 500));
       
+      // Generate and store CSRF token for verification
+      const { generateAndStoreCSRFToken } = await import('@/lib/2fa-firestore');
+      const csrfToken = await generateAndStoreCSRFToken(user.uid);
+
       // Verify the token matches
       const response = await fetch('/api/2fa/verify', {
         method: 'POST',
@@ -77,6 +81,7 @@ export function SetupTwoFADialog({
         body: JSON.stringify({
           userId: user.uid,
           code: verificationCode,
+          csrfToken,
         }),
       });
 

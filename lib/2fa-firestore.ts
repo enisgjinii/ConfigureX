@@ -142,3 +142,29 @@ export async function isTwoFAEnabled(userId: string): Promise<boolean> {
     return false;
   }
 }
+/**
+ * Generate and store a CSRF token for 2FA verification
+ * @param userId - Firebase user ID
+ * @returns The generated CSRF token
+ */
+export async function generateAndStoreCSRFToken(userId: string): Promise<string> {
+  try {
+    // Generate a secure random token
+    const array = new Uint8Array(32);
+    crypto.getRandomValues(array);
+    const token = Array.from(array, byte => byte.toString(16).padStart(2, '0')).join('');
+
+    const docRef = doc(db, TWO_FA_COLLECTION, userId);
+    
+    // Update Firestore with the token
+    await updateDoc(docRef, {
+      csrfToken: token,
+      csrfCreatedAt: Date.now(),
+    });
+
+    return token;
+  } catch (error) {
+    console.error('Error storing CSRF token:', error);
+    throw error;
+  }
+}

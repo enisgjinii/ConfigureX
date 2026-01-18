@@ -12,7 +12,7 @@ export function MixpanelAnalytics() {
       persistence: "localStorage",
       autocapture: true, // Automatically track clicks, etc.
       record_sessions_percent: 100, // Record 100% of sessions
-      api_host: "https://api-eu.mixpanel.com", // EU Data Residency
+      api_host: "/mp/api", // Proxy through Next.js rewrites
     });
   }, []);
 
