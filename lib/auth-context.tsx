@@ -25,7 +25,7 @@ interface AuthContextType {
   user: User | null;
   isLoading: boolean;
   login: (email: string, password: string) => Promise<{ requiresTwoFA?: boolean; userId?: string; sessionToken?: string }>;
-  loginWithGoogle: () => Promise<{ requiresTwoFA?: boolean; userId?: string; sessionToken?: string }>;
+  loginWithGoogle: (subscriptionPlan?: 'basic' | 'pro' | 'business') => Promise<{ requiresTwoFA?: boolean; userId?: string; sessionToken?: string }>;
   register: (email: string, password: string, name: string) => Promise<void>;
   updateUserProfile: (name: string, photoURL?: string) => Promise<void>;
   logout: () => Promise<void>;
@@ -100,9 +100,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
   }
 
-  const loginWithGoogle = async () => {
+  const loginWithGoogle = async (subscriptionPlan?: 'basic' | 'pro' | 'business') => {
     await setPersistence(auth, browserLocalPersistence);
     const userCredential = await signInWithPopup(auth, googleProvider);
+    
+    // Ensure user profile and client record exist
+    try {
+      await fetch('/api/auth/ensure-profile', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          userId: userCredential.user.uid,
+          email: userCredential.user.email,
+          displayName: userCredential.user.displayName,
+          subscriptionPlan: subscriptionPlan || 'basic'
+        }),
+        credentials: 'include'
+      });
+    } catch (error) {
+      console.error('Failed to ensure profile:', error);
+    }
     
     // Check if user has 2FA enabled
     const twoFAEnabled = await isTwoFAEnabled(userCredential.user.uid);

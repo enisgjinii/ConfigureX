@@ -27,7 +27,7 @@ export default function RegisterPage() {
     name: "",
     email: "",
     password: "",
-    plan: "pro",
+    plan: "basic",
   });
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -60,7 +60,7 @@ export default function RegisterPage() {
   const handleGoogleSignup = async () => {
     setIsGoogleLoading(true);
     try {
-      await loginWithGoogle();
+      await loginWithGoogle(formData.plan as 'basic' | 'pro' | 'business');
       toast.success("Account created!");
       router.push("/studio");
     } catch (error: unknown) {
