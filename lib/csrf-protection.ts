@@ -3,7 +3,7 @@
  * Stores tokens in Firestore for persistence across server restarts and HMR
  */
 
-import { getFirestoreAdmin } from '@/lib/firestore';
+import { getFirestoreAdmin } from '@/lib/firestore-admin';
 
 /**
  * Generate a cryptographically secure CSRF token
