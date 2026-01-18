@@ -142,6 +142,26 @@ export default function LoginPage() {
         return;
       }
 
+      try {
+        if (user) {
+          const idToken = await user.getIdToken(true);
+          await fetch('/api/auth/sessions/create', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${idToken}`,
+            },
+            credentials: 'include',
+          });
+        }
+      } catch (error) {
+        console.error('Failed to create session after 2FA:', error);
+      }
+
+      sessionStorage.removeItem('pending_2fa');
+      sessionStorage.removeItem('2fa_csrf');
+      sessionStorage.removeItem('2fa_session');
+
       toast.success("Welcome back!");
       window.location.href = '/studio';
     } catch (error) {

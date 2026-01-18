@@ -1,6 +1,7 @@
 "use client";
 
 import { TwoFASettings } from "@/components/auth/2fa-settings";
+import { SessionManagement } from "@/components/auth/session-management";
 import {
   Card,
   CardContent,
@@ -30,6 +31,8 @@ export default function SecurityPage() {
       </Card>
 
       <TwoFASettings />
+
+      <SessionManagement />
     </div>
   );
 }

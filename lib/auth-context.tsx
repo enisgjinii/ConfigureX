@@ -19,6 +19,8 @@ import {
   type User,
 } from "firebase/auth";
 import { auth, googleProvider } from "./firebase";
+import { db } from "./firebase";
+import { doc, onSnapshot } from "firebase/firestore";
 import { isTwoFAEnabled } from "./2fa-firestore";
 
 interface AuthContextType {
@@ -66,6 +68,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch (error) {
       console.error('Server 2FA status check failed, falling back to client check:', error);
       return false;
+    }
+  };
+
+  const createSessionRecord = async (authUser: User) => {
+    try {
+      const idToken = await authUser.getIdToken(true);
+      const response = await fetch('/api/auth/sessions/create', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${idToken}`,
+        },
+        credentials: 'include',
+      });
+
+      const data = await response.json();
+      if (typeof window !== 'undefined' && data?.sessionId) {
+        sessionStorage.setItem('current_session_id', data.sessionId);
+      }
+      return data;
+    } catch (error) {
+      console.error('Failed to create session record:', error);
+      return null;
     }
   };
 
@@ -232,10 +257,56 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     sessionStorage.removeItem('pending_2fa');
     sessionStorage.removeItem('2fa_csrf');
     sessionStorage.removeItem('2fa_session');
+    sessionStorage.removeItem('current_session_id');
     
     // Sign out from Firebase
     await signOut(auth);
   };
+
+  useEffect(() => {
+    if (!user) return;
+
+    const pending2FA = typeof window !== 'undefined'
+      ? sessionStorage.getItem('pending_2fa') === 'true'
+      : false;
+
+    if (pending2FA) return;
+
+    const run = async () => {
+      if (typeof window !== 'undefined') {
+        const existingSessionId = sessionStorage.getItem('current_session_id');
+        if (existingSessionId) return;
+      }
+
+      await createSessionRecord(user);
+    };
+
+    run();
+  }, [user]);
+
+  useEffect(() => {
+    if (!user) return;
+
+    if (typeof window === 'undefined') return;
+    const sessionId = sessionStorage.getItem('current_session_id');
+    if (!sessionId) return;
+
+    const sessionRef = doc(db, 'user_sessions', sessionId);
+    const unsubscribe = onSnapshot(
+      sessionRef,
+      (snapshot) => {
+        const data = snapshot.data();
+        if (!snapshot.exists() || data?.status !== 'active') {
+          logout();
+        }
+      },
+      (error) => {
+        console.error('Session listener error:', error);
+      }
+    );
+
+    return () => unsubscribe();
+  }, [user]);
 
   return (
     <AuthContext.Provider
