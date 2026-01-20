@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
@@ -19,7 +19,7 @@ import {
 
 export const dynamic = 'force-dynamic';
 
-export default function TwoFAVerificationPage() {
+function TwoFAVerificationContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [code, setCode] = useState('');
@@ -303,3 +303,16 @@ export default function TwoFAVerificationPage() {
     </div>
   );
 }
+
+export default function TwoFAVerificationPage() {
+  return (
+    <Suspense fallback={
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    }>
+      <TwoFAVerificationContent />
+    </Suspense>
+  );
+}
+
