@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import Image from "next/image";
@@ -32,8 +32,20 @@ export function ARQRCode({ modelUrl, modelName, onClose }: ARQRCodeProps) {
   const [copied, setCopied] = useState(false);
   const [format, setFormat] = useState<"png" | "svg">("png");
 
+  // Generate 20-minute token tied to this QR render
+  const token = useMemo(() => {
+    const expires = Date.now() + 20 * 60 * 1000;
+    const rand =
+      typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+        ? crypto.randomUUID()
+        : Math.random().toString(36).slice(2);
+    return btoa(`${expires}|${rand}`);
+  }, [modelUrl]);
+
   // Generate AR viewer URL
-  const arViewerUrl = `${typeof window !== "undefined" ? window.location.origin : ""}/ar?model=${encodeURIComponent(modelUrl)}`;
+  const arViewerUrl = `${typeof window !== "undefined" ? window.location.origin : ""}/ar?model=${encodeURIComponent(
+    modelUrl
+  )}&token=${encodeURIComponent(token)}`;
 
   // Generate QR code URL using a public API
   const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=${size}x${size}&data=${encodeURIComponent(arViewerUrl)}&format=${format}`;
@@ -85,7 +97,7 @@ export function ARQRCode({ modelUrl, modelName, onClose }: ARQRCodeProps) {
           )}
         </div>
         <CardDescription className="text-xs">
-          Scan to view in Augmented Reality
+          Scan only with Android, iOS coming soon!
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -202,11 +214,12 @@ export function ARQRCode({ modelUrl, modelName, onClose }: ARQRCodeProps) {
         <div className="p-2 bg-muted/50 rounded-lg text-xs text-muted-foreground space-y-1">
           <p className="font-medium text-foreground">How to use:</p>
           <ol className="list-decimal list-inside space-y-0.5">
-            <li>Open camera on your phone</li>
+            <li>Open camera on your Android phone</li>
             <li>Point at the QR code</li>
             <li>Tap the notification to open AR</li>
             <li>Point phone at a flat surface</li>
           </ol>
+          <p className="text-xs italic mt-2">Note: iOS support coming soon</p>
         </div>
       </CardContent>
     </Card>

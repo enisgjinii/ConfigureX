@@ -1,6 +1,9 @@
 "use client";
 
 import { useState, useCallback, useRef, useEffect, useMemo } from "react";
+import { useRouter } from "next/navigation";
+import { onAuthStateChanged } from "firebase/auth";
+import { auth } from "@/lib/firebase";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import {
@@ -110,6 +113,8 @@ import { MaterialPresetsPanel } from "@/components/studio/material-presets-panel
 import { LightingPresetsPanel } from "@/components/studio/lighting-presets-panel";
 import { CameraAnimationPanel } from "@/components/studio/camera-animation-panel";
 import { PartColorPopup } from "@/components/studio/part-color-popup";
+import { ARPreview } from "@/components/studio/ar-preview";
+
 import { TierSwitcher } from "@/components/studio/tier-switcher";
 import { AnalyticsPanel } from "@/components/studio/analytics-panel";
 import { CollaborationPanel } from "@/components/studio/collaboration-panel";
@@ -595,9 +600,17 @@ function StudioContent() {
     faces: 0,
   });
 
+  const MAX_FILE_SIZE = 100 * 1024 * 1024; // 100MB limit
+
   const onDrop = useCallback((acceptedFiles: File[]) => {
     const file = acceptedFiles[0];
     if (file) {
+      // Validate file size
+      if (file.size > MAX_FILE_SIZE) {
+        alert(`File size exceeds ${MAX_FILE_SIZE / 1024 / 1024}MB limit. Please use a smaller model.`);
+        return;
+      }
+
       setIsUploading(true);
       const extension = "." + file.name.split(".").pop()?.toLowerCase();
       const url = URL.createObjectURL(file);
@@ -617,6 +630,7 @@ function StudioContent() {
       "model/obj": [".obj"],
       "model/stl": [".stl"],
       "model/fbx": [".fbx"],
+      "model/vnd.usdz": [".usdz"],
     },
     multiple: false,
   });
@@ -1441,16 +1455,15 @@ function StudioContent() {
 
                         {/* === EXPORT SECTION === */}
                         <SidebarSection title="Export" icon={Share2}>
-                          <ToolButton
-                            icon={ScanFace}
-                            label={
-                              isTryOnActive
-                                ? "Stop AR"
-                                : "AR Try-On"
-                            }
-                            active={isTryOnActive}
-                            onClick={toggleTryOn}
-                          />
+                          <div className="px-3 py-1">
+                            <ARPreview
+                              modelUrl={uploadedModel?.url}
+                              modelName={uploadedModel?.name}
+                              size="sm"
+                              variant="ghost"
+                              className="w-full justify-start h-8 text-xs font-medium"
+                            />
+                          </div>
                           <ToolDivider />
                           <ToolButton
                             icon={Download}
@@ -1661,7 +1674,7 @@ function StudioContent() {
 
                         {/* Format Badges */}
                         <div className="flex flex-wrap gap-2 justify-center">
-                          {["GLB", "GLTF", "OBJ", "STL", "FBX"].map((fmt) => (
+                          {["GLB", "GLTF", "OBJ", "STL", "FBX", "USDZ"].map((fmt) => (
                             <span 
                               key={fmt}
                               className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider rounded-full bg-muted/80 text-muted-foreground border border-border/50"
@@ -2515,7 +2528,7 @@ function StudioContent() {
                                   <Button
                                     variant="outline"
                                     className="gap-2 h-9"
-                                    onClick={() => setIsARQRCodeOpen(true)}
+                                    onClick={() => setIsCollaborationOpen(true)}
                                   >
                                     <Share2 className="w-4 h-4" />
                                     Share
@@ -2539,7 +2552,7 @@ function StudioContent() {
                                   </Button>
                                 </TooltipTrigger>
                                 <TooltipContent>
-                                  Open in Augmented Reality
+                                  Scan only with Android, iOS coming soon!
                                 </TooltipContent>
                               </Tooltip>
                             </TooltipProvider>
@@ -2741,8 +2754,36 @@ function StudioContent() {
   );
 }
 
-// Wrap with SubscriptionProvider
+// Wrap with SubscriptionProvider and authentication
 export default function StudioPage() {
+  const router = useRouter();
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    // Check authentication status
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+      if (user) {
+        setIsAuthenticated(true);
+      } else {
+        setIsAuthenticated(false);
+        // Redirect to login if not authenticated
+        router.push('/login?redirect=/studio');
+      }
+    });
+
+    return () => unsubscribe();
+  }, [router]);
+
+  // Show nothing while checking authentication
+  if (isAuthenticated === null) {
+    return null;
+  }
+
+  // Don't render studio if not authenticated
+  if (!isAuthenticated) {
+    return null;
+  }
+
   return (
     <SubscriptionProvider>
       <StudioContent />
