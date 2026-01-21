@@ -75,15 +75,6 @@ export async function validateCSRFToken(userId: string, token: string): Promise<
     }
     
     const isValid = result === 0;
-    
-    // Delete token after use (one-time use for security)
-    if (isValid) {
-      await db.collection('twoFactorAuth').doc(userId).update({
-        csrfToken: null,
-        csrfCreatedAt: null
-      });
-    }
-    
     return isValid;
   } catch (error) {
     console.error('Error validating CSRF token:', error);

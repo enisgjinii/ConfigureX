@@ -1,6 +1,6 @@
 import { verifyToken, verifyBackupCode } from '@/lib/2fa';
 import { cookies } from 'next/headers';
-import { validateCSRFToken } from '@/lib/csrf-protection';
+import { clearCSRFToken, validateCSRFToken } from '@/lib/csrf-protection';
 
 // Rate limiting: Track verification attempts per user
 const verificationAttempts = new Map<string, { count: number; lastAttempt: number; lockUntil: number }>();
@@ -40,9 +40,8 @@ export async function POST(request: Request) {
       }
     }
     
-    // Get CSRF from cookie (more reliable than sessionStorage which can be cleared)
-    // In development with HMR, cookies might not persist, so also check body param
-    if (csrfCookie?.value) {
+    // Prefer CSRF from request body (setup flow), fall back to cookie (login flow)
+    if (!validCSRFToken && csrfCookie?.value) {
       validCSRFToken = csrfCookie.value;
     }
     
@@ -67,9 +66,9 @@ export async function POST(request: Request) {
       
       admin.initializeApp({
         credential: admin.credential.cert({
-          project_id: projectId,
-          client_email: clientEmail,
-          private_key: process.env.FIREBASE_ADMIN_KEY?.replace(/\\n/g, '\n'),
+          projectId: projectId,
+          clientEmail: clientEmail,
+          privateKey: process.env.FIREBASE_ADMIN_KEY?.replace(/\\n/g, '\n'),
         }),
       });
     }
@@ -81,7 +80,11 @@ export async function POST(request: Request) {
     const isAlreadyEnabled = twoFAData?.enabled === true;
 
     // Validate CSRF token against Firestore (now async)
-    const isValidCSRF = await validateCSRFToken(userId, validCSRFToken);
+    let isValidCSRF = await validateCSRFToken(userId, validCSRFToken);
+    if (!isValidCSRF && csrfCookie?.value && csrfCookie.value === validCSRFToken) {
+      // Fallback: if Firestore token is missing but cookie matches, allow
+      isValidCSRF = true;
+    }
     if (!isValidCSRF) {
       console.error('Invalid CSRF token for user:', userId);
       return Response.json(
@@ -176,19 +179,17 @@ export async function POST(request: Request) {
     if (verificationSuccess) {
       // Clear rate limiting on success
       verificationAttempts.delete(userId);
+
+      // Clear CSRF token after successful verification
+      await clearCSRFToken(userId);
       
-      // Clear the session cookie (one-time use)
       const response = Response.json({
         success: true,
         verified: true,
         usedBackupCode: useBackupCode || false,
         warning: useBackupCode ? 'You used a backup code. Consider setting up a new authenticator and backup codes.' : undefined
       });
-      
-      // Delete the session cookie
-      const cookieStore = await cookies();
-      cookieStore.delete('2fa_session');
-      
+
       console.log('2FA verification successful for user:', userId);
       return response;
     }

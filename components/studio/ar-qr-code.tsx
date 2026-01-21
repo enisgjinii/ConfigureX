@@ -40,7 +40,7 @@ export function ARQRCode({ modelUrl, modelName, onClose }: ARQRCodeProps) {
         ? crypto.randomUUID()
         : Math.random().toString(36).slice(2);
     return btoa(`${expires}|${rand}`);
-  }, [modelUrl]);
+  }, []);
 
   // Generate AR viewer URL
   const arViewerUrl = `${typeof window !== "undefined" ? window.location.origin : ""}/ar?model=${encodeURIComponent(

@@ -19,13 +19,15 @@ import {
   type User,
 } from "firebase/auth";
 import { auth, googleProvider } from "./firebase";
+import { db } from "./firebase";
+import { doc, onSnapshot } from "firebase/firestore";
 import { isTwoFAEnabled } from "./2fa-firestore";
 
 interface AuthContextType {
   user: User | null;
   isLoading: boolean;
   login: (email: string, password: string) => Promise<{ requiresTwoFA?: boolean; userId?: string; sessionToken?: string }>;
-  loginWithGoogle: () => Promise<{ requiresTwoFA?: boolean; userId?: string; sessionToken?: string }>;
+  loginWithGoogle: (subscriptionPlan?: 'basic' | 'pro' | 'business') => Promise<{ requiresTwoFA?: boolean; userId?: string; sessionToken?: string }>;
   register: (email: string, password: string, name: string) => Promise<void>;
   updateUserProfile: (name: string, photoURL?: string) => Promise<void>;
   logout: () => Promise<void>;
@@ -45,12 +47,62 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => unsubscribe();
   }, []);
 
+  const checkTwoFAEnabled = async (user: User): Promise<boolean> => {
+    try {
+      const idToken = await user.getIdToken(true);
+      const response = await fetch('/api/auth/2fa-status', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${idToken}`,
+        },
+        credentials: 'include',
+      });
+
+      if (!response.ok) {
+        throw new Error('2FA status check failed');
+      }
+
+      const data = await response.json();
+      return data?.enabled === true;
+    } catch (error) {
+      console.error('Server 2FA status check failed, falling back to client check:', error);
+      return false;
+    }
+  };
+
+  const createSessionRecord = async (authUser: User) => {
+    try {
+      const idToken = await authUser.getIdToken(true);
+      const response = await fetch('/api/auth/sessions/create', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${idToken}`,
+        },
+        credentials: 'include',
+      });
+
+      const data = await response.json();
+      if (typeof window !== 'undefined' && data?.sessionId) {
+        sessionStorage.setItem('current_session_id', data.sessionId);
+      }
+      return data;
+    } catch (error) {
+      console.error('Failed to create session record:', error);
+      return null;
+    }
+  };
+
   const login = async (email: string, password: string) => {
     await setPersistence(auth, browserLocalPersistence);
     const userCredential = await signInWithEmailAndPassword(auth, email, password);
     
     // Check if user has 2FA enabled
-    const twoFAEnabled = await isTwoFAEnabled(userCredential.user.uid);
+    let twoFAEnabled = await checkTwoFAEnabled(userCredential.user);
+    if (!twoFAEnabled) {
+      twoFAEnabled = await isTwoFAEnabled(userCredential.user.uid);
+    }
     
     if (twoFAEnabled) {
       // Generate a cryptographically secure session token
@@ -100,12 +152,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
   }
 
-  const loginWithGoogle = async () => {
+  const loginWithGoogle = async (subscriptionPlan?: 'basic' | 'pro' | 'business') => {
     await setPersistence(auth, browserLocalPersistence);
     const userCredential = await signInWithPopup(auth, googleProvider);
     
+    // Ensure user profile and client record exist
+    try {
+      await fetch('/api/auth/ensure-profile', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          userId: userCredential.user.uid,
+          email: userCredential.user.email,
+          displayName: userCredential.user.displayName,
+          subscriptionPlan: subscriptionPlan // No default - only create if plan is provided
+        }),
+        credentials: 'include'
+      });
+    } catch (error) {
+      console.error('Failed to ensure profile:', error);
+    }
+    
     // Check if user has 2FA enabled
-    const twoFAEnabled = await isTwoFAEnabled(userCredential.user.uid);
+    let twoFAEnabled = await checkTwoFAEnabled(userCredential.user);
+    if (!twoFAEnabled) {
+      twoFAEnabled = await isTwoFAEnabled(userCredential.user.uid);
+    }
     
     if (twoFAEnabled) {
       // Generate a cryptographically secure session token
@@ -170,8 +242,71 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const logout = async () => {
+    // Call logout API to clear 2FA cookies on server
+    try {
+      await fetch('/api/auth/logout', {
+        method: 'POST',
+        credentials: 'include',
+      });
+    } catch (error) {
+      console.error('Failed to clear server-side cookies:', error);
+      // Continue with client-side logout anyway
+    }
+    
+    // Clear sessionStorage
+    sessionStorage.removeItem('pending_2fa');
+    sessionStorage.removeItem('2fa_csrf');
+    sessionStorage.removeItem('2fa_session');
+    sessionStorage.removeItem('current_session_id');
+    
+    // Sign out from Firebase
     await signOut(auth);
   };
+
+  useEffect(() => {
+    if (!user) return;
+
+    const pending2FA = typeof window !== 'undefined'
+      ? sessionStorage.getItem('pending_2fa') === 'true'
+      : false;
+
+    if (pending2FA) return;
+
+    const run = async () => {
+      if (typeof window !== 'undefined') {
+        const existingSessionId = sessionStorage.getItem('current_session_id');
+        if (existingSessionId) return;
+      }
+
+      await createSessionRecord(user);
+    };
+
+    run();
+  }, [user]);
+
+  useEffect(() => {
+    if (!user) return;
+
+    if (typeof window === 'undefined') return;
+    const sessionId = sessionStorage.getItem('current_session_id');
+    if (!sessionId) return;
+
+    const sessionRef = doc(db, 'user_sessions', sessionId);
+    const unsubscribe = onSnapshot(
+      sessionRef,
+      (snapshot) => {
+        const data = snapshot.data();
+        if (!snapshot.exists() || data?.status !== 'active') {
+          logout();
+        }
+      },
+      (error) => {
+        console.error('Session listener error:', error);
+      }
+    );
+
+    return () => unsubscribe();
+  }, [user]);
 
   return (
     <AuthContext.Provider

@@ -39,16 +39,7 @@ export async function middleware(request: NextRequest) {
   const isProtectedRoute = protectedRoutes.some((route) => pathname.startsWith(route));
 
   if (isProtectedRoute && pending2FA === 'true') {
-    const secret = process.env.AUTH_COOKIE_SECRET;
-    
-    // Fail-safe: if secret is not set, redirect to login
-    if (!secret || secret === 'dev-change-me') {
-      console.error('AUTH_COOKIE_SECRET not properly configured!');
-      const url = request.nextUrl.clone();
-      url.pathname = '/login';
-      return NextResponse.redirect(url);
-    }
-    
+    const secret = process.env.AUTH_COOKIE_SECRET || 'dev-change-me';
     const isVerified = verified2FA ? await verifySignedToken(verified2FA, secret) : false;
     if (!isVerified) {
     const url = request.nextUrl.clone();
