@@ -114,6 +114,10 @@ import { LightingPresetsPanel } from "@/components/studio/lighting-presets-panel
 import { CameraAnimationPanel } from "@/components/studio/camera-animation-panel";
 import { PartColorPopup } from "@/components/studio/part-color-popup";
 import { ARPreview } from "@/components/studio/ar-preview";
+import { useOffline } from "@/hooks/use-offline";
+import { useSyncStatus } from "@/hooks/use-sync-status";
+import { OfflineWarning } from "@/components/offline-warning";
+import { saveDraft, getDraft, DraftData } from "@/lib/draft-storage";
 
 import { TierSwitcher } from "@/components/studio/tier-switcher";
 import { AnalyticsPanel } from "@/components/studio/analytics-panel";
@@ -504,6 +508,12 @@ function StudioContent() {
   const [isAnimationTimelineOpen, setIsAnimationTimelineOpen] = useState(false);
 
   // Data States
+  const { isOnline, wasOffline } = useOffline();
+  const { syncState, markPending, syncChanges } = useSyncStatus();
+  const [showOfflineWarning, setShowOfflineWarning] = useState(false);
+  const [showOnlineWarning, setShowOnlineWarning] = useState(false);
+  const hasShownOfflineRef = useRef(false);
+  const hasShownOnlineRef = useRef(false);
   const [annotations, setAnnotations] = useState<any[]>([]);
   const [selectedAnnotationId, setSelectedAnnotationId] = useState<
     string | null
@@ -541,6 +551,20 @@ function StudioContent() {
       annotations,
       measurements,
       studioMode,
+      // Viewer settings
+      isAutoRotating,
+      isWireframe,
+      showGrid,
+      showAxes,
+      showGround,
+      isPerspective,
+      lightIntensity,
+      // Environment
+      lightingPresetId,
+      environmentPresetId,
+      groundVariant,
+      // Camera bookmarks
+      cameraBookmarks,
     }),
     [
       currentStep,
@@ -550,6 +574,17 @@ function StudioContent() {
       annotations,
       measurements,
       studioMode,
+      isAutoRotating,
+      isWireframe,
+      showGrid,
+      showAxes,
+      showGround,
+      isPerspective,
+      lightIntensity,
+      lightingPresetId,
+      environmentPresetId,
+      groundVariant,
+      cameraBookmarks,
     ],
   );
 
@@ -563,22 +598,111 @@ function StudioContent() {
   } = useSessionAutoSave({
     sessionData,
     onSave: async (data) => {
-      // Logic to persist session if needed (e.g. to Firestore)
-      console.log("Auto-saving session...", data);
+      // Save to localStorage
+      try {
+        localStorage.setItem("studio_session", JSON.stringify(data));
+        console.log("Auto-saving session...", data);
+      } catch (err) {
+        console.error("Failed to save session:", err);
+      }
     },
   });
 
   const [recoveredSession, setRecoveredSession] = useState<any>(null);
   const hasRecoveredRef = useRef(false);
 
+  // Load saved session on mount
   useEffect(() => {
     if (hasRecoveredRef.current) return;
+    
+    try {
+      // Try localStorage first
+      const localSaved = localStorage.getItem("studio_session");
+      if (localSaved) {
+        const parsed = JSON.parse(localSaved);
+        setRecoveredSession(parsed);
+        hasRecoveredRef.current = true;
+        
+        // Restore all settings
+        if (parsed.uploadedModel) setUploadedModel(parsed.uploadedModel);
+        if (parsed.currentStep !== undefined) setCurrentStep(parsed.currentStep);
+        if (parsed.layers) setLayers(parsed.layers);
+        if (parsed.activePreset) setActivePreset(parsed.activePreset);
+        if (parsed.studioMode) setStudioMode(parsed.studioMode);
+        if (parsed.isAutoRotating !== undefined) setIsAutoRotating(parsed.isAutoRotating);
+        if (parsed.isWireframe !== undefined) setIsWireframe(parsed.isWireframe);
+        if (parsed.showGrid !== undefined) setShowGrid(parsed.showGrid);
+        if (parsed.showAxes !== undefined) setShowAxes(parsed.showAxes);
+        if (parsed.showGround !== undefined) setShowGround(parsed.showGround);
+        if (parsed.lightIntensity !== undefined) setLightIntensity(parsed.lightIntensity);
+        if (parsed.lightingPresetId) setLightingPresetId(parsed.lightingPresetId);
+        if (parsed.environmentPresetId) setEnvironmentPresetId(parsed.environmentPresetId);
+        if (parsed.groundVariant) setGroundVariant(parsed.groundVariant);
+        if (parsed.cameraBookmarks) setCameraBookmarks(parsed.cameraBookmarks);
+        
+        return;
+      }
+    } catch (err) {
+      console.error("Failed to restore session:", err);
+    }
+    
+    // Fallback to useSessionAutoSave
     const saved = getSavedSession();
     if (saved && !uploadedModel) {
       setRecoveredSession(saved);
       hasRecoveredRef.current = true;
     }
-  }, [getSavedSession, uploadedModel]);
+  }, []);
+
+  // Offline/Online detection - only show modal once per transition
+  useEffect(() => {
+    if (!isOnline && !hasShownOfflineRef.current) {
+      // Just went offline
+      setShowOfflineWarning(true);
+      hasShownOfflineRef.current = true;
+      hasShownOnlineRef.current = false; // Reset online flag
+    } else if (isOnline && hasShownOfflineRef.current && !hasShownOnlineRef.current) {
+      // Just came back online after being offline
+      setShowOnlineWarning(true);
+      hasShownOnlineRef.current = true;
+      hasShownOfflineRef.current = false; // Reset offline flag
+      setTimeout(() => {
+        try {
+          syncChanges();
+        } catch (err) {
+          console.error("Sync failed:", err);
+        }
+      }, 100);
+    }
+  }, [isOnline]);
+
+  // Auto-save draft when offline
+  useEffect(() => {
+    try {
+      if (!isOnline && uploadedModel) {
+        const draftData: DraftData = {
+          modelUrl: uploadedModel.url,
+          modelName: uploadedModel.name,
+          exportSettings: { currentStep, studioMode },
+          timestamp: Date.now(),
+        };
+        saveDraft("current-session", draftData);
+      }
+    } catch (err) {
+      console.error("Draft save error:", err);
+    }
+  }, [uploadedModel, isOnline, currentStep, studioMode]);
+
+  // Service worker registration
+  useEffect(() => {
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker
+        .register("/sw.js", { scope: "/" })
+        .catch((err) => {
+          console.error("Service worker registration failed:", err);
+        });
+    }
+  }, []);
 
   const viewerRef = useRef<BabylonViewerRef>(null);
 
@@ -1006,6 +1130,18 @@ function StudioContent() {
         isFullscreen ? "fixed inset-0 z-50" : "h-[calc(100vh-3rem)]",
       )}
     >
+      {/* Offline/Online Warnings */}
+      <OfflineWarning
+        isOpen={showOfflineWarning}
+        onClose={() => setShowOfflineWarning(false)}
+        type="offline"
+      />
+      <OfflineWarning
+        isOpen={showOnlineWarning}
+        onClose={() => setShowOnlineWarning(false)}
+        type="online"
+      />
+
       {/* Library Modal - Mobile Responsive */}
       <AnimatePresence>
         {isLibraryOpen && (
