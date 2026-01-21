@@ -156,7 +156,6 @@ export default function ARPage() {
 
       const xr = await sceneRef.current.createDefaultXRExperienceAsync({
         disableDefaultUI: true,
-        sessionMode: "immersive-ar",
         optionalFeatures: ["hit-test", "anchors", "plane-detection", "depth-sensing"],
       });
 
