@@ -1,9 +1,11 @@
 "use client";
 
 import { useState, useCallback, useRef, useEffect, useMemo } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { onAuthStateChanged } from "firebase/auth";
 import { auth } from "@/lib/firebase";
+import { doc, getDoc } from "firebase/firestore";
+import { db } from "@/lib/firestore";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import {
@@ -114,6 +116,8 @@ import { LightingPresetsPanel } from "@/components/studio/lighting-presets-panel
 import { CameraAnimationPanel } from "@/components/studio/camera-animation-panel";
 import { PartColorPopup } from "@/components/studio/part-color-popup";
 import { ARPreview } from "@/components/studio/ar-preview";
+import { SaveDesignDialog } from "@/components/studio/save-design-dialog";
+import { useSavedDesigns, type SavedDesign } from "@/hooks/use-saved-designs";
 import { useOffline } from "@/hooks/use-offline";
 import { useSyncStatus } from "@/hooks/use-sync-status";
 import { OfflineWarning } from "@/components/offline-warning";
@@ -137,6 +141,7 @@ import {
 } from "lucide-react";
 import { useMediaQuery, useIsTouchDevice } from "@/hooks/use-media-query";
 import { MobileToolbar } from "@/components/studio/mobile-toolbar";
+import { useStudioHeaderActions } from "@/components/studio/studio-header-actions";
 import {
   KeyboardShortcuts,
   KeyboardShortcutsTrigger,
@@ -146,7 +151,6 @@ import {
   createQuickActions,
 } from "@/components/studio/quick-actions";
 import {
-  RecentModelsSheet,
   useRecentModels,
 } from "@/components/studio/recent-models";
 import { LayerPanel, type Layer } from "@/components/studio/layer-panel";
@@ -159,7 +163,6 @@ import { ScenePresets } from "@/components/studio/scene-presets";
 import {
   useSessionAutoSave,
   SessionRecoveryDialog,
-  AutoSaveIndicator,
 } from "@/components/studio/session-auto-save";
 import { AnimationTimeline } from "@/components/studio/animation-timeline";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
@@ -424,6 +427,13 @@ function ToolDivider() {
 }
 
 function StudioContent() {
+  const searchParams = useSearchParams();
+  const { setSaveAction, setStatus } = useStudioHeaderActions();
+  const [designSaveState, setDesignSaveState] = useState<
+    "idle" | "saving" | "saved" | "error"
+  >("idle");
+  const saveClickRef = useRef<() => void>(() => {});
+  const loadedDesignRef = useRef<string | null>(null);
   const [currentStep, setCurrentStep] = useState(0);
   const [uploadedModel, setUploadedModel] = useState<{
     url: string;
@@ -470,6 +480,10 @@ function StudioContent() {
   const [libraryTab, setLibraryTab] = useState<"all" | "favorites">("all");
   const [isTryOnActive, setIsTryOnActive] = useState(false);
   const [lightIntensity, setLightIntensity] = useState(1);
+  const [modelColor, setModelColor] = useState<string | null>(null);
+  const [backgroundColor, setBackgroundColor] = useState<string | null>(null);
+  const [activeDesignId, setActiveDesignId] = useState<string | null>(null);
+  const [isSaveDesignOpen, setIsSaveDesignOpen] = useState(false);
 
   // Premium feature states
   const [isAITextureOpen, setIsAITextureOpen] = useState(false);
@@ -493,6 +507,14 @@ function StudioContent() {
   const isTouch = useIsTouchDevice();
   const { recentModels, addRecentModel, removeRecentModel, clearRecentModels } =
     useRecentModels();
+  const userId = auth.currentUser?.uid ?? "anonymous";
+  const {
+    designs: savedDesigns,
+    upsertDesign,
+    deleteDesign,
+    duplicateDesign,
+    renameDesign,
+  } = useSavedDesigns(userId);
 
   // Dialog/Panel States
   const [isQuickActionsOpen, setIsQuickActionsOpen] = useState(false);
@@ -551,6 +573,46 @@ function StudioContent() {
       annotations,
       measurements,
       studioMode,
+      // UI state
+      isFullscreen,
+      showSamples,
+      isSidebarOpen,
+      activeTool,
+      deviceMode,
+      isLibraryOpen,
+      isSettingsOpen,
+      isHelpOpen,
+      favorites,
+      isUVEditorOpen,
+      libraryTab,
+      isTryOnActive,
+      // Panels
+      isQuickActionsOpen,
+      isShortcutsOpen,
+      isRecentModelsOpen,
+      isLayerPanelOpen,
+      isAnnotationToolOpen,
+      isMeasurementToolOpen,
+      isSnapshotComparatorOpen,
+      isARQRCodeOpen,
+      isScenePresetsOpen,
+      isAnimationTimelineOpen,
+      isAITextureOpen,
+      isExportPanelOpen,
+      isHDRILibraryOpen,
+      isBatchRenderOpen,
+      isMaterialPresetsOpen,
+      isLightingPresetsOpen,
+      isCameraAnimationOpen,
+      isAnalyticsOpen,
+      isCollaborationOpen,
+      selectedAnnotationId,
+      isAddingAnnotation,
+      snapshots,
+      animationTracks,
+      animationTime,
+      isAnimationPlaying,
+      scenePresets,
       // Viewer settings
       isAutoRotating,
       isWireframe,
@@ -558,13 +620,22 @@ function StudioContent() {
       showAxes,
       showGround,
       isPerspective,
+      isDoubleSided,
+      // Gizmos
+      isMoveEnabled,
+      isRotateEnabled,
+      isScaleEnabled,
+      // Colors
+      modelColor,
+      backgroundColor,
+      // Lighting / Environment
       lightIntensity,
-      // Environment
       lightingPresetId,
       environmentPresetId,
       groundVariant,
-      // Camera bookmarks
+      // Camera
       cameraBookmarks,
+      activeCameraBookmark,
     }),
     [
       currentStep,
@@ -580,23 +651,70 @@ function StudioContent() {
       showAxes,
       showGround,
       isPerspective,
+      isDoubleSided,
+      isMoveEnabled,
+      isFullscreen,
+      showSamples,
+      isSidebarOpen,
+      activeTool,
+      deviceMode,
+      isLibraryOpen,
+      isSettingsOpen,
+      isHelpOpen,
+      favorites,
+      isUVEditorOpen,
+      libraryTab,
+      isTryOnActive,
+      isQuickActionsOpen,
+      isShortcutsOpen,
+      isRecentModelsOpen,
+      isLayerPanelOpen,
+      isAnnotationToolOpen,
+      isMeasurementToolOpen,
+      isSnapshotComparatorOpen,
+      isARQRCodeOpen,
+      isScenePresetsOpen,
+      isAnimationTimelineOpen,
+      isAITextureOpen,
+      isExportPanelOpen,
+      isHDRILibraryOpen,
+      isBatchRenderOpen,
+      isMaterialPresetsOpen,
+      isLightingPresetsOpen,
+      isCameraAnimationOpen,
+      isAnalyticsOpen,
+      isCollaborationOpen,
+      selectedAnnotationId,
+      isAddingAnnotation,
+      snapshots,
+      animationTracks,
+      animationTime,
+      isAnimationPlaying,
+      scenePresets,
+      isRotateEnabled,
+      isScaleEnabled,
+      modelColor,
+      backgroundColor,
       lightIntensity,
       lightingPresetId,
       environmentPresetId,
       groundVariant,
       cameraBookmarks,
+      activeCameraBookmark,
     ],
   );
 
   const {
     saveNow,
     getSavedSession,
+    clearSession,
     hasUnsavedChanges,
     isSaving,
     lastSaved,
     error: autoSaveError,
   } = useSessionAutoSave({
     sessionData,
+    storageKey: `${userId}_${uploadedModel?.url || "none"}`,
     onSave: async (data) => {
       // Save to localStorage
       try {
@@ -611,8 +729,9 @@ function StudioContent() {
   const [recoveredSession, setRecoveredSession] = useState<any>(null);
   const hasRecoveredRef = useRef(false);
 
-  // Load saved session on mount
+  // Load saved session on mount - show recovery dialog
   useEffect(() => {
+    if (searchParams.get("design")) return;
     if (hasRecoveredRef.current) return;
     
     try {
@@ -622,24 +741,6 @@ function StudioContent() {
         const parsed = JSON.parse(localSaved);
         setRecoveredSession(parsed);
         hasRecoveredRef.current = true;
-        
-        // Restore all settings
-        if (parsed.uploadedModel) setUploadedModel(parsed.uploadedModel);
-        if (parsed.currentStep !== undefined) setCurrentStep(parsed.currentStep);
-        if (parsed.layers) setLayers(parsed.layers);
-        if (parsed.activePreset) setActivePreset(parsed.activePreset);
-        if (parsed.studioMode) setStudioMode(parsed.studioMode);
-        if (parsed.isAutoRotating !== undefined) setIsAutoRotating(parsed.isAutoRotating);
-        if (parsed.isWireframe !== undefined) setIsWireframe(parsed.isWireframe);
-        if (parsed.showGrid !== undefined) setShowGrid(parsed.showGrid);
-        if (parsed.showAxes !== undefined) setShowAxes(parsed.showAxes);
-        if (parsed.showGround !== undefined) setShowGround(parsed.showGround);
-        if (parsed.lightIntensity !== undefined) setLightIntensity(parsed.lightIntensity);
-        if (parsed.lightingPresetId) setLightingPresetId(parsed.lightingPresetId);
-        if (parsed.environmentPresetId) setEnvironmentPresetId(parsed.environmentPresetId);
-        if (parsed.groundVariant) setGroundVariant(parsed.groundVariant);
-        if (parsed.cameraBookmarks) setCameraBookmarks(parsed.cameraBookmarks);
-        
         return;
       }
     } catch (err) {
@@ -648,11 +749,11 @@ function StudioContent() {
     
     // Fallback to useSessionAutoSave
     const saved = getSavedSession();
-    if (saved && !uploadedModel) {
+    if (saved) {
       setRecoveredSession(saved);
       hasRecoveredRef.current = true;
     }
-  }, []);
+  }, [getSavedSession, searchParams]);
 
   // Offline/Online detection - only show modal once per transition
   useEffect(() => {
@@ -705,6 +806,7 @@ function StudioContent() {
   }, []);
 
   const viewerRef = useRef<BabylonViewerRef>(null);
+  const uvEditorContainerRef = useRef<HTMLDivElement>(null);
 
   // Theme sync
   const { theme, systemTheme } = useTheme();
@@ -713,10 +815,11 @@ function StudioContent() {
     if (viewerRef.current && !isTryOnActive) {
       const currentTheme = theme === "system" ? systemTheme : theme;
       // UI Colors: #f3f4f6 (Light/Studio) vs #0f172a (Dark)
-      const bgColor = currentTheme === "dark" ? "#0f172a" : "#f3f4f6";
+      const bgColor = backgroundColor ||
+        (currentTheme === "dark" ? "#0f172a" : "#f3f4f6");
       viewerRef.current.setBackgroundColor(bgColor);
     }
-  }, [theme, systemTheme, isTryOnActive]);
+  }, [theme, systemTheme, isTryOnActive, backgroundColor]);
 
   const [modelStats, setModelStats] = useState({
     meshes: 0,
@@ -740,6 +843,7 @@ function StudioContent() {
       const url = URL.createObjectURL(file);
       setTimeout(() => {
         setUploadedModel({ url, name: file.name, extension });
+        setActiveDesignId(null);
         setIsUploading(false);
         setCurrentStep(1);
       }, 800);
@@ -765,6 +869,7 @@ function StudioContent() {
       name: model.title,
       extension: "." + (model.format || "glb").toLowerCase(),
     });
+    setActiveDesignId(null);
     setCurrentStep(1);
     setShowSamples(false);
     // Add to recent
@@ -863,6 +968,132 @@ function StudioContent() {
     }
   };
 
+  const activeDesign = useMemo(
+    () => savedDesigns.find((d) => d.id === activeDesignId) || null,
+    [savedDesigns, activeDesignId],
+  );
+
+  const handleSaveCurrentDesign = useCallback(async () => {
+    if (!uploadedModel) return;
+    setDesignSaveState("saving");
+    try {
+      const saved = await upsertDesign({
+        id: activeDesignId || undefined,
+        name: activeDesign?.name || uploadedModel.name || "Untitled Project",
+        description: activeDesign?.description,
+        folder: activeDesign?.folder,
+        modelUrl: uploadedModel.url,
+        modelName: uploadedModel.name,
+        extension: uploadedModel.extension,
+        thumbnail: activeDesign?.thumbnail,
+        sessionData,
+      });
+
+      if (saved?.id) setActiveDesignId(saved.id);
+      saveNow();
+      setDesignSaveState("saved");
+    } catch (err) {
+      console.error("Save failed:", err);
+      setDesignSaveState("error");
+    }
+  }, [
+    uploadedModel,
+    activeDesignId,
+    activeDesign,
+    sessionData,
+    upsertDesign,
+    saveNow,
+  ]);
+
+  const handleOpenSaveDesign = useCallback(() => {
+    if (!uploadedModel) {
+      alert("Please load a model before saving a design.");
+      return;
+    }
+    if (activeDesignId) {
+      handleSaveCurrentDesign();
+      return;
+    }
+    setIsSaveDesignOpen(true);
+  }, [uploadedModel, activeDesignId, handleSaveCurrentDesign]);
+
+  useEffect(() => {
+    saveClickRef.current = () => {
+      if (!uploadedModel) {
+        alert("Please load a model before saving a design.");
+        return;
+      }
+      if (activeDesignId) {
+        handleSaveCurrentDesign();
+        return;
+      }
+      setIsSaveDesignOpen(true);
+    };
+  }, [uploadedModel, activeDesignId, handleSaveCurrentDesign]);
+
+  useEffect(() => {
+    setSaveAction({
+      visible: true,
+      label: "Save Project",
+      onClick: () => saveClickRef.current(),
+      disabled: !uploadedModel,
+    });
+
+    return () => {
+      setSaveAction({ visible: false });
+    };
+  }, [setSaveAction, uploadedModel]);
+
+  useEffect(() => {
+    if (!uploadedModel) {
+      setStatus({ visible: false });
+      return;
+    }
+
+    if (designSaveState === "saving") {
+      setStatus({ visible: true, label: "Saving...", tone: "info" });
+      return;
+    }
+
+    if (designSaveState === "error") {
+      setStatus({ visible: true, label: "Save failed", tone: "error" });
+      return;
+    }
+
+    if (hasUnsavedChanges) {
+      setStatus({ visible: true, label: "Unsaved changes", tone: "warning" });
+      return;
+    }
+
+    setStatus({ visible: true, label: "All changes saved", tone: "success" });
+  }, [setStatus, uploadedModel, designSaveState, hasUnsavedChanges]);
+
+  const handleSaveDesign = async (meta: {
+    name: string;
+    description?: string;
+    folder?: string;
+  }) => {
+    if (!uploadedModel) return;
+
+    setDesignSaveState("saving");
+    const saved = await upsertDesign({
+      id: activeDesignId || undefined,
+      name: meta.name,
+      description: meta.description,
+      folder: meta.folder,
+      modelUrl: uploadedModel.url,
+      modelName: uploadedModel.name,
+      extension: uploadedModel.extension,
+      thumbnail: activeDesign?.thumbnail,
+      sessionData,
+    });
+
+    if (saved?.id) setActiveDesignId(saved.id);
+    setIsSaveDesignOpen(false);
+    saveNow();
+    setDesignSaveState("saved");
+  };
+
   const clearModel = () => {
     if (uploadedModel) {
       if (uploadedModel.url.startsWith("blob:")) {
@@ -871,6 +1102,7 @@ function StudioContent() {
       setUploadedModel(null);
       setCurrentStep(0);
       setStudioMode("camera");
+      setActiveDesignId(null);
       setModelStats({ meshes: 0, vertices: 0, faces: 0 });
       setLayers([]); // Clear layers when model is cleared
     }
@@ -882,6 +1114,7 @@ function StudioContent() {
   };
 
   const handleColorChange = (color: string) => {
+    setModelColor(color);
     viewerRef.current?.setModelColor(color);
   };
 
@@ -925,6 +1158,7 @@ function StudioContent() {
   };
 
   const handleBgChange = (color: string) => {
+    setBackgroundColor(color);
     viewerRef.current?.setBackgroundColor(color);
   };
 
@@ -942,15 +1176,62 @@ function StudioContent() {
     });
   }, []);
 
+  const setAxesVisibility = useCallback((enabled: boolean) => {
+    setShowAxes((prev) => {
+      if (prev !== enabled) viewerRef.current?.toggleAxes();
+      return enabled;
+    });
+  }, []);
+
+  const setPerspectiveVisibility = useCallback((enabled: boolean) => {
+    setIsPerspective((prev) => {
+      if (prev !== enabled) viewerRef.current?.togglePerspective();
+      return enabled;
+    });
+  }, []);
+
+  const setMoveGizmo = useCallback((enabled: boolean) => {
+    setIsMoveEnabled((prev) => {
+      if (prev !== enabled) viewerRef.current?.toggleGizmo("position");
+      return enabled;
+    });
+  }, []);
+
+  const setRotateGizmo = useCallback((enabled: boolean) => {
+    setIsRotateEnabled((prev) => {
+      if (prev !== enabled) viewerRef.current?.toggleGizmo("rotation");
+      return enabled;
+    });
+  }, []);
+
+  const setScaleGizmo = useCallback((enabled: boolean) => {
+    setIsScaleEnabled((prev) => {
+      if (prev !== enabled) viewerRef.current?.toggleGizmo("scale");
+      return enabled;
+    });
+  }, []);
+
+  const setAutoRotateEnabled = useCallback((enabled: boolean) => {
+    setIsAutoRotating((prev) => {
+      if (prev !== enabled) viewerRef.current?.toggleAutoRotate();
+      return enabled;
+    });
+  }, []);
+
+  const setWireframeEnabled = useCallback((enabled: boolean) => {
+    setIsWireframe((prev) => {
+      if (prev !== enabled) viewerRef.current?.toggleWireframe();
+      return enabled;
+    });
+  }, []);
+
   // Toggle handlers
   const toggleAutoRotate = () => {
-    setIsAutoRotating(!isAutoRotating);
-    viewerRef.current?.toggleAutoRotate();
+    setAutoRotateEnabled(!isAutoRotating);
   };
 
   const toggleWireframe = () => {
-    setIsWireframe(!isWireframe);
-    viewerRef.current?.toggleWireframe();
+    setWireframeEnabled(!isWireframe);
   };
 
   const toggleGrid = () => {
@@ -958,8 +1239,7 @@ function StudioContent() {
   };
 
   const toggleAxes = () => {
-    setShowAxes(!showAxes);
-    viewerRef.current?.toggleAxes();
+    setAxesVisibility(!showAxes);
   };
 
   const toggleGround = () => {
@@ -967,9 +1247,36 @@ function StudioContent() {
   };
 
   const togglePerspective = () => {
-    setIsPerspective(!isPerspective);
-    viewerRef.current?.togglePerspective();
+    setPerspectiveVisibility(!isPerspective);
   };
+
+  const setTryOnEnabled = useCallback(
+    (enabled: boolean) => {
+      setIsTryOnActive(enabled);
+      if (viewerRef.current) {
+        viewerRef.current.setTransparentBackground(enabled);
+      }
+
+      if (enabled) {
+        setAxesVisibility(false);
+        setGridVisibility(false);
+        setGroundVisibility(false);
+        setStudioMode("camera");
+        setIsFullscreen(true);
+      }
+    },
+    [setAxesVisibility, setGridVisibility, setGroundVisibility],
+  );
+
+  const setUVEditorEnabled = useCallback(
+    (enabled: boolean) => {
+      setIsUVEditorOpen(enabled);
+      if (enabled && uvEditorContainerRef.current && viewerRef.current) {
+        viewerRef.current.attachKonvaTo(uvEditorContainerRef.current);
+      }
+    },
+    [],
+  );
 
   const applyLightingPreset = useCallback((presetId: string) => {
     const preset = LIGHTING_PRESETS.find((p) => p.id === presetId);
@@ -1007,11 +1314,191 @@ function StudioContent() {
     [setGridVisibility, setGroundVisibility],
   );
 
+  const applySessionData = useCallback(
+    (data: any) => {
+      if (!data) return;
+
+      if (data.uploadedModel) setUploadedModel(data.uploadedModel);
+      if (data.currentStep !== undefined) setCurrentStep(data.currentStep);
+      if (data.layers) setLayers(data.layers);
+      if (data.annotations) setAnnotations(data.annotations);
+      if (data.measurements) setMeasurements(data.measurements);
+      if (data.studioMode) setStudioMode(data.studioMode);
+      if (data.activePreset) setActivePreset(data.activePreset);
+      if (data.cameraBookmarks) setCameraBookmarks(data.cameraBookmarks);
+      if (data.activeCameraBookmark) setActiveCameraBookmark(data.activeCameraBookmark);
+      if (data.isFullscreen !== undefined) setIsFullscreen(data.isFullscreen);
+      if (data.showSamples !== undefined) setShowSamples(data.showSamples);
+      if (data.isSidebarOpen !== undefined) setIsSidebarOpen(data.isSidebarOpen);
+      if (data.activeTool) setActiveTool(data.activeTool);
+      if (data.deviceMode) setDeviceMode(data.deviceMode);
+      if (data.isLibraryOpen !== undefined) setIsLibraryOpen(data.isLibraryOpen);
+      if (data.isSettingsOpen !== undefined) setIsSettingsOpen(data.isSettingsOpen);
+      if (data.isHelpOpen !== undefined) setIsHelpOpen(data.isHelpOpen);
+      if (data.favorites) setFavorites(data.favorites);
+      if (data.isUVEditorOpen !== undefined) setIsUVEditorOpen(data.isUVEditorOpen);
+      if (data.libraryTab) setLibraryTab(data.libraryTab);
+      if (data.isTryOnActive !== undefined) setIsTryOnActive(data.isTryOnActive);
+      if (data.isQuickActionsOpen !== undefined) setIsQuickActionsOpen(data.isQuickActionsOpen);
+      if (data.isShortcutsOpen !== undefined) setIsShortcutsOpen(data.isShortcutsOpen);
+      if (data.isRecentModelsOpen !== undefined) setIsRecentModelsOpen(data.isRecentModelsOpen);
+      if (data.isLayerPanelOpen !== undefined) setIsLayerPanelOpen(data.isLayerPanelOpen);
+      if (data.isAnnotationToolOpen !== undefined) setIsAnnotationToolOpen(data.isAnnotationToolOpen);
+      if (data.isMeasurementToolOpen !== undefined) setIsMeasurementToolOpen(data.isMeasurementToolOpen);
+      if (data.isSnapshotComparatorOpen !== undefined) setIsSnapshotComparatorOpen(data.isSnapshotComparatorOpen);
+      if (data.isARQRCodeOpen !== undefined) setIsARQRCodeOpen(data.isARQRCodeOpen);
+      if (data.isScenePresetsOpen !== undefined) setIsScenePresetsOpen(data.isScenePresetsOpen);
+      if (data.isAnimationTimelineOpen !== undefined) setIsAnimationTimelineOpen(data.isAnimationTimelineOpen);
+      if (data.isAITextureOpen !== undefined) setIsAITextureOpen(data.isAITextureOpen);
+      if (data.isExportPanelOpen !== undefined) setIsExportPanelOpen(data.isExportPanelOpen);
+      if (data.isHDRILibraryOpen !== undefined) setIsHDRILibraryOpen(data.isHDRILibraryOpen);
+      if (data.isBatchRenderOpen !== undefined) setIsBatchRenderOpen(data.isBatchRenderOpen);
+      if (data.isMaterialPresetsOpen !== undefined) setIsMaterialPresetsOpen(data.isMaterialPresetsOpen);
+      if (data.isLightingPresetsOpen !== undefined) setIsLightingPresetsOpen(data.isLightingPresetsOpen);
+      if (data.isCameraAnimationOpen !== undefined) setIsCameraAnimationOpen(data.isCameraAnimationOpen);
+      if (data.isAnalyticsOpen !== undefined) setIsAnalyticsOpen(data.isAnalyticsOpen);
+      if (data.isCollaborationOpen !== undefined) setIsCollaborationOpen(data.isCollaborationOpen);
+      if (data.selectedAnnotationId !== undefined) setSelectedAnnotationId(data.selectedAnnotationId);
+      if (data.isAddingAnnotation !== undefined) setIsAddingAnnotation(data.isAddingAnnotation);
+      if (data.snapshots) setSnapshots(data.snapshots);
+      if (data.animationTracks) setAnimationTracks(data.animationTracks);
+      if (data.animationTime !== undefined) setAnimationTime(data.animationTime);
+      if (data.isAnimationPlaying !== undefined) setIsAnimationPlaying(data.isAnimationPlaying);
+      if (data.scenePresets) setScenePresets(data.scenePresets);
+
+      // Apply viewer-related state after model mounts
+      // Increase timeout to ensure model is fully loaded in BabylonJS
+      setTimeout(() => {
+        if (data.activePreset) handlePresetChange(data.activePreset);
+
+        if (data.modelColor) handleColorChange(data.modelColor);
+        if (data.backgroundColor) handleBgChange(data.backgroundColor);
+
+        if (data.isAutoRotating !== undefined) setAutoRotateEnabled(data.isAutoRotating);
+        if (data.isWireframe !== undefined) setWireframeEnabled(data.isWireframe);
+        if (data.showGrid !== undefined) setGridVisibility(data.showGrid);
+        if (data.showGround !== undefined) setGroundVisibility(data.showGround);
+        if (data.showAxes !== undefined) setAxesVisibility(data.showAxes);
+        if (data.isPerspective !== undefined) setPerspectiveVisibility(data.isPerspective);
+
+        if (data.isMoveEnabled !== undefined) setMoveGizmo(data.isMoveEnabled);
+        if (data.isRotateEnabled !== undefined) setRotateGizmo(data.isRotateEnabled);
+        if (data.isScaleEnabled !== undefined) setScaleGizmo(data.isScaleEnabled);
+
+        if (data.isDoubleSided !== undefined) {
+          setIsDoubleSided(data.isDoubleSided);
+          viewerRef.current?.setDoubleSided(data.isDoubleSided);
+        }
+
+        if (data.lightingPresetId) applyLightingPreset(data.lightingPresetId);
+        if (data.environmentPresetId) applyEnvironmentPreset(data.environmentPresetId);
+        if (data.lightIntensity !== undefined) {
+          setLightIntensity(data.lightIntensity);
+          viewerRef.current?.setLightIntensity(data.lightIntensity);
+        }
+
+        if (data.groundVariant) setGroundVariant(data.groundVariant);
+
+        if (data.activeTool) setTool(data.activeTool);
+        if (data.isUVEditorOpen !== undefined) setUVEditorEnabled(data.isUVEditorOpen);
+        if (data.isTryOnActive !== undefined) setTryOnEnabled(data.isTryOnActive);
+      }, 500);
+    },
+    [
+      applyEnvironmentPreset,
+      applyLightingPreset,
+      handleBgChange,
+      handleColorChange,
+      handlePresetChange,
+      setTool,
+      setTryOnEnabled,
+      setUVEditorEnabled,
+      setAxesVisibility,
+      setAutoRotateEnabled,
+      setGridVisibility,
+      setGroundVisibility,
+      setMoveGizmo,
+      setPerspectiveVisibility,
+      setRotateGizmo,
+      setScaleGizmo,
+      setWireframeEnabled,
+    ],
+  );
+
+  const handleLoadDesign = useCallback((design: SavedDesign) => {
+    try {
+      localStorage.removeItem("studio_session");
+    } catch (err) {
+      console.error("Failed to clear saved session:", err);
+    }
+    clearSession();
+    setRecoveredSession(null);
+    hasRecoveredRef.current = true;
+    setActiveDesignId(design.id);
+    applySessionData(design.sessionData);
+  }, [applySessionData, clearSession]);
+
+
+  useEffect(() => {
+    const designId = searchParams.get("design");
+    if (!designId) return;
+    if (loadedDesignRef.current === designId) return;
+
+    // First, try to find in already-loaded designs
+    const design = savedDesigns.find((d) => d.id === designId);
+    if (design) {
+      handleLoadDesign(design);
+      loadedDesignRef.current = designId;
+      return;
+    }
+
+    // If not found in savedDesigns (may not be loaded yet), fetch from Firestore directly
+    const fetchDesignFromFirestore = async () => {
+      try {
+        const designRef = doc(db, "designs", designId);
+        const designSnap = await getDoc(designRef);
+        
+        if (designSnap.exists()) {
+          const data = designSnap.data() as any;
+          const createdAt = data.createdAt?.toMillis
+            ? data.createdAt.toMillis()
+            : data.createdAt || Date.now();
+          const updatedAt = data.updatedAt?.toMillis
+            ? data.updatedAt.toMillis()
+            : data.updatedAt || Date.now();
+
+          const designData: SavedDesign = {
+            id: designSnap.id,
+            name: data.name,
+            description: data.description,
+            folder: data.folder,
+            modelUrl: data.modelUrl,
+            modelName: data.modelName,
+            extension: data.extension,
+            thumbnail: data.thumbnail,
+            sessionData: data.sessionData,
+            sortIndex: typeof data.sortIndex === "number" ? data.sortIndex : undefined,
+            createdAt,
+            updatedAt,
+          };
+          
+          handleLoadDesign(designData);
+          loadedDesignRef.current = designId;
+        }
+      } catch (err) {
+        console.error("Failed to load design from Firestore:", err);
+      }
+    };
+
+    // If savedDesigns is empty, try fetching from Firestore
+    if (savedDesigns.length === 0) {
+      fetchDesignFromFirestore();
+    }
+  }, [searchParams, savedDesigns, handleLoadDesign]);
+
   // Decorate Handlers
   const imageInputRef = useRef<HTMLInputElement>(null);
   const gifInputRef = useRef<HTMLInputElement>(null);
-  const uvEditorContainerRef = useRef<HTMLDivElement>(null);
-
   const handleToggleUVEditor = () => {
     const newState = !isUVEditorOpen;
     setIsUVEditorOpen(newState);
@@ -1086,22 +1573,7 @@ function StudioContent() {
   );
 
   const toggleTryOn = () => {
-    const newState = !isTryOnActive;
-    setIsTryOnActive(newState);
-    if (viewerRef.current) {
-      viewerRef.current.setTransparentBackground(newState);
-      if (newState) {
-        // Lock camera or switch to simple view
-        viewerRef.current.toggleAxes(); // Hide axes
-        viewerRef.current.toggleGrid(); // Hide grid
-        viewerRef.current.toggleGround(); // Hide ground
-        setStudioMode("camera");
-        setIsFullscreen(true); // Go fullscreen for immersion
-      } else {
-        // Restore defaults if needed (optional)
-        viewerRef.current.setBackgroundColor("#f3f4f6");
-      }
-    }
+    setTryOnEnabled(!isTryOnActive);
   };
 
   const quickActions = createQuickActions({
@@ -1311,8 +1783,7 @@ function StudioContent() {
                             label="Move Gizmo"
                             checked={isMoveEnabled}
                             onCheckedChange={(c) => {
-                              setIsMoveEnabled(c);
-                              viewerRef.current?.toggleGizmo("position");
+                              setMoveGizmo(c);
                             }}
                           />
                           <ToolSwitch
@@ -1320,8 +1791,7 @@ function StudioContent() {
                             label="Rotate Gizmo"
                             checked={isRotateEnabled}
                             onCheckedChange={(c) => {
-                              setIsRotateEnabled(c);
-                              viewerRef.current?.toggleGizmo("rotation");
+                              setRotateGizmo(c);
                             }}
                           />
                           <ToolSwitch
@@ -1329,8 +1799,7 @@ function StudioContent() {
                             label="Scale Gizmo"
                             checked={isScaleEnabled}
                             onCheckedChange={(c) => {
-                              setIsScaleEnabled(c);
-                              viewerRef.current?.toggleGizmo("scale");
+                              setScaleGizmo(c);
                             }}
                           />
                         </SidebarSection>
@@ -2458,12 +2927,7 @@ function StudioContent() {
                       >
                         <ChevronLeft className="w-4 h-4" />
                       </Button>
-                      <RecentModelsSheet
-                        recentModels={recentModels}
-                        onSelect={(m) => loadSampleModel(m as any)}
-                        onRemove={removeRecentModel}
-                        onClear={clearRecentModels}
-                      />
+
                       <Button
                         variant="ghost"
                         size="sm"
@@ -2699,13 +3163,6 @@ function StudioContent() {
 
                     {/* Right: Main CTA */}
                     <div className="flex items-center gap-3">
-                      <AutoSaveIndicator
-                        isSaving={isSaving}
-                        hasUnsavedChanges={hasUnsavedChanges}
-                        lastSaved={lastSaved}
-                        error={autoSaveError}
-                        onSaveNow={saveNow}
-                      />
                       <Button
                         className="h-9 px-4 rounded-full font-semibold gap-2"
                         onClick={nextStep}
@@ -2757,11 +3214,7 @@ function StudioContent() {
         <SessionRecoveryDialog
           savedSession={recoveredSession}
           onRestore={() => {
-            setUploadedModel(recoveredSession.uploadedModel);
-            setLayers(recoveredSession.layers);
-            setAnnotations(recoveredSession.annotations);
-            setMeasurements(recoveredSession.measurements);
-            setCurrentStep(recoveredSession.currentStep);
+            applySessionData(recoveredSession);
             setRecoveredSession(null);
           }}
           onDiscard={() => {
@@ -2770,6 +3223,15 @@ function StudioContent() {
           }}
         />
       )}
+
+      <SaveDesignDialog
+        open={isSaveDesignOpen}
+        onOpenChange={setIsSaveDesignOpen}
+        onSave={handleSaveDesign}
+        initialName={activeDesign?.name || uploadedModel?.name || ""}
+        initialDescription={activeDesign?.description || ""}
+        initialFolder={activeDesign?.folder || ""}
+      />
 
       {isARQRCodeOpen && uploadedModel && (
         <div

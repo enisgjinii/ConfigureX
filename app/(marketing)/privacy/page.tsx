@@ -31,7 +31,7 @@ export default function PrivacyPage() {
             <div className="p-6 rounded-2xl bg-card/5 border border-primary/10 mb-8">
               <p className="text-muted-foreground m-0">
                 Your privacy is important to us. This Privacy Policy explains how ConfigureX Inc. 
-                ("we", "us", or "our") collects, uses, discloses, and safeguards your information 
+                (&quot;we&quot;, &quot;us&quot;, or &quot;our&quot;) collects, uses, discloses, and safeguards your information 
                 when you use our website and services.
               </p>
             </div>

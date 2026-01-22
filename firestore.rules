@@ -126,6 +126,13 @@ service cloud.firestore {
       allow write: if isAdmin(); // System managed
     }
     
+    // User Designs - Saved 3D configurations
+    match /designs/{designId} {
+      allow read: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow create: if isAuthenticated();
+      allow update, delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+    
     match /models/{modelId} {
       allow read: if resource.data.visibility == 'public' || isOwner(resource.data.userId) || isAdmin();
       allow create: if isAuthenticated();

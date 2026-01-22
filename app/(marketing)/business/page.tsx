@@ -171,7 +171,7 @@ export default function BusinessPage() {
                     ConfigureX for Enterprise
                   </h2>
                   <p className="text-muted-foreground mb-6">
-                    Custom solutions built for your organization's unique requirements. 
+                    Custom solutions built for your organization&apos;s unique requirements. 
                     Dedicated support, flexible deployment, and unlimited scale.
                   </p>
                   <div className="grid grid-cols-2 gap-3 mb-6">

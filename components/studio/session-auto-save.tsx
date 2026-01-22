@@ -141,6 +141,7 @@ interface AutoSaveIndicatorProps {
   hasUnsavedChanges: boolean;
   error: string | null;
   onSaveNow: () => void;
+  onOpenSave?: () => void;
 }
 
 export function AutoSaveIndicator({
@@ -149,56 +150,9 @@ export function AutoSaveIndicator({
   hasUnsavedChanges,
   error,
   onSaveNow,
+  onOpenSave,
 }: AutoSaveIndicatorProps) {
-  const formatTime = (date: Date) => {
-    return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-  };
-
-  return (
-    <div className="flex items-center gap-2 text-xs">
-      {isSaving ? (
-        <>
-          <div className="w-3 h-3 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-          <span className="text-muted-foreground">Saving...</span>
-        </>
-      ) : error ? (
-        <>
-          <AlertCircle className="w-3 h-3 text-destructive" />
-          <span className="text-destructive">Save failed</span>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-5 px-1 text-[10px]"
-            onClick={onSaveNow}
-          >
-            Retry
-          </Button>
-        </>
-      ) : hasUnsavedChanges ? (
-        <>
-          <div className="w-2 h-2 rounded-full bg-yellow-500" />
-          <span className="text-muted-foreground">Unsaved changes</span>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-5 px-1 text-[10px]"
-            onClick={onSaveNow}
-          >
-            Save
-          </Button>
-        </>
-      ) : lastSaved ? (
-        <>
-          <Check className="w-3 h-3 text-green-500" />
-          <span className="text-muted-foreground">
-            Saved {formatTime(lastSaved)}
-          </span>
-        </>
-      ) : (
-        <span className="text-muted-foreground">Ready</span>
-      )}
-    </div>
-  );
+  return null;
 }
 
 interface SessionRecoveryDialogProps {

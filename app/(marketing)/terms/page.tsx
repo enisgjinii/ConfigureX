@@ -139,7 +139,7 @@ export default function TermsPage() {
             <section className="mb-8">
               <h2 className="text-2xl font-bold text-foreground mb-4">8. Limitation of Liability</h2>
               <p className="text-muted-foreground">
-                ConfigureX is provided "as is" without warranties of any kind. To the maximum extent permitted 
+                ConfigureX is provided &quot;as is&quot; without warranties of any kind. To the maximum extent permitted 
                 by law, we are not liable for any indirect, incidental, special, consequential, or punitive 
                 damages, including loss of profits, data, or business opportunities.
               </p>

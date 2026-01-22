@@ -43,7 +43,7 @@ export default function ShowcasePage() {
             </h1>
             <p className="text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto leading-relaxed px-4">
               Real projects powering businesses worldwide. From furniture configurators 
-              to packaging tools - explore what's possible with ConfigureX.
+              to packaging tools - explore what&apos;s possible with ConfigureX.
             </p>
           </FadeIn>
         </section>

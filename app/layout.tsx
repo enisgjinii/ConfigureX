@@ -162,7 +162,6 @@ export default function RootLayout({
             }),
           }}
         />
-        <script src="https://pl28527332.effectivegatecpm.com/28/f2/bc/28f2bc29f8562238f0a677fceef8c76e.js" async />
       </head>
       <body
         className={`${outfit.variable} font-sans antialiased min-h-screen flex flex-col`}
