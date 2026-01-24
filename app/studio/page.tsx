@@ -6,6 +6,7 @@ import { onAuthStateChanged } from "firebase/auth";
 import { auth } from "@/lib/firebase";
 import { doc, getDoc } from "firebase/firestore";
 import { db } from "@/lib/firestore";
+import { getModelFile, saveModelFile } from "@/lib/local-model-storage";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import {
@@ -440,6 +441,8 @@ function StudioContent() {
     name: string;
     extension: string;
   } | null>(null);
+  const [uploadedFile, setUploadedFile] = useState<File | null>(null);
+  const [modelStoragePath, setModelStoragePath] = useState<string | null>(null);
   const [layers, setLayers] = useState<any[]>([]);
   const [isUploading, setIsUploading] = useState(false);
   const [activePreset, setActivePreset] = useState<string>("hero");
@@ -471,6 +474,7 @@ function StudioContent() {
   const [isPerspective, setIsPerspective] = useState(true);
   const [isDoubleSided, setIsDoubleSided] = useState(false);
   const [isUVEditorOpen, setIsUVEditorOpen] = useState(false);
+  const [materialProperties, setMaterialProperties] = useState<any | null>(null);
 
   // Transform States
   const [isMoveEnabled, setIsMoveEnabled] = useState(false);
@@ -516,6 +520,14 @@ function StudioContent() {
     renameDesign,
   } = useSavedDesigns(userId);
 
+  const existingFolders = useMemo(
+    () =>
+      Array.from(
+        new Set((savedDesigns || []).map((d) => d.folder).filter((f): f is string => !!f))
+      ).sort((a, b) => a.localeCompare(b)),
+    [savedDesigns]
+  );
+
   // Dialog/Panel States
   const [isQuickActionsOpen, setIsQuickActionsOpen] = useState(false);
   const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
@@ -552,8 +564,10 @@ function StudioContent() {
     string | null
   >(null);
   const [lightingPresetId, setLightingPresetId] = useState<string>("balanced");
+  const [lightTemperature, setLightTemperature] = useState<number | null>(null);
   const [environmentPresetId, setEnvironmentPresetId] =
     useState<string>("studio");
+  const [environmentCustomId, setEnvironmentCustomId] = useState<string | null>(null);
   const [groundVariant, setGroundVariant] = useState<"grid" | "plane" | "none">(
     "none",
   );
@@ -563,11 +577,13 @@ function StudioContent() {
   const [animationTime, setAnimationTime] = useState(0);
   const [isAnimationPlaying, setIsAnimationPlaying] = useState(false);
   const [scenePresets, setScenePresets] = useState<any[]>([]);
+  const [partColors, setPartColors] = useState<Record<string, string>>({});
 
   const sessionData = useMemo(
     () => ({
       currentStep,
       uploadedModel,
+      modelStoragePath,
       layers,
       activePreset,
       annotations,
@@ -630,16 +646,22 @@ function StudioContent() {
       backgroundColor,
       // Lighting / Environment
       lightIntensity,
+      lightTemperature,
       lightingPresetId,
       environmentPresetId,
+      environmentCustomId,
       groundVariant,
       // Camera
       cameraBookmarks,
       activeCameraBookmark,
+      materialProperties,
+      modelStoragePath,
+      partColors,
     }),
     [
       currentStep,
       uploadedModel,
+      modelStoragePath,
       layers,
       activePreset,
       annotations,
@@ -696,12 +718,86 @@ function StudioContent() {
       modelColor,
       backgroundColor,
       lightIntensity,
+      lightTemperature,
       lightingPresetId,
       environmentPresetId,
+      environmentCustomId,
       groundVariant,
       cameraBookmarks,
       activeCameraBookmark,
+      materialProperties,
+      partColors,
     ],
+  );
+
+  const viewerRef = useRef<BabylonViewerRef>(null);
+  const uvEditorContainerRef = useRef<HTMLDivElement>(null);
+
+  const captureTextureSnapshot = useCallback(
+    (forceGenerate = false) => {
+      if (!viewerRef.current) return null;
+      if (!forceGenerate && layers.length === 0 && !isUVEditorOpen) return null;
+      return (
+        viewerRef.current.getModelTextureUrl?.({ forceGenerate }) || null
+      );
+    },
+    [layers.length, isUVEditorOpen],
+  );
+
+  const uploadLocalModelIfNeeded = useCallback(async () => {
+    if (!uploadedModel || !uploadedFile) {
+      return { url: uploadedModel?.url || null, storagePath: modelStoragePath };
+    }
+
+    if (!uploadedModel.url.startsWith("blob:")) {
+      return { url: uploadedModel.url, storagePath: modelStoragePath };
+    }
+
+    const user = auth.currentUser;
+    if (!user) throw new Error("Not authenticated");
+
+    const id = await saveModelFile(user.uid, uploadedFile);
+    const storagePath = `idb:${user.uid}:${id}`;
+    setModelStoragePath(storagePath);
+    setUploadedFile(null);
+
+    return { url: uploadedModel.url, storagePath };
+  }, [uploadedModel, uploadedFile, modelStoragePath]);
+
+  const resolveModelFromStorage = useCallback(async (storagePath: string) => {
+    if (!storagePath.startsWith("idb:")) {
+      return { url: storagePath };
+    }
+
+    const [, , id] = storagePath.split(":");
+    const entry = await getModelFile(id);
+    if (!entry) throw new Error("Saved model not found locally");
+
+    const url = URL.createObjectURL(entry.blob);
+    const extension = entry.name.split(".").pop()?.toLowerCase();
+
+    return {
+      url,
+      name: entry.name,
+      extension: extension ? `.${extension}` : undefined,
+    };
+  }, []);
+
+  const buildFullSessionSnapshot = useCallback(
+    (options?: { includeTexture?: boolean; includeSavedAt?: boolean }) => {
+      const cameraState = viewerRef.current?.getCameraState?.();
+      const textureUrl = options?.includeTexture
+        ? captureTextureSnapshot(true) || captureTextureSnapshot(false)
+        : captureTextureSnapshot(false);
+
+      return {
+        ...sessionData,
+        cameraState,
+        textureUrl,
+        ...(options?.includeSavedAt ? { savedAt: Date.now() } : {}),
+      };
+    },
+    [sessionData, captureTextureSnapshot],
   );
 
   const {
@@ -715,10 +811,15 @@ function StudioContent() {
   } = useSessionAutoSave({
     sessionData,
     storageKey: `${userId}_${uploadedModel?.url || "none"}`,
+    interval: 1000,
     onSave: async (data) => {
       // Save to localStorage
       try {
-        localStorage.setItem("studio_session", JSON.stringify(data));
+        const fullSnapshot = buildFullSessionSnapshot({
+          includeTexture: layers.length > 0 || isUVEditorOpen,
+          includeSavedAt: true,
+        });
+        localStorage.setItem("studio_session", JSON.stringify(fullSnapshot));
         console.log("Auto-saving session...", data);
       } catch (err) {
         console.error("Failed to save session:", err);
@@ -729,11 +830,17 @@ function StudioContent() {
   const [recoveredSession, setRecoveredSession] = useState<any>(null);
   const hasRecoveredRef = useRef(false);
 
-  // Load saved session on mount - show recovery dialog
+  // Load saved session on mount - show recovery dialog (only when idle)
   useEffect(() => {
+    // If a design is being loaded via query, or a model/design is already active, skip recovery
     if (searchParams.get("design")) return;
+    if (uploadedModel || activeDesignId) {
+      setRecoveredSession(null);
+      hasRecoveredRef.current = true;
+      return;
+    }
     if (hasRecoveredRef.current) return;
-    
+
     try {
       // Try localStorage first
       const localSaved = localStorage.getItem("studio_session");
@@ -746,14 +853,14 @@ function StudioContent() {
     } catch (err) {
       console.error("Failed to restore session:", err);
     }
-    
+
     // Fallback to useSessionAutoSave
     const saved = getSavedSession();
     if (saved) {
       setRecoveredSession(saved);
       hasRecoveredRef.current = true;
     }
-  }, [getSavedSession, searchParams]);
+  }, [getSavedSession, searchParams, uploadedModel, activeDesignId]);
 
   // Offline/Online detection - only show modal once per transition
   useEffect(() => {
@@ -805,9 +912,6 @@ function StudioContent() {
     }
   }, []);
 
-  const viewerRef = useRef<BabylonViewerRef>(null);
-  const uvEditorContainerRef = useRef<HTMLDivElement>(null);
-
   // Theme sync
   const { theme, systemTheme } = useTheme();
 
@@ -839,6 +943,15 @@ function StudioContent() {
       }
 
       setIsUploading(true);
+      setUploadedFile(file);
+      setModelStoragePath(null);
+      // Explicit file load: clear recovered session and auto-saved data
+      try {
+        localStorage.removeItem("studio_session");
+      } catch {}
+      clearSession();
+      setRecoveredSession(null);
+      hasRecoveredRef.current = true;
       const extension = "." + file.name.split(".").pop()?.toLowerCase();
       const url = URL.createObjectURL(file);
       setTimeout(() => {
@@ -864,6 +977,15 @@ function StudioContent() {
   });
 
   const loadSampleModel = (model: Model) => {
+    // Explicit sample load: clear any recovered session prompts
+    try {
+      localStorage.removeItem("studio_session");
+    } catch {}
+    clearSession();
+    setRecoveredSession(null);
+    hasRecoveredRef.current = true;
+    setUploadedFile(null);
+    setModelStoragePath(null);
     setUploadedModel({
       url: model.modelUrl,
       name: model.title,
@@ -973,23 +1095,65 @@ function StudioContent() {
     [savedDesigns, activeDesignId],
   );
 
+  // Persist session immediately with optional overrides to avoid state update races
+  const persistSession = useCallback(
+    (overrides: any = {}, includeCamera: boolean = true) => {
+      try {
+        const snapshot = {
+          ...sessionData,
+          ...overrides,
+          ...(includeCamera
+            ? { cameraState: viewerRef.current?.getCameraState?.() }
+            : {}),
+        };
+        localStorage.setItem("studio_session", JSON.stringify(snapshot));
+      } catch (err) {
+        console.error("Failed to persist session immediately:", err);
+      }
+    },
+    [sessionData],
+  );
+
   const handleSaveCurrentDesign = useCallback(async () => {
     if (!uploadedModel) return;
     setDesignSaveState("saving");
     try {
+      const uploaded = await uploadLocalModelIfNeeded();
+      const resolvedUrl = uploaded.url || uploadedModel.url;
+      const resolvedStoragePath = uploaded.storagePath || modelStoragePath || null;
+      const resolvedModel = {
+        ...uploadedModel,
+        url: resolvedUrl,
+      };
+
+      const fullSession = buildFullSessionSnapshot({ includeTexture: true });
+      const sessionToSave = {
+        ...fullSession,
+        uploadedModel: resolvedModel,
+        modelStoragePath: resolvedStoragePath,
+      };
       const saved = await upsertDesign({
         id: activeDesignId || undefined,
         name: activeDesign?.name || uploadedModel.name || "Untitled Project",
         description: activeDesign?.description,
         folder: activeDesign?.folder,
-        modelUrl: uploadedModel.url,
-        modelName: uploadedModel.name,
-        extension: uploadedModel.extension,
+        modelUrl: resolvedStoragePath || resolvedUrl,
+        modelName: resolvedModel.name,
+        extension: resolvedModel.extension,
+        modelStoragePath: resolvedStoragePath || undefined,
         thumbnail: activeDesign?.thumbnail,
-        sessionData,
+        sessionData: sessionToSave,
       });
 
       if (saved?.id) setActiveDesignId(saved.id);
+      try {
+        localStorage.setItem(
+          "studio_session",
+          JSON.stringify({ ...sessionToSave, savedAt: Date.now() }),
+        );
+      } catch (err) {
+        console.error("Failed to persist saved session:", err);
+      }
       saveNow();
       setDesignSaveState("saved");
     } catch (err) {
@@ -1000,9 +1164,11 @@ function StudioContent() {
     uploadedModel,
     activeDesignId,
     activeDesign,
-    sessionData,
     upsertDesign,
     saveNow,
+    uploadLocalModelIfNeeded,
+    modelStoragePath,
+    buildFullSessionSnapshot,
   ]);
 
   const handleOpenSaveDesign = useCallback(() => {
@@ -1032,6 +1198,12 @@ function StudioContent() {
   }, [uploadedModel, activeDesignId, handleSaveCurrentDesign]);
 
   useEffect(() => {
+    // Hide Save button on the initial upload step (step 0) or when no model is loaded
+    if (!uploadedModel || currentStep === 0) {
+      setSaveAction({ visible: false });
+      return;
+    }
+
     setSaveAction({
       visible: true,
       label: "Save Project",
@@ -1042,7 +1214,7 @@ function StudioContent() {
     return () => {
       setSaveAction({ visible: false });
     };
-  }, [setSaveAction, uploadedModel]);
+  }, [setSaveAction, uploadedModel, currentStep]);
 
   useEffect(() => {
     if (!uploadedModel) {
@@ -1076,19 +1248,42 @@ function StudioContent() {
     if (!uploadedModel) return;
 
     setDesignSaveState("saving");
+    const uploaded = await uploadLocalModelIfNeeded();
+    const resolvedUrl = uploaded.url || uploadedModel.url;
+    const resolvedStoragePath = uploaded.storagePath || modelStoragePath || null;
+    const resolvedModel = {
+      ...uploadedModel,
+      url: resolvedUrl,
+    };
+
+    const fullSession = buildFullSessionSnapshot({ includeTexture: true });
+    const sessionToSave = {
+      ...fullSession,
+      uploadedModel: resolvedModel,
+      modelStoragePath: resolvedStoragePath,
+    };
     const saved = await upsertDesign({
       id: activeDesignId || undefined,
       name: meta.name,
       description: meta.description,
       folder: meta.folder,
-      modelUrl: uploadedModel.url,
-      modelName: uploadedModel.name,
-      extension: uploadedModel.extension,
+      modelUrl: resolvedStoragePath || resolvedUrl,
+      modelName: resolvedModel.name,
+      extension: resolvedModel.extension,
+      modelStoragePath: resolvedStoragePath || undefined,
       thumbnail: activeDesign?.thumbnail,
-      sessionData,
+      sessionData: sessionToSave,
     });
 
     if (saved?.id) setActiveDesignId(saved.id);
+    try {
+      localStorage.setItem(
+        "studio_session",
+        JSON.stringify({ ...sessionToSave, savedAt: Date.now() }),
+      );
+    } catch (err) {
+      console.error("Failed to persist saved session:", err);
+    }
     setIsSaveDesignOpen(false);
     saveNow();
     setDesignSaveState("saved");
@@ -1100,6 +1295,8 @@ function StudioContent() {
         URL.revokeObjectURL(uploadedModel.url);
       }
       setUploadedModel(null);
+      setUploadedFile(null);
+      setModelStoragePath(null);
       setCurrentStep(0);
       setStudioMode("camera");
       setActiveDesignId(null);
@@ -1116,6 +1313,8 @@ function StudioContent() {
   const handleColorChange = (color: string) => {
     setModelColor(color);
     viewerRef.current?.setModelColor(color);
+    persistSession({ modelColor: color }, false);
+    saveNow();
   };
 
   const handleLayerEvents = useCallback(
@@ -1160,6 +1359,8 @@ function StudioContent() {
   const handleBgChange = (color: string) => {
     setBackgroundColor(color);
     viewerRef.current?.setBackgroundColor(color);
+    persistSession({ backgroundColor: color }, false);
+    saveNow();
   };
 
   const setGridVisibility = useCallback((enabled: boolean) => {
@@ -1287,7 +1488,29 @@ function StudioContent() {
     viewerRef.current?.setLightIntensity(preset.intensity);
     viewerRef.current?.setBackgroundColor(preset.background);
     viewerRef.current?.setEnvironment(preset.environment);
-  }, []);
+    // Align environment preset to match lighting environment for persistence
+    const matchedEnv =
+      ENVIRONMENT_PRESETS.find(
+        (p) => p.environment === preset.environment && p.background === preset.background,
+      ) || ENVIRONMENT_PRESETS.find((p) => p.environment === preset.environment);
+    if (matchedEnv) {
+      setEnvironmentPresetId(matchedEnv.id);
+    }
+    setEnvironmentCustomId(null);
+    // Persist immediately with overrides to avoid race with React state updates
+    persistSession(
+      {
+        lightingPresetId: presetId,
+        lightIntensity: preset.intensity,
+        backgroundColor: preset.background,
+        environmentPresetId: matchedEnv?.id || environmentPresetId,
+        environmentCustomId: null,
+      },
+      true,
+    );
+    // Also trigger autosave flow
+    saveNow();
+  }, [persistSession, saveNow, environmentPresetId]);
 
   const applyEnvironmentPreset = useCallback(
     (presetId: string) => {
@@ -1310,13 +1533,29 @@ function StudioContent() {
 
       viewerRef.current?.setBackgroundColor(preset.background);
       viewerRef.current?.setEnvironment(preset.environment);
+      // Persist immediately with overrides to avoid race with React state updates
+      persistSession(
+        {
+          environmentPresetId: presetId,
+          groundVariant: preset.ground,
+          showGrid: preset.ground === "grid",
+          showGround: preset.ground === "plane",
+          backgroundColor: preset.background,
+          environmentCustomId: null,
+        },
+        true,
+      );
+      // Also trigger autosave flow
+      saveNow();
     },
-    [setGridVisibility, setGroundVisibility],
+    [setGridVisibility, setGroundVisibility, persistSession, saveNow],
   );
 
   const applySessionData = useCallback(
     (data: any) => {
       if (!data) return;
+
+      const resolvedUploadedModel = data.uploadedModel || uploadedModel;
 
       if (data.uploadedModel) setUploadedModel(data.uploadedModel);
       if (data.currentStep !== undefined) setCurrentStep(data.currentStep);
@@ -1365,44 +1604,100 @@ function StudioContent() {
       if (data.animationTime !== undefined) setAnimationTime(data.animationTime);
       if (data.isAnimationPlaying !== undefined) setIsAnimationPlaying(data.isAnimationPlaying);
       if (data.scenePresets) setScenePresets(data.scenePresets);
+      if (data.materialProperties) setMaterialProperties(data.materialProperties);
+      if (data.environmentCustomId !== undefined) setEnvironmentCustomId(data.environmentCustomId);
+      if (data.modelStoragePath !== undefined) setModelStoragePath(data.modelStoragePath);
+      if (!data.modelStoragePath && data.uploadedModel?.url?.startsWith("idb:")) {
+        setModelStoragePath(data.uploadedModel.url);
+      }
+      if (data.partColors) setPartColors(data.partColors);
+      if (typeof data.lightTemperature === "number") {
+        setLightTemperature(data.lightTemperature);
+      }
 
-      // Apply viewer-related state after model mounts
-      // Increase timeout to ensure model is fully loaded in BabylonJS
-      setTimeout(() => {
-        if (data.activePreset) handlePresetChange(data.activePreset);
+      // Apply viewer-related state after viewer/model are ready (polling for readiness)
+      const applyAfterReady = () => {
+        let attempts = 0;
+        const maxAttempts = 30; // ~4.5s total
+        const interval = 150;
 
-        if (data.modelColor) handleColorChange(data.modelColor);
-        if (data.backgroundColor) handleBgChange(data.backgroundColor);
+        const tryApply = () => {
+          const viewer = viewerRef.current;
+          const hasModel = !!(resolvedUploadedModel?.url || uploadedModel?.url);
+          const isReady = !!viewer && hasModel && !!viewer.getStats?.();
 
-        if (data.isAutoRotating !== undefined) setAutoRotateEnabled(data.isAutoRotating);
-        if (data.isWireframe !== undefined) setWireframeEnabled(data.isWireframe);
-        if (data.showGrid !== undefined) setGridVisibility(data.showGrid);
-        if (data.showGround !== undefined) setGroundVisibility(data.showGround);
-        if (data.showAxes !== undefined) setAxesVisibility(data.showAxes);
-        if (data.isPerspective !== undefined) setPerspectiveVisibility(data.isPerspective);
+          if (isReady) {
+            if (data.activePreset) handlePresetChange(data.activePreset);
 
-        if (data.isMoveEnabled !== undefined) setMoveGizmo(data.isMoveEnabled);
-        if (data.isRotateEnabled !== undefined) setRotateGizmo(data.isRotateEnabled);
-        if (data.isScaleEnabled !== undefined) setScaleGizmo(data.isScaleEnabled);
+            if (data.environmentCustomId) {
+              viewer.setEnvironment?.(data.environmentCustomId);
+            } else if (data.environmentPresetId) {
+              applyEnvironmentPreset(data.environmentPresetId);
+            }
+            if (data.lightingPresetId) applyLightingPreset(data.lightingPresetId);
+            if (data.lightIntensity !== undefined) {
+              setLightIntensity(data.lightIntensity);
+              viewer.setLightIntensity?.(data.lightIntensity);
+            }
+            if (typeof data.lightTemperature === "number") {
+              setLightTemperature(data.lightTemperature);
+              viewer.setLightTemperature?.(data.lightTemperature);
+            }
 
-        if (data.isDoubleSided !== undefined) {
-          setIsDoubleSided(data.isDoubleSided);
-          viewerRef.current?.setDoubleSided(data.isDoubleSided);
-        }
+            if (data.backgroundColor) handleBgChange(data.backgroundColor);
+            if (data.modelColor) handleColorChange(data.modelColor);
 
-        if (data.lightingPresetId) applyLightingPreset(data.lightingPresetId);
-        if (data.environmentPresetId) applyEnvironmentPreset(data.environmentPresetId);
-        if (data.lightIntensity !== undefined) {
-          setLightIntensity(data.lightIntensity);
-          viewerRef.current?.setLightIntensity(data.lightIntensity);
-        }
+            if (data.isWireframe !== undefined) setWireframeEnabled(data.isWireframe);
+            if (data.showGrid !== undefined) setGridVisibility(data.showGrid);
+            if (data.showGround !== undefined) setGroundVisibility(data.showGround);
+            if (data.showAxes !== undefined) setAxesVisibility(data.showAxes);
+            if (data.isPerspective !== undefined) setPerspectiveVisibility(data.isPerspective);
 
-        if (data.groundVariant) setGroundVariant(data.groundVariant);
+            if (data.isMoveEnabled !== undefined) setMoveGizmo(data.isMoveEnabled);
+            if (data.isRotateEnabled !== undefined) setRotateGizmo(data.isRotateEnabled);
+            if (data.isScaleEnabled !== undefined) setScaleGizmo(data.isScaleEnabled);
 
-        if (data.activeTool) setTool(data.activeTool);
-        if (data.isUVEditorOpen !== undefined) setUVEditorEnabled(data.isUVEditorOpen);
-        if (data.isTryOnActive !== undefined) setTryOnEnabled(data.isTryOnActive);
-      }, 500);
+            if (data.isDoubleSided !== undefined) {
+              setIsDoubleSided(data.isDoubleSided);
+              viewer.setDoubleSided?.(data.isDoubleSided);
+            }
+
+            if (data.groundVariant) setGroundVariant(data.groundVariant);
+
+            if (data.materialProperties) {
+              viewer.setMaterialProperties?.(data.materialProperties);
+            }
+
+            if (data.textureUrl) {
+              viewer.addTextureLayer?.(data.textureUrl);
+            }
+
+            if (data.partColors) {
+              Object.entries(data.partColors).forEach(([meshName, color]) => {
+                if (typeof color === "string") {
+                  viewer.setPartColor?.(meshName, color);
+                }
+              });
+            }
+
+            if (data.cameraState) {
+              viewer.applyCameraState?.(data.cameraState);
+            }
+
+            if (data.activeTool) setTool(data.activeTool);
+            if (data.isUVEditorOpen !== undefined) setUVEditorEnabled(data.isUVEditorOpen);
+            if (data.isTryOnActive !== undefined) setTryOnEnabled(data.isTryOnActive);
+            if (data.isAutoRotating !== undefined) setAutoRotateEnabled(data.isAutoRotating);
+          } else if (attempts < maxAttempts) {
+            attempts++;
+            setTimeout(tryApply, interval);
+          }
+        };
+
+        tryApply();
+      };
+
+      applyAfterReady();
     },
     [
       applyEnvironmentPreset,
@@ -1410,6 +1705,7 @@ function StudioContent() {
       handleBgChange,
       handleColorChange,
       handlePresetChange,
+      uploadedModel,
       setTool,
       setTryOnEnabled,
       setUVEditorEnabled,
@@ -1422,6 +1718,9 @@ function StudioContent() {
       setRotateGizmo,
       setScaleGizmo,
       setWireframeEnabled,
+      setLightTemperature,
+      setPartColors,
+      setModelStoragePath,
     ],
   );
 
@@ -1435,8 +1734,46 @@ function StudioContent() {
     setRecoveredSession(null);
     hasRecoveredRef.current = true;
     setActiveDesignId(design.id);
-    applySessionData(design.sessionData);
-  }, [applySessionData, clearSession]);
+
+    const fallbackModel = {
+      url: design.modelUrl,
+      name: design.modelName,
+      extension: design.extension,
+    };
+
+    const inferredStoragePath =
+      design.modelStoragePath ||
+      design.sessionData?.modelStoragePath ||
+      (design.modelUrl?.startsWith("idb:") ? design.modelUrl : null);
+
+    const baseSession = {
+      ...design.sessionData,
+      uploadedModel: design.sessionData?.uploadedModel || fallbackModel,
+      modelStoragePath: inferredStoragePath,
+    };
+
+    if (baseSession.modelStoragePath) {
+      void resolveModelFromStorage(baseSession.modelStoragePath)
+        .then((resolved) => {
+          applySessionData({
+            ...baseSession,
+            uploadedModel: {
+              ...fallbackModel,
+              url: resolved.url,
+              name: resolved.name || fallbackModel.name,
+              extension: resolved.extension || fallbackModel.extension,
+            },
+          });
+        })
+        .catch((err) => {
+          console.error("Failed to load model from storage:", err);
+          applySessionData(baseSession);
+        });
+      return;
+    }
+
+    applySessionData(baseSession);
+  }, [applySessionData, clearSession, resolveModelFromStorage]);
 
 
   useEffect(() => {
@@ -1475,6 +1812,7 @@ function StudioContent() {
             modelUrl: data.modelUrl,
             modelName: data.modelName,
             extension: data.extension,
+            modelStoragePath: data.modelStoragePath,
             thumbnail: data.thumbnail,
             sessionData: data.sessionData,
             sortIndex: typeof data.sortIndex === "number" ? data.sortIndex : undefined,
@@ -1784,6 +2122,8 @@ function StudioContent() {
                             checked={isMoveEnabled}
                             onCheckedChange={(c) => {
                               setMoveGizmo(c);
+                              persistSession({ isMoveEnabled: c }, false);
+                              saveNow();
                             }}
                           />
                           <ToolSwitch
@@ -1792,6 +2132,8 @@ function StudioContent() {
                             checked={isRotateEnabled}
                             onCheckedChange={(c) => {
                               setRotateGizmo(c);
+                              persistSession({ isRotateEnabled: c }, false);
+                              saveNow();
                             }}
                           />
                           <ToolSwitch
@@ -1800,6 +2142,8 @@ function StudioContent() {
                             checked={isScaleEnabled}
                             onCheckedChange={(c) => {
                               setScaleGizmo(c);
+                              persistSession({ isScaleEnabled: c }, false);
+                              saveNow();
                             }}
                           />
                         </SidebarSection>
@@ -1820,6 +2164,8 @@ function StudioContent() {
                             onCheckedChange={(c) => {
                               setIsPerspective(c);
                               viewerRef.current?.togglePerspective();
+                              persistSession({ isPerspective: c }, false);
+                              saveNow();
                             }}
                           />
                           <ToolSwitch
@@ -1829,6 +2175,8 @@ function StudioContent() {
                             onCheckedChange={(c) => {
                               setIsWireframe(c);
                               viewerRef.current?.toggleWireframe();
+                              persistSession({ isWireframe: c }, false);
+                              saveNow();
                             }}
                           />
                           <ToolSwitch
@@ -1838,6 +2186,8 @@ function StudioContent() {
                             onCheckedChange={(c) => {
                               setIsDoubleSided(c);
                               viewerRef.current?.setDoubleSided(c);
+                              persistSession({ isDoubleSided: c }, false);
+                              saveNow();
                             }}
                           />
                         </SidebarSection>
@@ -1887,6 +2237,8 @@ function StudioContent() {
                                   const newInt = Math.max(0.1, lightIntensity - 0.1);
                                   setLightIntensity(newInt);
                                   viewerRef.current?.setLightIntensity(newInt);
+                                  persistSession({ lightIntensity: newInt }, false);
+                                  saveNow();
                                 }}
                                 className="p-1 hover:bg-muted rounded border border-border"
                               >
@@ -1900,6 +2252,8 @@ function StudioContent() {
                                   const newInt = Math.min(3, lightIntensity + 0.1);
                                   setLightIntensity(newInt);
                                   viewerRef.current?.setLightIntensity(newInt);
+                                  persistSession({ lightIntensity: newInt }, false);
+                                  saveNow();
                                 }}
                                 className="p-1 hover:bg-muted rounded border border-border"
                               >
@@ -1955,6 +2309,15 @@ function StudioContent() {
                                       setGroundVisibility(false);
                                       setGridVisibility(false);
                                     }
+                                    persistSession(
+                                      {
+                                        groundVariant: mode,
+                                        showGrid: mode === "grid",
+                                        showGround: mode === "plane",
+                                      },
+                                      false,
+                                    );
+                                    saveNow();
                                   }}
                                   className={cn(
                                     "px-2 py-1 rounded-md border text-[10px] transition-colors",
@@ -1996,6 +2359,8 @@ function StudioContent() {
                             onCheckedChange={(c) => {
                               setIsAutoRotating(c);
                               viewerRef.current?.toggleAutoRotate();
+                              persistSession({ isAutoRotating: c }, false);
+                              saveNow();
                             }}
                           />
                           <ToolDivider />
@@ -2569,8 +2934,9 @@ function StudioContent() {
                     >
                       <HDRILibraryPanel
                         onSelectHDRI={(hdriId) => {
-                          // Apply HDRI environment to viewer
+                          // Apply HDRI environment to viewer and persist selection
                           viewerRef.current?.setEnvironment?.(hdriId);
+                          setEnvironmentCustomId(hdriId);
                           setIsHDRILibraryOpen(false);
                         }}
                         onClose={() => setIsHDRILibraryOpen(false)}
@@ -2606,13 +2972,21 @@ function StudioContent() {
                     >
                       <MaterialPresetsPanel
                         onApplyMaterial={(preset) => {
-                          // Apply material color to model
+                          // Apply and persist material color and properties
                           viewerRef.current?.setModelColor?.(
                             preset.colors.base,
                           );
-                          // Apply material properties
+                          setModelColor(preset.colors.base);
                           viewerRef.current?.setMaterialProperties?.(
                             preset.properties,
+                          );
+                          setMaterialProperties(preset.properties);
+                          persistSession(
+                            {
+                              modelColor: preset.colors.base,
+                              materialProperties: preset.properties,
+                            },
+                            false,
                           );
                           setIsMaterialPresetsOpen(false);
                         }}
@@ -2640,6 +3014,15 @@ function StudioContent() {
                           // Apply temperature control to viewer
                           viewerRef.current?.setLightTemperature?.(
                             preset.settings.temperature,
+                          );
+                          setLightIntensity(preset.settings.intensity);
+                          setLightTemperature(preset.settings.temperature);
+                          persistSession(
+                            {
+                              lightIntensity: preset.settings.intensity,
+                              lightTemperature: preset.settings.temperature,
+                            },
+                            false,
                           );
                           setIsLightingPresetsOpen(false);
                         }}
@@ -2689,6 +3072,14 @@ function StudioContent() {
                             partColorPopup.meshName,
                             color,
                           );
+                          setPartColors((prev) => {
+                            const next = {
+                              ...prev,
+                              [partColorPopup.meshName]: color,
+                            };
+                            persistSession({ partColors: next }, false);
+                            return next;
+                          });
                         }}
                         onClose={() => setPartColorPopup(null)}
                       />
@@ -3210,10 +3601,36 @@ function StudioContent() {
         )}
       </AnimatePresence>
 
-      {recoveredSession && (
+      {recoveredSession && !uploadedModel && !activeDesignId && (
         <SessionRecoveryDialog
           savedSession={recoveredSession}
           onRestore={() => {
+            if (recoveredSession?.modelStoragePath) {
+              void resolveModelFromStorage(recoveredSession.modelStoragePath)
+                .then((resolved) => {
+                  applySessionData({
+                    ...recoveredSession,
+                    uploadedModel: recoveredSession.uploadedModel
+                      ? { ...recoveredSession.uploadedModel, url: resolved.url }
+                      : recoveredSession.modelName && recoveredSession.extension
+                        ? {
+                            url: resolved.url,
+                            name: resolved.name || recoveredSession.modelName,
+                            extension: resolved.extension || recoveredSession.extension,
+                          }
+                        : undefined,
+                  });
+                })
+                .catch((err) => {
+                  console.error("Failed to restore model from storage:", err);
+                  applySessionData(recoveredSession);
+                })
+                .finally(() => {
+                  setRecoveredSession(null);
+                });
+              return;
+            }
+
             applySessionData(recoveredSession);
             setRecoveredSession(null);
           }}
@@ -3231,6 +3648,7 @@ function StudioContent() {
         initialName={activeDesign?.name || uploadedModel?.name || ""}
         initialDescription={activeDesign?.description || ""}
         initialFolder={activeDesign?.folder || ""}
+        existingFolders={existingFolders}
       />
 
       {isARQRCodeOpen && uploadedModel && (

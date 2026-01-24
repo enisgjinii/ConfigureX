@@ -20,6 +20,7 @@ export interface SavedDesign {
   modelUrl: string;
   modelName: string;
   extension: string;
+  modelStoragePath?: string;
   thumbnail?: string;
   sessionData: any;
   sortIndex?: number;
@@ -76,6 +77,7 @@ export function useSavedDesigns(userId: string | null) {
             modelUrl: data.modelUrl,
             modelName: data.modelName,
             extension: data.extension,
+            modelStoragePath: data.modelStoragePath,
             thumbnail: data.thumbnail,
             sessionData: data.sessionData,
             sortIndex:
@@ -113,17 +115,14 @@ export function useSavedDesigns(userId: string | null) {
 
   const upsertDesign = async (
     design: Omit<SavedDesign, "id" | "createdAt" | "updatedAt"> & {
-    id?: string;
-  }) => {
+      id?: string;
+    },
+  ) => {
     const now = Date.now();
-    const existing = design.id
-      ? designs.find((d) => d.id === design.id)
-      : undefined;
+    const existing = design.id ? designs.find((d) => d.id === design.id) : undefined;
     const currentSortMin = designs.length
       ? Math.min(
-          ...designs.map((d) =>
-            typeof d.sortIndex === "number" ? d.sortIndex : -d.updatedAt,
-          ),
+          ...designs.map((d) => (typeof d.sortIndex === "number" ? d.sortIndex : -d.updatedAt)),
         )
       : 0;
 
@@ -133,19 +132,11 @@ export function useSavedDesigns(userId: string | null) {
       updatedAt: now,
       sortIndex:
         existing?.sortIndex ??
-        (typeof design.sortIndex === "number"
-          ? design.sortIndex
-          : currentSortMin - 1),
+        (typeof design.sortIndex === "number" ? design.sortIndex : currentSortMin - 1),
       ...design,
     } as SavedDesign;
 
-    const next = existing
-      ? designs.map((d) => (d.id === saved.id ? saved : d))
-      : [saved, ...designs];
-
-    persist(next);
-
-    // Firestore sync
+    // Firestore sync first to obtain canonical ID, then persist locally
     if (userId && userId !== "anonymous") {
       try {
         if (existing?.id) {
@@ -156,10 +147,10 @@ export function useSavedDesigns(userId: string | null) {
             modelUrl: saved.modelUrl,
             modelName: saved.modelName,
             extension: saved.extension,
+            modelStoragePath: saved.modelStoragePath || null,
             thumbnail: saved.thumbnail || null,
             sessionData: saved.sessionData,
-            sortIndex:
-              typeof saved.sortIndex === "number" ? saved.sortIndex : null,
+            sortIndex: typeof saved.sortIndex === "number" ? saved.sortIndex : null,
             updatedAt: serverTimestamp(),
           });
         } else {
@@ -171,10 +162,10 @@ export function useSavedDesigns(userId: string | null) {
             modelUrl: saved.modelUrl,
             modelName: saved.modelName,
             extension: saved.extension,
+            modelStoragePath: saved.modelStoragePath || null,
             thumbnail: saved.thumbnail || null,
             sessionData: saved.sessionData,
-            sortIndex:
-              typeof saved.sortIndex === "number" ? saved.sortIndex : null,
+            sortIndex: typeof saved.sortIndex === "number" ? saved.sortIndex : null,
             createdAt: serverTimestamp(),
             updatedAt: serverTimestamp(),
           });
@@ -182,8 +173,12 @@ export function useSavedDesigns(userId: string | null) {
         }
       } catch (err) {
         console.error("Failed to sync design:", err);
+        // proceed to persist locally even if remote sync fails
       }
     }
+
+    const next = existing ? designs.map((d) => (d.id === (existing.id || saved.id) ? saved : d)) : [saved, ...designs];
+    persist(next);
     return saved;
   };
 

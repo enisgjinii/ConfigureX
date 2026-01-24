@@ -98,7 +98,7 @@ export function RecentModelsSheet({
   onSelect,
   onRemove,
   onClear,
-  savedDesigns,
+  savedDesigns = [],
   onLoadDesign,
   onDuplicateDesign,
   onRenameDesign,
@@ -175,18 +175,18 @@ export function RecentModelsSheet({
         </SheetHeader>
 
         <ScrollArea className="h-[calc(100vh-100px)] mt-4">
-          {savedDesigns.length > 0 && (
+          {savedDesigns && savedDesigns.length > 0 && (
             <div className="mb-6">
               <div className="flex items-center justify-between mb-2">
                 <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
                   Saved Designs
                 </p>
                 <Badge variant="secondary" className="h-4 px-1 text-[10px]">
-                  {savedDesigns.length}
+                  {savedDesigns ? savedDesigns.length : 0}
                 </Badge>
               </div>
               <div className="space-y-2">
-                {savedDesigns.map((design) => (
+                {(savedDesigns || []).map((design) => (
                   <div
                     key={design.id}
                     className="group relative flex items-center gap-3 p-2 rounded-lg hover:bg-muted/50 transition-colors"

@@ -5,6 +5,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   Dialog,
   DialogContent,
   DialogDescription,
@@ -19,6 +26,7 @@ interface SaveDesignDialogProps {
   initialName?: string;
   initialDescription?: string;
   initialFolder?: string;
+  existingFolders?: string[];
 }
 
 export function SaveDesignDialog({
@@ -28,25 +36,38 @@ export function SaveDesignDialog({
   initialName,
   initialDescription,
   initialFolder,
+  existingFolders = [],
 }: SaveDesignDialogProps) {
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
-  const [folder, setFolder] = useState("");
+  const [selectedFolder, setSelectedFolder] = useState<string>("__none");
+  const [newFolder, setNewFolder] = useState("");
 
   useEffect(() => {
     if (open) {
       setName(initialName || "");
       setDescription(initialDescription || "");
-      setFolder(initialFolder || "");
+      if (initialFolder && initialFolder.trim()) {
+        setSelectedFolder(initialFolder.trim());
+      } else {
+        setSelectedFolder("__none");
+      }
+      setNewFolder("");
     }
   }, [open, initialName, initialDescription, initialFolder]);
 
   const handleSave = () => {
     if (!name.trim()) return;
+    let folderValue: string | undefined = undefined;
+    if (selectedFolder === "__new") {
+      folderValue = newFolder.trim() || undefined;
+    } else if (selectedFolder !== "__none") {
+      folderValue = selectedFolder;
+    }
     onSave({
       name: name.trim(),
       description: description.trim() || undefined,
-      folder: folder.trim() || undefined,
+      folder: folderValue,
     });
   };
 
@@ -80,14 +101,30 @@ export function SaveDesignDialog({
               rows={3}
             />
           </div>
-          <div>
+          <div className="space-y-2">
             <label className="text-xs text-muted-foreground">Folder (optional)</label>
-            <Input
-              value={folder}
-              onChange={(e) => setFolder(e.target.value)}
-              placeholder="Spring campaign"
-              className="mt-1"
-            />
+            <div className="flex gap-2">
+              <Select value={selectedFolder} onValueChange={setSelectedFolder}>
+                <SelectTrigger className="flex-1 h-9 text-xs">
+                  <SelectValue placeholder="Select folder" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="__none">No folder</SelectItem>
+                  {Array.from(new Set(existingFolders.filter(Boolean))).sort((a, b) => a.localeCompare(b)).map((f) => (
+                    <SelectItem key={f} value={f}>{f}</SelectItem>
+                  ))}
+                  <SelectItem value="__new">Create new…</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            {selectedFolder === "__new" && (
+              <Input
+                value={newFolder}
+                onChange={(e) => setNewFolder(e.target.value)}
+                placeholder="New folder name"
+                className="mt-1"
+              />
+            )}
           </div>
         </div>
 
