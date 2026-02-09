@@ -1,6 +1,6 @@
 fastapi==0.104.1
 uvicorn==0.24.0
-python-multipart==0.0.6
+python-multipart==0.0.22
 torch --index-url https://download.pytorch.org/whl/cu118
 torchvision --index-url https://download.pytorch.org/whl/cu118
 # Meta SAM 3D dependencies (requires manual install usually, but listing for context)
