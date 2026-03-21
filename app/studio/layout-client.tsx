@@ -19,10 +19,9 @@ import {
 } from "@/components/ui/dropdown-menu";
 import {
   Box,
-  ImageIcon,
+  Sparkles,
+  Scan,
   Video,
-  Share2,
-  Download,
   User,
   Settings,
   Loader2,
@@ -32,7 +31,8 @@ import { UserSettingsDialog } from "@/components/studio/user-settings-dialog";
 
 const navItems = [
   { href: "/studio", label: "Models", icon: Box },
-  { href: "/studio/images", label: "Images", icon: ImageIcon },
+  { href: "/studio/images", label: "AI Texture", icon: Sparkles },
+  { href: "/studio/uv-editor", label: "UV Preview", icon: Scan },
   { href: "/studio/videos", label: "Videos", icon: Video },
 ];
 
@@ -81,15 +81,15 @@ export default function StudioLayoutClient({
     <div className="min-h-screen bg-background flex flex-col">
       {/* Compact Header */}
       <header className="sticky top-0 z-50 border-b border-border/40 bg-background/80 backdrop-blur-md supports-[backdrop-filter]:bg-background/60">
-        <div className="flex w-full h-12 items-center justify-between px-4">
+        <div className="flex w-full h-14 items-center justify-between px-4">
           {/* Left: Logo + Nav */}
           <div className="flex items-center gap-6">
             <Link href="/" className="flex items-center gap-2.5 group shrink-0">
               <div className="relative flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 transition-colors group-hover:bg-primary/20">
                 <Logo className="h-5 w-5 text-primary transition-transform group-hover:scale-110" />
               </div>
-              <span className="text-sm font-bold tracking-tight hidden sm:block font-mono">
-                Studio
+              <span className="text-sm font-bold tracking-tight hidden sm:block">
+                ConfigureX Studio
               </span>
             </Link>
 
@@ -106,7 +106,7 @@ export default function StudioLayoutClient({
                     href={item.href}
                     className={cn(
                       "flex items-center gap-2 px-3 py-1.5 rounded-md text-xs font-medium transition-all duration-200",
-                      isActive
+                      isActive || pathname.startsWith(item.href + "/")
                         ? "bg-primary/10 text-primary shadow-sm ring-1 ring-primary/20"
                         : "text-muted-foreground hover:text-foreground hover:bg-muted/50",
                     )}
@@ -119,34 +119,8 @@ export default function StudioLayoutClient({
             </nav>
           </div>
 
-          {/* Center: Project/Workspace Name (optional) */}
-          <div className="absolute left-1/2 -translate-x-1/2 hidden lg:flex items-center gap-2 opacity-0 hover:opacity-100 transition-opacity duration-300">
-            <span className="text-[10px] uppercase tracking-widest text-muted-foreground font-bold">
-              Untitled Project
-            </span>
-          </div>
-
           {/* Right: Actions */}
           <div className="flex items-center gap-2">
-            <div className="flex items-center gap-1 border-r border-border/40 pr-2 mr-1">
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-8 w-8 text-muted-foreground hover:text-foreground"
-                title="Share Project"
-              >
-                <Share2 className="w-4 h-4" />
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-8 w-8 text-muted-foreground hover:text-foreground"
-                title="Export"
-              >
-                <Download className="w-4 h-4" />
-              </Button>
-            </div>
-
             <div className="flex items-center gap-3">
               <ModeToggle />
 

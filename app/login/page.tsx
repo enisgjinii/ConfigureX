@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Logo } from "@/components/icons";
 import { toast } from "sonner";
-import { Loader2, Eye, EyeOff, Mail, Lock, ArrowRight } from "lucide-react";
+import { Loader2, Eye, EyeOff, Mail, Lock, ArrowRight, Sparkles } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { motion } from "framer-motion";
 
@@ -173,13 +173,19 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-background flex">
+    <div className="relative min-h-screen bg-background flex overflow-hidden">
+      <div className="pointer-events-none absolute inset-0">
+        <div className="absolute -top-32 -left-20 h-80 w-80 rounded-full bg-primary/15 blur-3xl" />
+        <div className="absolute -bottom-32 -right-20 h-80 w-80 rounded-full bg-purple-500/10 blur-3xl" />
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_20%,rgba(99,102,241,0.07),transparent_55%)]" />
+      </div>
+
       {/* Left Panel - Branding */}
-      <div className="hidden lg:flex lg:w-1/2 bg-gradient-to-br from-primary/10 via-background to-purple-500/5 relative overflow-hidden">
+      <div className="hidden lg:flex lg:w-[54%] bg-gradient-to-br from-primary/10 via-background to-purple-500/5 relative overflow-hidden border-r border-border/40">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_30%,rgba(59,130,246,0.15),transparent_50%)]" />
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_70%_70%,rgba(147,51,234,0.1),transparent_50%)]" />
         
-        <div className="relative z-10 flex flex-col justify-center px-12">
+        <div className="relative z-10 flex flex-col justify-center px-12 xl:px-16">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
@@ -192,7 +198,12 @@ export default function LoginPage() {
               <span className="text-2xl font-bold">ConfigureX</span>
             </Link>
             
-            <h1 className="text-4xl font-bold mb-4 leading-tight">
+            <div className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-xs text-primary mb-6">
+              <Sparkles className="w-3.5 h-3.5" />
+              Trusted by 500+ designers
+            </div>
+
+            <h1 className="text-4xl xl:text-5xl font-bold mb-4 leading-tight">
               Build 3D Product<br />
               <span className="bg-gradient-to-r from-primary to-purple-500 bg-clip-text text-transparent">
                 Configurators
@@ -203,14 +214,14 @@ export default function LoginPage() {
             </p>
 
             {/* Features */}
-            <div className="mt-8 space-y-3">
+            <div className="mt-10 grid gap-3 max-w-lg">
               {["1700+ Free Models", "AI Texture Generator", "One-Click Export"].map((feature, i) => (
                 <motion.div
                   key={feature}
                   initial={{ opacity: 0, x: -20 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: 0.4 + i * 0.1 }}
-                  className="flex items-center gap-2 text-sm text-muted-foreground"
+                  className="flex items-center gap-2.5 rounded-xl border border-border/50 bg-background/50 backdrop-blur-sm px-3 py-2 text-sm text-muted-foreground"
                 >
                   <div className="w-1.5 h-1.5 rounded-full bg-primary" />
                   {feature}
@@ -222,14 +233,14 @@ export default function LoginPage() {
       </div>
 
       {/* Right Panel - Form */}
-      <div className="w-full lg:w-1/2 flex items-center justify-center p-6">
+      <div className="relative z-10 w-full lg:w-[46%] flex items-center justify-center p-6 md:p-10">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          className="w-full max-w-sm"
+          className="w-full max-w-md"
         >
           {/* Mobile Logo */}
-          <div className="lg:hidden flex justify-center mb-6">
+          <div className="lg:hidden flex justify-center mb-8">
             <Link href="/" className="flex items-center gap-2">
               <div className="p-2 rounded-xl bg-primary/10 border border-primary/20">
                 <Logo className="w-6 h-6 text-primary" />
@@ -238,45 +249,46 @@ export default function LoginPage() {
             </Link>
           </div>
 
-          <div className="text-center mb-6">
-            <h2 className="text-2xl font-bold">
-              {requiresTwoFA ? "Two-Factor Authentication" : "Welcome back"}
-            </h2>
-            <p className="text-sm text-muted-foreground mt-1">
-              {requiresTwoFA ? email : "Sign in to continue"}
-            </p>
-          </div>
+          <div className="rounded-2xl border border-border/60 bg-background/75 backdrop-blur-xl shadow-xl shadow-black/5 p-6 md:p-7">
+            <div className="text-center mb-6">
+              <h2 className="text-2xl md:text-3xl font-bold">
+                {requiresTwoFA ? "Two-Factor Authentication" : "Welcome back"}
+              </h2>
+              <p className="text-sm text-muted-foreground mt-1.5">
+                {requiresTwoFA ? email : "Sign in to continue to ConfigureX Studio"}
+              </p>
+            </div>
 
-          {!requiresTwoFA ? (
+            {!requiresTwoFA ? (
             <form onSubmit={handleSubmit} className="space-y-4">
             {/* Email */}
             <div className="relative">
-              <Mail className="absolute left-3 top-2.5 w-4 h-4 text-muted-foreground" />
+              <Mail className="absolute left-3.5 top-3.5 w-4 h-4 text-muted-foreground" />
               <Input
                 type="email"
                 placeholder="Email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="pl-9 h-10 bg-muted/50 border-border/50"
+                className="pl-10 h-11 rounded-xl bg-muted/40 border-border/50 focus-visible:ring-2 focus-visible:ring-primary/25"
                 required
               />
             </div>
 
             {/* Password */}
             <div className="relative">
-              <Lock className="absolute left-3 top-2.5 w-4 h-4 text-muted-foreground" />
+              <Lock className="absolute left-3.5 top-3.5 w-4 h-4 text-muted-foreground" />
               <Input
                 type={showPassword ? "text" : "password"}
                 placeholder="Password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="pl-9 pr-9 h-10 bg-muted/50 border-border/50"
+                className="pl-10 pr-10 h-11 rounded-xl bg-muted/40 border-border/50 focus-visible:ring-2 focus-visible:ring-primary/25"
                 required
               />
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3 top-2.5 text-muted-foreground hover:text-foreground"
+                className="absolute right-3 top-3 text-muted-foreground hover:text-foreground"
               >
                 {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
@@ -296,7 +308,7 @@ export default function LoginPage() {
             {/* Submit */}
             <Button
               type="submit"
-              className="w-full h-10 bg-primary hover:bg-primary/90"
+              className="w-full h-11 rounded-xl bg-primary hover:bg-primary/90"
               disabled={isLoading || isGoogleLoading}
             >
               {isLoading ? (
@@ -317,7 +329,7 @@ export default function LoginPage() {
                   placeholder={useBackupCode ? '1234-5678' : '000000'}
                   value={twoFACode}
                   onChange={(e) => setTwoFACode(e.target.value)}
-                  className="mt-2 text-center text-2xl tracking-widest font-mono"
+                  className="mt-2 h-12 rounded-xl text-center text-2xl tracking-widest font-mono bg-muted/40 border-border/50"
                   disabled={isVerifying}
                   maxLength={useBackupCode ? 9 : 6}
                 />
@@ -346,7 +358,7 @@ export default function LoginPage() {
 
               <Button
                 type="submit"
-                className="w-full h-10 bg-primary hover:bg-primary/90"
+                className="w-full h-11 rounded-xl bg-primary hover:bg-primary/90"
                 disabled={isVerifying}
               >
                 {isVerifying ? (
@@ -374,7 +386,7 @@ export default function LoginPage() {
               <Button
                 type="button"
                 variant="outline"
-                className="w-full h-10"
+                className="w-full h-11 rounded-xl border-border/60"
                 onClick={handleGoogleLogin}
                 disabled={isLoading || isGoogleLoading}
               >
@@ -393,13 +405,13 @@ export default function LoginPage() {
                 )}
               </Button>
 
-          {/* Sign up link */}
-          <p className="text-center text-sm text-muted-foreground mt-5">
-            New here?{" "}
-            <Link href="/register" className="text-primary font-medium hover:underline">
-              Create account
-            </Link>
-          </p>
+              {/* Sign up link */}
+              <p className="text-center text-sm text-muted-foreground mt-5">
+                New here?{" "}
+                <Link href="/register" className="text-primary font-medium hover:underline">
+                  Create account
+                </Link>
+              </p>
 
               {/* Footer */}
               <div className="flex justify-center gap-4 text-[10px] text-muted-foreground mt-8">
@@ -409,6 +421,11 @@ export default function LoginPage() {
               </div>
             </>
           )}
+          </div>
+
+          <p className="text-center text-xs text-muted-foreground mt-4">
+            Secure sign-in protected with encrypted sessions.
+          </p>
         </motion.div>
       </div>
     </div>
