@@ -6,7 +6,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { FadeIn, StaggerContainer } from "@/components/ui/motion-wrapper";
 import { ArrowRight, CalendarDays, Clock3, Search, Sparkles, User2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -109,8 +108,7 @@ export default function BlogPage() {
       </div>
 
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-        <FadeIn>
-          <section className="rounded-3xl border border-border/60 bg-card/45 backdrop-blur-xl p-6 md:p-10 shadow-xl shadow-black/[0.04]">
+        <section className="rounded-3xl border border-border/60 bg-card/45 backdrop-blur-xl p-6 md:p-10 shadow-xl shadow-black/[0.04]">
             <Badge className="bg-primary/10 text-primary border-none">Blog</Badge>
             <h1 className="mt-4 text-4xl md:text-6xl font-bold tracking-tight bg-clip-text text-transparent bg-gradient-to-b from-foreground to-foreground/65">
               Product updates, guides, and deep dives
@@ -153,12 +151,10 @@ export default function BlogPage() {
                 </button>
               ))}
             </div>
-          </section>
-        </FadeIn>
+        </section>
 
         <section className="mt-8">
-          <FadeIn>
-            <Link href={`/blog/${featured.slug}`}>
+          <Link href={`/blog/${featured.slug}`}>
               <Card className="overflow-hidden border-border/60 bg-card/45 hover:border-primary/30 transition-colors">
                 <div className="grid md:grid-cols-[220px_1fr]">
                   <div className="flex items-center justify-center bg-gradient-to-br from-primary/15 to-fuchsia-500/10 text-7xl md:text-8xl py-10">
@@ -183,25 +179,20 @@ export default function BlogPage() {
                 </div>
               </Card>
             </Link>
-          </FadeIn>
         </section>
 
         <section className="mt-10">
-          <FadeIn>
-            <h2 className="text-2xl md:text-3xl font-bold">Latest posts</h2>
-          </FadeIn>
+          <h2 className="text-2xl md:text-3xl font-bold">Latest posts</h2>
 
           {filtered.length === 0 ? (
-            <FadeIn>
-              <div className="mt-6 rounded-2xl border border-border/60 bg-card/40 p-8 text-center">
+            <div className="mt-6 rounded-2xl border border-border/60 bg-card/40 p-8 text-center">
                 <p className="text-muted-foreground">No posts matched your filters.</p>
                 <Button className="mt-4 rounded-xl" variant="outline" onClick={() => { setSearch(""); setActiveCategory("All"); }}>
                   Reset filters
                 </Button>
               </div>
-            </FadeIn>
           ) : (
-            <StaggerContainer className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {filtered.map((post) => (
                 <Link key={post.slug} href={`/blog/${post.slug}`}>
                   <Card className="h-full border-border/60 bg-card/40 hover:border-primary/30 transition-colors">
@@ -223,12 +214,11 @@ export default function BlogPage() {
                   </Card>
                 </Link>
               ))}
-            </StaggerContainer>
+            </div>
           )}
         </section>
 
-        <FadeIn>
-          <section className="mt-12 rounded-2xl border border-border/60 bg-card/45 p-6 md:p-8">
+        <section className="mt-12 rounded-2xl border border-border/60 bg-card/45 p-6 md:p-8">
             <div className="flex items-start gap-3">
               <Sparkles className="h-5 w-5 text-primary mt-0.5" />
               <div>
@@ -245,7 +235,6 @@ export default function BlogPage() {
               </div>
             </div>
           </section>
-        </FadeIn>
       </div>
     </div>
   );

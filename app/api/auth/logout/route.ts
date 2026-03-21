@@ -37,10 +37,18 @@ export async function POST() {
       try {
         const admin = await getAdmin();
         const db = admin.firestore();
-        await db.collection('user_sessions').doc(sessionId).update({
-          status: 'logged_out',
-          loggedOutAt: admin.firestore.FieldValue.serverTimestamp(),
-        });
+        await Promise.race([
+          db.collection('user_sessions').doc(sessionId).update({
+            status: 'logged_out',
+            loggedOutAt: admin.firestore.FieldValue.serverTimestamp(),
+          }),
+          new Promise((_, reject) => {
+            const timeout = setTimeout(() => {
+              reject(new Error('Session update timeout'));
+            }, 900);
+            timeout.unref?.();
+          }),
+        ]);
       } catch (error) {
         console.error('Failed to update session on logout:', error);
       }

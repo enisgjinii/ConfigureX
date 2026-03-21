@@ -26,6 +26,10 @@ interface VisitorPayload {
   sessionId: string;
 }
 
+const GEO_TIMEOUT_MS = 700;
+const GEO_CACHE_TTL_MS = 10 * 60 * 1000;
+const geoCache = new Map<string, { data: GeoData | null; expiresAt: number }>();
+
 // Parse user agent to extract browser and OS info
 function parseUserAgent(ua: string) {
   const browser = {
@@ -83,11 +87,16 @@ function parseUserAgent(ua: string) {
   return { browser, os, deviceType };
 }
 
-// Fetch geolocation data from ip-api.com (free tier)
+// Fetch geolocation data with timeout + small in-memory cache.
 async function getGeoData(ip: string): Promise<GeoData | null> {
+  const cached = geoCache.get(ip);
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached.data;
+  }
+
   // Skip localhost/private IPs
   if (ip === "127.0.0.1" || ip === "::1" || ip.startsWith("192.168.") || ip.startsWith("10.")) {
-    return {
+    const localData = {
       ip,
       city: "Local",
       region: "Development",
@@ -98,28 +107,42 @@ async function getGeoData(ip: string): Promise<GeoData | null> {
       lat: 0,
       lon: 0,
     };
+    geoCache.set(ip, { data: localData, expiresAt: Date.now() + GEO_CACHE_TTL_MS });
+    return localData;
   }
+
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), GEO_TIMEOUT_MS);
 
   try {
-    const res = await fetch(`http://ip-api.com/json/${ip}?fields=status,message,country,countryCode,region,regionName,city,lat,lon,timezone,isp,query`);
+    const res = await fetch(`https://ipwho.is/${ip}`, {
+      signal: controller.signal,
+      cache: "no-store",
+    });
     const data = await res.json();
 
-    if (data.status === "success") {
-      return {
-        ip: data.query,
+    if (data.success) {
+      const geoData = {
+        ip: data.ip || ip,
         city: data.city || "Unknown",
-        region: data.regionName || data.region || "",
+        region: data.region || "",
         country: data.country || "Unknown",
-        countryCode: data.countryCode || "XX",
-        isp: data.isp || "Unknown",
-        timezone: data.timezone || "",
-        lat: data.lat || 0,
-        lon: data.lon || 0,
+        countryCode: data.country_code || "XX",
+        isp: data.connection?.isp || "Unknown",
+        timezone: data.timezone?.id || "",
+        lat: data.latitude || 0,
+        lon: data.longitude || 0,
       };
+      geoCache.set(ip, { data: geoData, expiresAt: Date.now() + GEO_CACHE_TTL_MS });
+      return geoData;
     }
   } catch (err) {
-    console.error("Geo lookup failed:", err);
+    // Non-blocking on purpose: analytics should not slow down app UX.
+  } finally {
+    clearTimeout(timeoutId);
   }
+
+  geoCache.set(ip, { data: null, expiresAt: Date.now() + 30 * 1000 });
   return null;
 }
 
@@ -132,12 +155,16 @@ export async function POST(req: NextRequest) {
     const realIp = req.headers.get("x-real-ip");
     const ip = forwardedFor?.split(",")[0]?.trim() || realIp || "127.0.0.1";
 
-    // Get geo data
-    const geo = await getGeoData(ip);
-
     // Parse user agent
     const ua = body.userAgent || req.headers.get("user-agent") || "";
     const { browser, os, deviceType } = parseUserAgent(ua);
+
+    // In parallel: geo lookup + admin firestore modules
+    const [geo, firestoreModule, admin] = await Promise.all([
+      getGeoData(ip),
+      import("@/lib/firestore-admin"),
+      import("firebase-admin"),
+    ]);
 
     // Prepare visitor document
     const visitorData = {
@@ -166,14 +193,11 @@ export async function POST(req: NextRequest) {
     };
 
     // Save to Firestore using Admin SDK to bypass rules
-    const { getFirestoreAdmin } = await import("@/lib/firestore-admin");
-    const db = await getFirestoreAdmin();
-    const admin = await import("firebase-admin");
+    const db = await firestoreModule.getFirestoreAdmin();
     const FieldValue = admin.firestore.FieldValue;
 
     const visitorsRef = db.collection("visitors");
     const visitorDoc = visitorsRef.doc(body.fingerprint);
-    const existing = await visitorDoc.get();
 
     const pageView = {
       url: body.url,
@@ -181,12 +205,12 @@ export async function POST(req: NextRequest) {
       timestamp: new Date().toISOString(),
     };
 
-    if (existing.exists) {
-      // Update existing visitor
+    try {
+      // Fast path: update existing visitor without read
       await visitorDoc.update({
         lastSeenAt: FieldValue.serverTimestamp(),
         pageViews: FieldValue.arrayUnion(pageView),
-        visitCount: ((existing.data()?.visitCount || 1) as number) + 1,
+        visitCount: FieldValue.increment(1),
         // Update location in case they moved
         ip: visitorData.ip,
         city: visitorData.city,
@@ -194,8 +218,13 @@ export async function POST(req: NextRequest) {
         country: visitorData.country,
         countryCode: visitorData.countryCode,
       });
-    } else {
-      // Create new visitor
+      return NextResponse.json({ success: true, isNew: false });
+    } catch (e: any) {
+      // Not found => create new visitor
+      const code = e?.code ?? e?.status ?? "";
+      const isNotFound = String(code).includes("5") || String(code).toLowerCase().includes("not-found");
+      if (!isNotFound) throw e;
+
       await visitorDoc.set({
         ...visitorData,
         firstSeenAt: FieldValue.serverTimestamp(),
@@ -203,9 +232,8 @@ export async function POST(req: NextRequest) {
         pageViews: [pageView],
         visitCount: 1,
       });
+      return NextResponse.json({ success: true, isNew: true });
     }
-
-    return NextResponse.json({ success: true, isNew: !existing.exists });
   } catch (error) {
     console.error("Visitor tracking error:", error);
     return NextResponse.json({ error: "Tracking failed" }, { status: 500 });
