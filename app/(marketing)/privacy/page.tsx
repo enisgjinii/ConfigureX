@@ -11,7 +11,7 @@ export default function PrivacyPage() {
   return (
     <div className="min-h-screen pt-24 md:pt-32 pb-16 md:pb-20 bg-background">
       {/* Background */}
-      <div className="fixed inset-0 -z-10">
+      <div className="absolute inset-0 -z-10 pointer-events-none overflow-hidden">
         <div className="absolute top-0 right-0 h-[400px] w-[400px] rounded-full bg-primary/5 blur-[100px] opacity-30" />
       </div>
 
@@ -31,7 +31,7 @@ export default function PrivacyPage() {
             <div className="p-6 rounded-2xl bg-card/5 border border-primary/10 mb-8">
               <p className="text-muted-foreground m-0">
                 Your privacy is important to us. This Privacy Policy explains how ConfigureX Inc. 
-                ("we", "us", or "our") collects, uses, discloses, and safeguards your information 
+                (&quot;we&quot;, &quot;us&quot;, or &quot;our&quot;) collects, uses, discloses, and safeguards your information 
                 when you use our website and services.
               </p>
             </div>

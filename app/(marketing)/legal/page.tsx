@@ -41,7 +41,7 @@ export default function LegalPage() {
   return (
     <div className="min-h-screen pt-24 md:pt-32 pb-16 md:pb-20 bg-background">
       {/* Background */}
-      <div className="fixed inset-0 -z-10">
+      <div className="absolute inset-0 -z-10 pointer-events-none overflow-hidden">
         <div className="absolute top-0 right-0 h-[400px] w-[400px] rounded-full bg-primary/5 blur-[100px] opacity-30" />
       </div>
 

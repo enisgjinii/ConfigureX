@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/icons";
 import { ModeToggle } from "@/components/mode-toggle";
 import { MagneticButton } from "@/components/ui/magnetic-button";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { useAuth } from "@/lib/auth-context";
 import { Menu, X, ChevronDown, Box, Layers, Sparkles, Printer, Code, Zap, BookOpen, HelpCircle, Users, FileText, Palette } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
@@ -33,9 +35,17 @@ const RESOURCES_MENU = [
 ];
 
 export function Navbar() {
+  const { user, isLoading, logout } = useAuth();
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
+  const [isMounted, setIsMounted] = useState(false);
+
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
+
+  const showAuthenticated = isMounted && !isLoading && !!user;
 
   useEffect(() => {
     const handleScroll = () => {
@@ -48,8 +58,10 @@ export function Navbar() {
   return (
     <>
       <div
-        className="fixed top-0 left-0 right-0 z-50 flex justify-center transition-all duration-500"
-        style={{ padding: isScrolled ? "1rem" : "0" }}
+        className={cn(
+          "fixed top-0 left-0 right-0 z-50 flex justify-center transition-all duration-500",
+          isScrolled ? "p-4" : "p-0",
+        )}
       >
         <nav
           className={cn(
@@ -168,22 +180,47 @@ export function Navbar() {
             <div className="flex items-center gap-2">
               <ModeToggle />
 
-              <Link href="/login" className="hidden sm:inline-flex">
-                <Button variant="ghost" size="sm" className="rounded-full px-4">
-                  Sign In
-                </Button>
-              </Link>
+              {showAuthenticated ? (
+                <>
+                  <Link href="/studio" className="hidden sm:inline-flex">
+                    <Button size="sm" className="rounded-full px-4 font-semibold">
+                      Open Studio
+                    </Button>
+                  </Link>
+                  <Link href="/settings/profile" className="hidden sm:inline-flex">
+                    <Button variant="ghost" size="icon" className="h-9 w-9 rounded-full p-0">
+                      <Avatar className="h-8 w-8 bg-primary/10">
+                        <AvatarImage
+                          src={user.photoURL || undefined}
+                          alt={user.displayName || "User"}
+                        />
+                        <AvatarFallback className="text-xs font-semibold text-primary">
+                          {user.displayName?.charAt(0)?.toUpperCase() || user.email?.charAt(0)?.toUpperCase() || "U"}
+                        </AvatarFallback>
+                      </Avatar>
+                    </Button>
+                  </Link>
+                </>
+              ) : (
+                <>
+                  <Link href="/login" className="hidden sm:inline-flex">
+                    <Button variant="ghost" size="sm" className="rounded-full px-4">
+                      Sign In
+                    </Button>
+                  </Link>
 
-              <Link href="/register" className="hidden sm:inline-flex">
-                <MagneticButton>
-                  <Button
-                    size="sm"
-                    className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-full px-5 font-bold"
-                  >
-                    Get Started
-                  </Button>
-                </MagneticButton>
-              </Link>
+                  <Link href="/register" className="hidden sm:inline-flex">
+                    <MagneticButton>
+                      <Button
+                        size="sm"
+                        className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-full px-5 font-bold"
+                      >
+                        Get Started
+                      </Button>
+                    </MagneticButton>
+                  </Link>
+                </>
+              )}
 
               {/* Mobile Menu Button */}
               <Button
@@ -256,18 +293,49 @@ export function Navbar() {
               >
                 Pricing
               </Link>
-              <Link
-                href="/login"
-                onClick={() => setIsMobileMenuOpen(false)}
-                className="px-4 py-3 rounded-xl hover:bg-muted transition-colors text-lg font-medium"
-              >
-                Sign in
-              </Link>
-              <Link href="/register" onClick={() => setIsMobileMenuOpen(false)}>
-                <Button className="w-full h-12 text-base font-bold rounded-xl">
-                  Get Started
-                </Button>
-              </Link>
+              {showAuthenticated ? (
+                <>
+                  <Link
+                    href="/studio"
+                    onClick={() => setIsMobileMenuOpen(false)}
+                    className="px-4 py-3 rounded-xl hover:bg-muted transition-colors text-lg font-medium"
+                  >
+                    Open Studio
+                  </Link>
+                  <Link
+                    href="/settings/profile"
+                    onClick={() => setIsMobileMenuOpen(false)}
+                    className="px-4 py-3 rounded-xl hover:bg-muted transition-colors text-lg font-medium"
+                  >
+                    My Account
+                  </Link>
+                  <Button
+                    variant="outline"
+                    className="w-full h-12 text-base font-bold rounded-xl"
+                    onClick={async () => {
+                      setIsMobileMenuOpen(false);
+                      await logout();
+                    }}
+                  >
+                    Sign Out
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <Link
+                    href="/login"
+                    onClick={() => setIsMobileMenuOpen(false)}
+                    className="px-4 py-3 rounded-xl hover:bg-muted transition-colors text-lg font-medium"
+                  >
+                    Sign in
+                  </Link>
+                  <Link href="/register" onClick={() => setIsMobileMenuOpen(false)}>
+                    <Button className="w-full h-12 text-base font-bold rounded-xl">
+                      Get Started
+                    </Button>
+                  </Link>
+                </>
+              )}
             </div>
           </motion.div>
         )}

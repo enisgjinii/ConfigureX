@@ -11,7 +11,7 @@ export default function TermsPage() {
   return (
     <div className="min-h-screen pt-24 md:pt-32 pb-16 md:pb-20 bg-background">
       {/* Background */}
-      <div className="fixed inset-0 -z-10">
+      <div className="absolute inset-0 -z-10 pointer-events-none overflow-hidden">
         <div className="absolute top-0 right-0 h-[400px] w-[400px] rounded-full bg-primary/5 blur-[100px] opacity-30" />
       </div>
 
@@ -139,7 +139,7 @@ export default function TermsPage() {
             <section className="mb-8">
               <h2 className="text-2xl font-bold text-foreground mb-4">8. Limitation of Liability</h2>
               <p className="text-muted-foreground">
-                ConfigureX is provided "as is" without warranties of any kind. To the maximum extent permitted 
+                ConfigureX is provided &quot;as is&quot; without warranties of any kind. To the maximum extent permitted 
                 by law, we are not liable for any indirect, incidental, special, consequential, or punitive 
                 damages, including loss of profits, data, or business opportunities.
               </p>

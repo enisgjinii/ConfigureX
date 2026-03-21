@@ -64,7 +64,7 @@ export default function BusinessPage() {
   return (
     <div className="min-h-screen pt-24 md:pt-32 pb-16 md:pb-20 bg-background">
       {/* Background */}
-      <div className="fixed inset-0 -z-10">
+      <div className="absolute inset-0 -z-10 pointer-events-none overflow-hidden">
         <div className="absolute top-0 right-0 h-[400px] w-[400px] md:h-[600px] md:w-[600px] rounded-full bg-primary/10 blur-[100px] md:blur-[150px] opacity-20" />
         <div className="absolute bottom-0 left-0 h-[400px] w-[400px] md:h-[600px] md:w-[600px] rounded-full bg-secondary/10 blur-[100px] md:blur-[150px] opacity-20" />
       </div>
@@ -171,7 +171,7 @@ export default function BusinessPage() {
                     ConfigureX for Enterprise
                   </h2>
                   <p className="text-muted-foreground mb-6">
-                    Custom solutions built for your organization's unique requirements. 
+                    Custom solutions built for your organization&apos;s unique requirements. 
                     Dedicated support, flexible deployment, and unlimited scale.
                   </p>
                   <div className="grid grid-cols-2 gap-3 mb-6">

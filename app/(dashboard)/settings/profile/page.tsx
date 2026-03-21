@@ -17,7 +17,6 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
 import {
-  Camera,
   Mail,
   User as UserIcon,
   Briefcase,
@@ -68,6 +67,13 @@ export default function ProfilePage() {
   const [avatarUrl, setAvatarUrl] = useState("");
   const [joinedDate, setJoinedDate] = useState<Date | null>(null);
   const [clientDocId, setClientDocId] = useState<string | null>(null);
+  const [initialProfile, setInitialProfile] = useState({
+    displayName: "",
+    bio: "",
+    company: "",
+    location: "",
+    website: "",
+  });
 
   const loadUserProfile = useCallback(async () => {
     if (!user) return;
@@ -104,9 +110,24 @@ export default function ProfilePage() {
     if (user) {
       setDisplayName(user.displayName || "");
       setAvatarUrl(user.photoURL || "");
+      setInitialProfile((prev) => ({
+        ...prev,
+        displayName: user.displayName || "",
+      }));
       loadUserProfile();
     }
   }, [user, loadUserProfile]);
+
+  useEffect(() => {
+    if (!user) return;
+    setInitialProfile({
+      displayName: user.displayName || "",
+      bio,
+      company,
+      location,
+      website,
+    });
+  }, [user, clientDocId]);
 
   const handleSaveProfile = async () => {
     if (!user || !displayName.trim()) {
@@ -153,6 +174,13 @@ export default function ProfilePage() {
       }
 
       setIsSaved(true);
+      setInitialProfile({
+        displayName,
+        bio,
+        company,
+        location,
+        website,
+      });
       toast.success("Profile updated successfully!");
 
       setTimeout(() => setIsSaved(false), 2000);
@@ -221,234 +249,113 @@ export default function ProfilePage() {
   };
 
   const hasChanges =
-    displayName !== (user?.displayName || "") ||
-    bio !== "" ||
-    company !== "" ||
-    location !== "" ||
-    website !== "";
+    displayName !== initialProfile.displayName ||
+    bio !== initialProfile.bio ||
+    company !== initialProfile.company ||
+    location !== initialProfile.location ||
+    website !== initialProfile.website;
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div>
-        <h2 className="text-2xl font-bold tracking-tight">Profile</h2>
-        <p className="text-muted-foreground">
-          Manage your personal information and public profile.
-        </p>
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="text-xl font-semibold tracking-tight">Profile</h2>
+          <p className="text-sm text-muted-foreground">
+            Manage your personal information and public profile.
+          </p>
+        </div>
+        <div className="flex items-center gap-2 text-xs">
+          <Badge className={cn("text-xs", getTierColorClass(tier))}>
+            {TIER_INFO[tier].name}
+          </Badge>
+          <span className="text-muted-foreground">{TIER_INFO[tier].price}</span>
+        </div>
       </div>
 
-      {/* Profile Picture Card */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Profile Picture</CardTitle>
-          <CardDescription>
-            Upload a profile picture. JPG, PNG or GIF. Max 2MB.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="flex items-center gap-6">
-            <div className="relative group">
-              <Avatar className="h-24 w-24 ring-2 ring-offset-2 ring-primary/20">
+      <div className="grid gap-4 xl:grid-cols-[280px_1fr]">
+        <Card className="h-fit xl:sticky xl:top-24">
+          <CardHeader className="pb-3">
+            <CardTitle className="text-base">Profile Picture</CardTitle>
+            <CardDescription className="text-xs">
+              JPG, PNG or GIF (max 2MB).
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <div className="relative mx-auto w-fit">
+              <Avatar className="h-24 w-24 ring-2 ring-primary/20 ring-offset-2">
                 <AvatarImage src={avatarUrl || undefined} alt={displayName} />
                 <AvatarFallback className="text-2xl font-bold bg-gradient-to-br from-primary to-primary/60 text-primary-foreground">
                   {displayName?.charAt(0).toUpperCase() || "U"}
                 </AvatarFallback>
               </Avatar>
               {isUploadingAvatar && (
-                <div className="absolute inset-0 bg-black/50 rounded-full flex items-center justify-center">
+                <div className="absolute inset-0 rounded-full bg-black/50 flex items-center justify-center">
                   <Loader2 className="w-6 h-6 text-white animate-spin" />
                 </div>
               )}
             </div>
-            <div className="space-y-2">
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/*"
-                className="hidden"
-                onChange={handleAvatarUpload}
+
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              title="Upload profile picture"
+              aria-label="Upload profile picture"
+              className="hidden"
+              onChange={handleAvatarUpload}
+              disabled={isUploadingAvatar}
+            />
+
+            <div className="grid gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => fileInputRef.current?.click()}
                 disabled={isUploadingAvatar}
-              />
-              <div className="flex gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => fileInputRef.current?.click()}
-                  disabled={isUploadingAvatar}
-                  className="gap-2"
-                >
-                  {isUploadingAvatar ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                  ) : (
-                    <Upload className="w-4 h-4" />
-                  )}
-                  Upload New
-                </Button>
-                {avatarUrl && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={async () => {
-                      if (!user) return;
-                      try {
-                        if (user) {
-                          await updateProfile(user, { photoURL: "" });
-                        }
-                        if (clientDocId) {
-                          await updateDoc(doc(db, "clients", clientDocId), {
-                            photoURL: "",
-                          });
-                        }
-                        setAvatarUrl("");
-                        toast.success("Avatar removed");
-                      } catch (error) {
-                        toast.error("Failed to remove avatar");
-                      }
-                    }}
-                    disabled={isUploadingAvatar}
-                  >
-                    <X className="w-4 h-4" />
-                  </Button>
+                className="gap-2"
+              >
+                {isUploadingAvatar ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Upload className="w-4 h-4" />
                 )}
-              </div>
-              <p className="text-xs text-muted-foreground">
-                Recommended: Square image, at least 400x400px
-              </p>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+                Upload New
+              </Button>
 
-      {/* Basic Information Card */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Basic Information</CardTitle>
-          <CardDescription>
-            Update your personal details and contact information.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid gap-4 md:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="displayName" className="flex items-center gap-2">
-                <UserIcon className="w-4 h-4 text-muted-foreground" />
-                Display Name *
-              </Label>
-              <Input
-                id="displayName"
-                value={displayName}
-                onChange={(e) => setDisplayName(e.target.value)}
-                placeholder="Your name"
-                required
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="email" className="flex items-center gap-2">
-                <Mail className="w-4 h-4 text-muted-foreground" />
-                Email
-              </Label>
-              <Input
-                id="email"
-                value={user?.email || ""}
-                disabled
-                className="bg-muted/30"
-              />
-              <p className="text-xs text-muted-foreground">
-                Email cannot be changed from here
-              </p>
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="bio">Bio</Label>
-            <Textarea
-              id="bio"
-              value={bio}
-              onChange={(e) => setBio(e.target.value)}
-              placeholder="Tell us about yourself..."
-              rows={4}
-              maxLength={500}
-            />
-            <p className="text-xs text-muted-foreground text-right">
-              {bio.length}/500 characters
-            </p>
-          </div>
-
-          <Separator />
-
-          <div className="grid gap-4 md:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="company" className="flex items-center gap-2">
-                <Briefcase className="w-4 h-4 text-muted-foreground" />
-                Company
-              </Label>
-              <Input
-                id="company"
-                value={company}
-                onChange={(e) => setCompany(e.target.value)}
-                placeholder="Your company name"
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="location" className="flex items-center gap-2">
-                <MapPin className="w-4 h-4 text-muted-foreground" />
-                Location
-              </Label>
-              <Input
-                id="location"
-                value={location}
-                onChange={(e) => setLocation(e.target.value)}
-                placeholder="City, Country"
-              />
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="website" className="flex items-center gap-2">
-              <LinkIcon className="w-4 h-4 text-muted-foreground" />
-              Website
-            </Label>
-            <Input
-              id="website"
-              type="url"
-              value={website}
-              onChange={(e) => setWebsite(e.target.value)}
-              placeholder="https://yourwebsite.com"
-            />
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Account Info Card */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Account Information</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid gap-4 md:grid-cols-2">
-            <div className="space-y-2">
-              <Label className="text-sm text-muted-foreground">
-                Current Plan
-              </Label>
-              <div className="flex items-center gap-2">
-                <Badge className={cn("text-sm", getTierColorClass(tier))}>
-                  {TIER_INFO[tier].name}
-                </Badge>
-                <span className="text-sm text-muted-foreground">
-                  {TIER_INFO[tier].price}
-                </span>
-              </div>
+              {avatarUrl && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={async () => {
+                    if (!user) return;
+                    try {
+                      await updateProfile(user, { photoURL: "" });
+                      if (clientDocId) {
+                        await updateDoc(doc(db, "clients", clientDocId), {
+                          photoURL: "",
+                        });
+                      }
+                      setAvatarUrl("");
+                      toast.success("Avatar removed");
+                    } catch (error) {
+                      toast.error("Failed to remove avatar");
+                    }
+                  }}
+                  disabled={isUploadingAvatar}
+                  className="gap-2 text-destructive hover:text-destructive"
+                >
+                  <X className="w-4 h-4" /> Remove
+                </Button>
+              )}
             </div>
 
             {joinedDate && (
-              <div className="space-y-2">
-                <Label className="text-sm text-muted-foreground flex items-center gap-2">
-                  <Calendar className="w-4 h-4" />
-                  Member Since
-                </Label>
-                <p className="text-sm font-medium">
+              <div className="rounded-md border bg-muted/20 px-3 py-2 text-xs text-muted-foreground space-y-1">
+                <div className="flex items-center gap-2">
+                  <Calendar className="w-3.5 h-3.5" />
+                  <span>Member since</span>
+                </div>
+                <p className="text-foreground font-medium">
                   {joinedDate.toLocaleDateString("en-US", {
                     month: "long",
                     day: "numeric",
@@ -457,38 +364,140 @@ export default function ProfilePage() {
                 </p>
               </div>
             )}
-          </div>
-        </CardContent>
-      </Card>
+          </CardContent>
+        </Card>
 
-      {/* Actions */}
-      <div className="flex justify-end gap-3">
-        <Button
-          variant="outline"
-          onClick={() => window.location.reload()}
-          disabled={isLoading || !hasChanges}
-        >
-          Cancel
-        </Button>
-        <Button
-          onClick={handleSaveProfile}
-          disabled={isLoading || !displayName.trim() || !hasChanges}
-          className={cn(
-            "min-w-[120px]",
-            isSaved && "bg-green-500 hover:bg-green-600",
-          )}
-        >
-          {isLoading ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
-          ) : isSaved ? (
-            <>
-              <Check className="mr-2 h-4 w-4" />
-              Saved
-            </>
-          ) : (
-            "Save Changes"
-          )}
-        </Button>
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="text-base">Basic Information</CardTitle>
+            <CardDescription className="text-xs">
+              Keep your profile details up to date.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="grid gap-3 md:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="displayName" className="flex items-center gap-2 text-xs">
+                  <UserIcon className="w-3.5 h-3.5 text-muted-foreground" />
+                  Display Name *
+                </Label>
+                <Input
+                  id="displayName"
+                  value={displayName}
+                  onChange={(e) => setDisplayName(e.target.value)}
+                  placeholder="Your name"
+                  required
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="email" className="flex items-center gap-2 text-xs">
+                  <Mail className="w-3.5 h-3.5 text-muted-foreground" />
+                  Email
+                </Label>
+                <Input
+                  id="email"
+                  value={user?.email || ""}
+                  disabled
+                  className="bg-muted/30"
+                />
+                <p className="text-[11px] text-muted-foreground">Email cannot be changed here.</p>
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="bio" className="text-xs">Bio</Label>
+              <Textarea
+                id="bio"
+                value={bio}
+                onChange={(e) => setBio(e.target.value)}
+                placeholder="Tell us about yourself..."
+                rows={4}
+                maxLength={500}
+              />
+              <p className="text-[11px] text-muted-foreground text-right">{bio.length}/500</p>
+            </div>
+
+            <Separator />
+
+            <div className="grid gap-3 md:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="company" className="flex items-center gap-2 text-xs">
+                  <Briefcase className="w-3.5 h-3.5 text-muted-foreground" />
+                  Company
+                </Label>
+                <Input
+                  id="company"
+                  value={company}
+                  onChange={(e) => setCompany(e.target.value)}
+                  placeholder="Your company"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="location" className="flex items-center gap-2 text-xs">
+                  <MapPin className="w-3.5 h-3.5 text-muted-foreground" />
+                  Location
+                </Label>
+                <Input
+                  id="location"
+                  value={location}
+                  onChange={(e) => setLocation(e.target.value)}
+                  placeholder="City, Country"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="website" className="flex items-center gap-2 text-xs">
+                <LinkIcon className="w-3.5 h-3.5 text-muted-foreground" />
+                Website
+              </Label>
+              <Input
+                id="website"
+                type="url"
+                value={website}
+                onChange={(e) => setWebsite(e.target.value)}
+                placeholder="https://yourwebsite.com"
+              />
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="sticky bottom-4 z-20">
+        <div className="ml-auto w-fit rounded-xl border bg-background/90 backdrop-blur px-3 py-2 shadow-lg">
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => window.location.reload()}
+              disabled={isLoading || !hasChanges}
+            >
+              Cancel
+            </Button>
+            <Button
+              size="sm"
+              onClick={handleSaveProfile}
+              disabled={isLoading || !displayName.trim() || !hasChanges}
+              className={cn(
+                "min-w-[120px]",
+                isSaved && "bg-green-500 hover:bg-green-600",
+              )}
+            >
+              {isLoading ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : isSaved ? (
+                <>
+                  <Check className="mr-2 h-4 w-4" />
+                  Saved
+                </>
+              ) : (
+                "Save Changes"
+              )}
+            </Button>
+          </div>
+        </div>
       </div>
     </div>
   );

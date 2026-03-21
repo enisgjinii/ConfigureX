@@ -62,7 +62,7 @@ export default function AboutPage() {
   return (
     <div className="min-h-screen pt-32 pb-20 px-4 bg-background relative">
       {/* Background */}
-      <div className="fixed inset-0 -z-10">
+      <div className="absolute inset-0 -z-10 pointer-events-none overflow-hidden">
         <div className="absolute top-0 right-0 h-[600px] w-[600px] rounded-full bg-primary/10 blur-[150px] opacity-20" />
         <div className="absolute bottom-0 left-0 h-[600px] w-[600px] rounded-full bg-secondary/10 blur-[150px] opacity-20" />
       </div>
@@ -73,7 +73,7 @@ export default function AboutPage() {
           <div className="text-center mb-20">
             <Badge className="mb-4 bg-primary/10 text-primary border-none">About Us</Badge>
             <h1 className="text-5xl md:text-6xl font-bold mb-6 bg-clip-text text-transparent bg-gradient-to-b from-foreground to-foreground/60">
-              We're on a mission to<br />
+              We&apos;re on a mission to<br />
               <span className="text-primary">democratize 3D</span>
             </h1>
             <p className="text-xl text-muted-foreground max-w-2xl mx-auto leading-relaxed">

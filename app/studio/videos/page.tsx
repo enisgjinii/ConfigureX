@@ -30,6 +30,9 @@ import {
     Clock,
     Scissors,
     RotateCcw,
+    Sparkles,
+    Upload,
+    Loader2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
@@ -159,7 +162,25 @@ export default function VideosPage() {
     const [playerVideo, setPlayerVideo] = useState<StudioVideo | null>(null);
     const [isPlaying, setIsPlaying] = useState(false);
     const [currentTime, setCurrentTime] = useState(0);
+    const [turntableOpen, setTurntableOpen] = useState(false);
+    const [turntableImage, setTurntableImage] = useState<string | null>(null);
+    const [turntableImageName, setTurntableImageName] = useState("Product");
+    const [turntableDuration, setTurntableDuration] = useState(8);
+    const [turntableFps, setTurntableFps] = useState(30);
+    const [turntableTurns, setTurntableTurns] = useState(1);
+    const [turntableDirection, setTurntableDirection] = useState<"cw" | "ccw">("cw");
+    const [turntableBg, setTurntableBg] = useState("#0b1020");
+    const [isGeneratingTurntable, setIsGeneratingTurntable] = useState(false);
     const videoRef = useRef<HTMLVideoElement>(null);
+    const turntableInputRef = useRef<HTMLInputElement>(null);
+
+    useEffect(() => {
+        return () => {
+            if (turntableImage?.startsWith("blob:")) {
+                URL.revokeObjectURL(turntableImage);
+            }
+        };
+    }, [turntableImage]);
 
     // Filtered and sorted videos
     const filteredVideos = useMemo(() => {
@@ -301,6 +322,143 @@ export default function VideosPage() {
         }
     };
 
+    const handleTurntableUpload = (file: File) => {
+        if (turntableImage?.startsWith("blob:")) {
+            URL.revokeObjectURL(turntableImage);
+        }
+        const url = URL.createObjectURL(file);
+        setTurntableImage(url);
+        setTurntableImageName(file.name.replace(/\.[^/.]+$/, "") || "Product");
+    };
+
+    const loadImage = (src: string) =>
+        new Promise<HTMLImageElement>((resolve, reject) => {
+            const img = new Image();
+            img.crossOrigin = "anonymous";
+            img.onload = () => resolve(img);
+            img.onerror = reject;
+            img.src = src;
+        });
+
+    const generateTurntableVideo = async () => {
+        if (!turntableImage || isGeneratingTurntable) return;
+
+        setIsGeneratingTurntable(true);
+        try {
+            const image = await loadImage(turntableImage);
+
+            const width = 1080;
+            const height = 1080;
+            const canvas = document.createElement("canvas");
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext("2d");
+            if (!ctx) throw new Error("Canvas context unavailable");
+
+            const totalFrames = Math.max(2, Math.floor(turntableDuration * turntableFps));
+            const stream = canvas.captureStream(turntableFps);
+
+            const mimeType = MediaRecorder.isTypeSupported("video/webm;codecs=vp9")
+                ? "video/webm;codecs=vp9"
+                : "video/webm;codecs=vp8";
+
+            const chunks: BlobPart[] = [];
+            const recorder = new MediaRecorder(stream, { mimeType });
+            recorder.ondataavailable = (event) => {
+                if (event.data.size > 0) chunks.push(event.data);
+            };
+
+            const recorderStopped = new Promise<void>((resolve) => {
+                recorder.onstop = () => resolve();
+            });
+
+            recorder.start();
+
+            for (let frame = 0; frame < totalFrames; frame++) {
+                const progress = frame / (totalFrames - 1);
+                const dir = turntableDirection === "cw" ? 1 : -1;
+                const angle = progress * Math.PI * 2 * turntableTurns * dir;
+
+                ctx.fillStyle = turntableBg;
+                ctx.fillRect(0, 0, width, height);
+
+                // Floor glow/shadow
+                ctx.save();
+                ctx.translate(width / 2, height * 0.72);
+                ctx.scale(1, 0.25);
+                const shadowRadius = 220 + 25 * Math.sin(angle * 2);
+                const grad = ctx.createRadialGradient(0, 0, 10, 0, 0, shadowRadius);
+                grad.addColorStop(0, "rgba(0,0,0,0.32)");
+                grad.addColorStop(1, "rgba(0,0,0,0)");
+                ctx.fillStyle = grad;
+                ctx.beginPath();
+                ctx.arc(0, 0, shadowRadius, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+
+                // Product fake 3D turntable effect
+                const absCos = Math.abs(Math.cos(angle));
+                const scaleX = 0.28 + absCos * 0.72;
+                const bob = Math.sin(progress * Math.PI * 2) * 8;
+
+                const maxW = width * 0.48;
+                const maxH = height * 0.56;
+                const baseScale = Math.min(maxW / image.width, maxH / image.height);
+                const drawW = image.width * baseScale * scaleX;
+                const drawH = image.height * baseScale;
+                const x = width / 2 - drawW / 2;
+                const y = height * 0.5 - drawH / 2 + bob;
+
+                ctx.save();
+                ctx.imageSmoothingEnabled = true;
+                ctx.filter = "drop-shadow(0 20px 30px rgba(0,0,0,0.35))";
+                ctx.drawImage(image, x, y, drawW, drawH);
+                ctx.restore();
+
+                // specular shine for motion feel
+                const shineX = width / 2 + Math.sin(angle) * 180;
+                const shine = ctx.createLinearGradient(shineX - 40, 0, shineX + 60, 0);
+                shine.addColorStop(0, "rgba(255,255,255,0)");
+                shine.addColorStop(0.5, "rgba(255,255,255,0.08)");
+                shine.addColorStop(1, "rgba(255,255,255,0)");
+                ctx.fillStyle = shine;
+                ctx.fillRect(0, 0, width, height);
+
+                await new Promise((resolve) => setTimeout(resolve, 1000 / turntableFps));
+            }
+
+            recorder.stop();
+            await recorderStopped;
+
+            const blob = new Blob(chunks, { type: "video/webm" });
+            const videoUrl = URL.createObjectURL(blob);
+            const thumb = canvas.toDataURL("image/jpeg", 0.82);
+
+            const generatedVideo: StudioVideo = {
+                id: crypto.randomUUID(),
+                name: `${turntableImageName} Turntable`,
+                url: videoUrl,
+                thumbnail: thumb,
+                type: "360",
+                createdAt: new Date(),
+                duration: turntableDuration,
+                size: blob.size,
+                width,
+                height,
+                favorite: false,
+                fps: turntableFps,
+            };
+
+            setVideos((prev) => [generatedVideo, ...prev]);
+            setPlayerVideo(generatedVideo);
+            setTurntableOpen(false);
+        } catch (error) {
+            console.error("Failed generating turntable video", error);
+        } finally {
+            setIsGeneratingTurntable(false);
+        }
+    };
+
     return (
         <div className="h-[calc(100vh-3rem)] flex flex-col bg-muted/30 dark:bg-background">
             {/* Toolbar */}
@@ -354,6 +512,15 @@ export default function VideosPage() {
 
                 {/* Right: Sort + View + Actions */}
                 <div className="flex items-center gap-2">
+                    <Button
+                        size="sm"
+                        className="h-8 text-xs gap-1.5"
+                        onClick={() => setTurntableOpen(true)}
+                    >
+                        <Sparkles className="w-3.5 h-3.5" />
+                        Turntable Video
+                    </Button>
+
                     {/* Bulk Actions */}
                     {selectedVideos.size > 0 && (
                         <div className="flex items-center gap-1 mr-2 pr-2 border-r border-border/40">
@@ -470,6 +637,8 @@ export default function VideosPage() {
                                             e.stopPropagation();
                                             toggleFavorite(video.id);
                                         }}
+                                        aria-label={video.favorite ? "Remove favorite" : "Add favorite"}
+                                        title={video.favorite ? "Remove favorite" : "Add favorite"}
                                         className={cn(
                                             "absolute top-2 right-2 z-10 p-1 rounded-full transition-all",
                                             video.favorite
@@ -697,6 +866,138 @@ export default function VideosPage() {
                             </div>
                         </>
                     )}
+                </DialogContent>
+            </Dialog>
+
+            {/* Turntable Generator Modal */}
+            <Dialog open={turntableOpen} onOpenChange={setTurntableOpen}>
+                <DialogContent className="max-w-2xl">
+                    <DialogHeader>
+                        <DialogTitle className="flex items-center gap-2">
+                            <Sparkles className="w-4 h-4 text-primary" />
+                            3D Turntable Video Generator
+                        </DialogTitle>
+                    </DialogHeader>
+
+                    <div className="space-y-4">
+                        <input
+                            ref={turntableInputRef}
+                            type="file"
+                            accept="image/*"
+                            title="Upload product image"
+                            aria-label="Upload product image"
+                            className="hidden"
+                            onChange={(e) => {
+                                const file = e.target.files?.[0];
+                                if (file) handleTurntableUpload(file);
+                            }}
+                        />
+
+                        {!turntableImage ? (
+                            <button
+                                type="button"
+                                onClick={() => turntableInputRef.current?.click()}
+                                className="w-full rounded-xl border border-dashed border-border p-8 text-center hover:border-primary/40 hover:bg-muted/40 transition-colors"
+                            >
+                                <Upload className="w-8 h-8 mx-auto mb-2 text-muted-foreground" />
+                                <p className="text-sm font-medium">Upload product image</p>
+                                <p className="text-xs text-muted-foreground mt-1">PNG/JPG recommended with transparent background</p>
+                            </button>
+                        ) : (
+                            <div className="grid grid-cols-[140px_1fr] gap-4 rounded-xl border border-border p-3">
+                                <div className="aspect-square rounded-lg overflow-hidden bg-muted/50">
+                                    <img src={turntableImage} alt="Turntable source" className="w-full h-full object-contain" />
+                                </div>
+                                <div className="space-y-2">
+                                    <p className="text-sm font-medium truncate">{turntableImageName}</p>
+                                    <div className="flex items-center gap-2">
+                                        <Button variant="outline" size="sm" onClick={() => turntableInputRef.current?.click()}>
+                                            Replace image
+                                        </Button>
+                                        <Button
+                                            variant="ghost"
+                                            size="sm"
+                                            onClick={() => {
+                                                if (turntableImage?.startsWith("blob:")) URL.revokeObjectURL(turntableImage);
+                                                setTurntableImage(null);
+                                                setTurntableImageName("Product");
+                                            }}
+                                        >
+                                            Remove
+                                        </Button>
+                                    </div>
+                                    <p className="text-xs text-muted-foreground">
+                                        Output: 1080×1080 WebM • fake 3D spin effect
+                                    </p>
+                                </div>
+                            </div>
+                        )}
+
+                        <div className="grid md:grid-cols-2 gap-4">
+                            <div className="space-y-2">
+                                <label className="text-xs text-muted-foreground">Duration: {turntableDuration}s</label>
+                                <Slider value={[turntableDuration]} min={3} max={20} step={1} onValueChange={(v) => setTurntableDuration(v[0])} />
+                            </div>
+                            <div className="space-y-2">
+                                <label className="text-xs text-muted-foreground">FPS: {turntableFps}</label>
+                                <Slider value={[turntableFps]} min={24} max={60} step={6} onValueChange={(v) => setTurntableFps(v[0])} />
+                            </div>
+                            <div className="space-y-2">
+                                <label className="text-xs text-muted-foreground">Revolutions: {turntableTurns}</label>
+                                <Slider value={[turntableTurns]} min={1} max={4} step={1} onValueChange={(v) => setTurntableTurns(v[0])} />
+                            </div>
+                            <div className="space-y-2">
+                                <label className="text-xs text-muted-foreground">Background</label>
+                                <div className="flex items-center gap-2">
+                                    <input
+                                        type="color"
+                                        value={turntableBg}
+                                        onChange={(e) => setTurntableBg(e.target.value)}
+                                        title="Choose background color"
+                                        aria-label="Choose background color"
+                                        className="h-8 w-10 rounded border border-border bg-transparent"
+                                    />
+                                    <Input value={turntableBg} onChange={(e) => setTurntableBg(e.target.value)} className="h-8 text-xs" />
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2">
+                                <Button
+                                    variant={turntableDirection === "cw" ? "default" : "outline"}
+                                    size="sm"
+                                    onClick={() => setTurntableDirection("cw")}
+                                >
+                                    Clockwise
+                                </Button>
+                                <Button
+                                    variant={turntableDirection === "ccw" ? "default" : "outline"}
+                                    size="sm"
+                                    onClick={() => setTurntableDirection("ccw")}
+                                >
+                                    Counter-clockwise
+                                </Button>
+                            </div>
+
+                            <Button
+                                onClick={generateTurntableVideo}
+                                disabled={!turntableImage || isGeneratingTurntable}
+                            >
+                                {isGeneratingTurntable ? (
+                                    <>
+                                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                                        Generating...
+                                    </>
+                                ) : (
+                                    <>
+                                        <Video className="w-4 h-4 mr-2" />
+                                        Generate video
+                                    </>
+                                )}
+                            </Button>
+                        </div>
+                    </div>
                 </DialogContent>
             </Dialog>
         </div>

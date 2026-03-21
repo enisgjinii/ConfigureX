@@ -67,7 +67,7 @@ export default function CareersPage() {
   return (
     <div className="min-h-screen pt-32 pb-20 px-4 bg-background relative">
       {/* Background */}
-      <div className="fixed inset-0 -z-10">
+      <div className="absolute inset-0 -z-10 pointer-events-none overflow-hidden">
         <div className="absolute top-0 right-0 h-[600px] w-[600px] rounded-full bg-primary/10 blur-[150px] opacity-20" />
         <div className="absolute bottom-0 left-0 h-[600px] w-[600px] rounded-full bg-secondary/10 blur-[150px] opacity-20" />
       </div>
@@ -76,7 +76,7 @@ export default function CareersPage() {
         {/* Hero */}
         <FadeIn>
           <div className="text-center mb-16">
-            <Badge className="mb-4 bg-primary/10 text-primary border-none">We're Hiring</Badge>
+            <Badge className="mb-4 bg-primary/10 text-primary border-none">We&apos;re Hiring</Badge>
             <h1 className="text-5xl md:text-6xl font-bold mb-6 bg-clip-text text-transparent bg-gradient-to-b from-foreground to-foreground/60">
               Join the Revolution
             </h1>
@@ -209,9 +209,9 @@ export default function CareersPage() {
         <section className="p-8 md:p-12 rounded-3xl bg-gradient-to-br from-primary/10 to-secondary/10 border border-primary/20 text-center">
           <FadeIn>
             <Sparkles className="w-10 h-10 text-primary mx-auto mb-4" />
-            <h2 className="text-3xl font-bold mb-3">Don't See Your Role?</h2>
+            <h2 className="text-3xl font-bold mb-3">Don&apos;t See Your Role?</h2>
             <p className="text-muted-foreground mb-6 max-w-lg mx-auto">
-              We're always looking for exceptional talent. Send us your resume and tell us how you can contribute.
+              We&apos;re always looking for exceptional talent. Send us your resume and tell us how you can contribute.
             </p>
             <Link href="/contact">
               <Button size="lg" className="rounded-full">
